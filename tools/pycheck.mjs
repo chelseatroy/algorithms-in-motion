@@ -7,7 +7,7 @@ const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 for (const c of chapters) {
-  await page.goto('http://localhost:8765/#' + c, { waitUntil: 'networkidle' });
+  await page.goto((process.env.BASE || 'http://localhost:8765/') + '#' + c, { waitUntil: 'networkidle' });
   await page.waitForSelector('.py .run');
   const cells = await page.$$('.py');
   for (let k = 0; k < cells.length; k++) {
