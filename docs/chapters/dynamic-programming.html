@@ -1,0 +1,179 @@
+<h1>Dynamic Programming</h1>
+<p class="lede">When a recursive solution keeps solving the same smaller problems over and over, solve each one once and write the answer in a table.</p>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Recognise overlapping subproblems, and estimate how much work memoization saves.</li>
+    <li>Design a DP in five parts: subproblem, recurrence, base cases, fill order, and where the answer is.</li>
+    <li>Fill and trace back the edit-distance and 0/1 knapsack tables by hand.</li>
+    <li>Explain why knapsack's \(O(nW)\) running time doesn't make it a polynomial-time algorithm.</li>
+  </ul>
+</div>
+
+<h2>The problem with plain recursion</h2>
+<p>The Fibonacci numbers are defined by \(F(n) = F(n-1) + F(n-2)\), with \(F(0)=0\) and \(F(1)=1\). That definition translates straight into a recursive function, and the function is correct. It is also astonishingly slow.</p>
+
+<div class="predict" data-key="fib-calls">
+  <p>How many times does the naive recursive <code>fib</code> get called to compute <code>fib(30)</code>? A hundred? A thousand? A million? Commit to an order of magnitude, then run the cell below.</p>
+  <div class="reveal"><p><b>2,692,537 calls</b>, to compute a number that's about 832 thousand. The call tree has \(2F(n+1)-1\) nodes, and \(F(n)\) grows like \(\varphi^n \approx 1.618^n\). But there are only 31 <i>different</i> subproblems, <code>fib(0)</code> through <code>fib(30)</code>. Every other call repeats work that's already been done.</p></div>
+</div>
+
+<div class="py" data-title="Counting calls, then memoizing">
+<textarea class="src">calls = 0
+def fib(n):
+    global calls
+    calls += 1
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
+
+print("fib(30) =", fib(30), "after", f"{calls:,}", "calls")
+
+memo = {}
+calls = 0
+def fib_memo(n):
+    global calls
+    calls += 1
+    if n not in memo:
+        memo[n] = n if n < 2 else fib_memo(n - 1) + fib_memo(n - 2)
+    return memo[n]
+
+print("fib_memo(30) =", fib_memo(30), "after", calls, "calls")</textarea>
+</div>
+
+<p>That's the whole idea of dynamic programming. When a recursion has <b>overlapping subproblems</b>, store each answer the first time you compute it. You can do that top-down with a memo dictionary, as above, or bottom-up by filling a table in an order where every entry's ingredients are already there. Bottom-up tables are what you'll see animated in this chapter, because the table <i>is</i> the algorithm's state.</p>
+
+<div class="note">
+  <p><b>The five-part recipe.</b> Every DP in this book can be written down as:</p>
+  <ol>
+    <li><b>Subproblem:</b> what does one table entry mean, in words?</li>
+    <li><b>Recurrence:</b> how is an entry computed from smaller entries?</li>
+    <li><b>Base cases:</b> which entries need no recurrence?</li>
+    <li><b>Order:</b> in what order can the table be filled so that every dependency comes first?</li>
+    <li><b>Answer:</b> which entry (or which combination of entries) answers the original question?</li>
+  </ol>
+  <p>If you can't say step 1 in a plain sentence, the rest won't work. Most DP difficulty is in choosing the subproblem.</p>
+</div>
+
+<h2>Edit distance</h2>
+<p>Spell checkers, <code>diff</code> and DNA alignment all ask the same question: how many single-letter insertions, deletions and substitutions turn string \(A\) into string \(B\)?</p>
+<ol>
+  <li><b>Subproblem:</b> \(D[i][j]\) is the edit distance between the first \(i\) letters of \(A\) and the first \(j\) letters of \(B\).</li>
+  <li><b>Recurrence:</b> consider the last letters, \(a_i\) and \(b_j\). In an optimal sequence of edits, either \(a_i\) is deleted, \(b_j\) is inserted, or \(a_i\) is lined up with \(b_j\) (a free match if they're equal, otherwise one substitution):
+  \[ D[i][j] = \min\begin{cases} D[i-1][j] + 1 & \text{delete } a_i\\ D[i][j-1] + 1 & \text{insert } b_j\\ D[i-1][j-1] + [a_i \ne b_j] & \text{match or substitute} \end{cases} \]</li>
+  <li><b>Base cases:</b> \(D[i][0] = i\) (delete everything) and \(D[0][j] = j\) (insert everything).</li>
+  <li><b>Order:</b> row by row, left to right. Each cell needs the cells above, to the left, and up-left of it.</li>
+  <li><b>Answer:</b> \(D[m][n]\), the bottom-right corner.</li>
+</ol>
+
+<div class="predict" data-key="bread-beard">
+  <p>BREAD and BEARD have the same five letters in a different order. Lined up letter by letter, they differ in three positions. Is their edit distance 3, or can you do better? If better, how?</p>
+  <div class="reveal"><p><b>2.</b> Delete the R from BREAD to get BEAD, then insert an R to get BEARD. Moving one letter costs two edits, which beats three substitutions. The table finds this without being told to look for "moves".</p></div>
+</div>
+
+<div data-walk="edit-distance"></div>
+
+<p>The table has \((m+1)(n+1)\) cells and each takes constant time, so edit distance runs in \(O(mn)\) time. If you only need the number, \(O(\min(m,n))\) space is enough, because each row needs only the row above it. Recovering the alignment needs the full table, or Hirschberg's divide-and-conquer trick.</p>
+
+<div class="py" data-title="Edit distance, bottom-up">
+<textarea class="src">def edit_distance(a, b):
+    m, n = len(a), len(b)
+    D = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(m + 1):
+        D[i][0] = i
+    for j in range(n + 1):
+        D[0][j] = j
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            D[i][j] = min(D[i - 1][j] + 1,                            # delete a[i-1]
+                          D[i][j - 1] + 1,                            # insert b[j-1]
+                          D[i - 1][j - 1] + (a[i - 1] != b[j - 1]))   # match / substitute
+    return D
+
+D = edit_distance("BREAD", "BEARD")
+for row in D:
+    print(row)
+print("distance:", D[-1][-1])
+
+# Try your own pairs: "kitten" / "sitting", or your name and a classmate's.</textarea>
+</div>
+
+<h2>0/1 knapsack</h2>
+<p>You have items with weights \(w_i\) and values \(v_i\), and a capacity \(W\). Choose a subset of the items with total weight at most \(W\) and the largest total value. Each item can be taken at most once.</p>
+
+<div class="quiz">
+  <div class="q"><p>A natural greedy rule: sort items by value per kilogram and take them in that order while they fit. In the walkthrough below (lantern 2 kg/$1, stove 3 kg/$4, tent 4 kg/$5, camera 5 kg/$7, capacity 7 kg), what does that greedy rule pack?</p></div>
+  <div class="opts">
+    <button class="opt" data-right data-why="Camera has the best ratio (1.4 $/kg), and after it 2 kg remain. The stove (3 kg) and tent (4 kg) don't fit, so only the lantern does. That's $8. The best pack is worth $9: watch the walkthrough to find it.">Camera and lantern, $8.</button>
+    <button class="opt" data-why="That pack (7 kg, $9) is the optimum, but greedy-by-ratio takes the camera first, and once the camera is in, neither the stove nor the tent fits.">Stove and tent, $9.</button>
+    <button class="opt" data-why="Camera (5 kg) plus stove (3 kg) is 8 kg, over the 7 kg capacity.">Camera and stove, $11.</button>
+  </div>
+</div>
+
+<ol>
+  <li><b>Subproblem:</b> \(K[i][c]\) is the best value achievable using only items \(1..i\) with capacity \(c\).</li>
+  <li><b>Recurrence:</b> item \(i\) is either left out or put in:
+  \[ K[i][c] = \begin{cases} K[i-1][c] & \text{if } w_i > c\\ \max\big(K[i-1][c],\; v_i + K[i-1][c - w_i]\big) & \text{otherwise} \end{cases} \]</li>
+  <li><b>Base cases:</b> \(K[0][c] = 0\): no items, no value.</li>
+  <li><b>Order:</b> row by row. Each cell looks only at the row above.</li>
+  <li><b>Answer:</b> \(K[n][W]\).</li>
+</ol>
+
+<div data-walk="knapsack"></div>
+
+<h3>Pseudo-polynomial time</h3>
+<p>The table has \((n+1)(W+1)\) cells, so the algorithm runs in \(O(nW)\) time. That looks polynomial, but it isn't polynomial in the <b>size of the input</b>. Writing down \(W\) takes only \(\log_2 W\) bits, so \(W\) can be exponential in the input length: a capacity of \(2^{60}\) takes 60 bits to write and would need a table with \(2^{60}\) columns. An algorithm like this, polynomial in the numeric <i>values</i> rather than their length, is called <b>pseudo-polynomial</b>. Knapsack is NP-hard, and this is consistent with that: the DP is fast only when the numbers are small. You'll meet this distinction again in Volume II.</p>
+
+<div class="py exercise" data-title="Your turn: knapsack">
+<textarea class="src">def knapsack(items, capacity):
+    """items is a list of (weight, value) pairs. Return the best total value
+    of a subset whose total weight is at most capacity. Each item is used at most once."""
+    # Build K as a list of rows; K[i][c] uses only the first i items.
+    # Your code here
+    return 0
+
+camping = [(2, 1), (3, 4), (4, 5), (5, 7)]
+print(knapsack(camping, 7))</textarea>
+<pre class="tests">assert knapsack(camping, 7) == 9, knapsack(camping, 7)
+assert knapsack(camping, 0) == 0
+assert knapsack([], 10) == 0
+assert knapsack(camping, 14) == 17          # everything fits
+assert knapsack([(5, 10)], 4) == 0           # too heavy
+assert knapsack([(1, 1), (1, 1), (1, 1)], 2) == 2   # each item at most once
+print("All tests passed: that's a correct 0/1 knapsack.")</pre>
+<pre class="solution">
+def knapsack(items, capacity):
+    """items is a list of (weight, value) pairs. Return the best total value
+    of a subset whose total weight is at most capacity. Each item is used at most once."""
+    K = [[0] * (capacity + 1)]
+    for w, v in items:
+        prev = K[-1]
+        row = []
+        for c in range(capacity + 1):
+            best = prev[c]                       # skip the item
+            if w &lt;= c:
+                best = max(best, v + prev[c - w])  # take it: look at the row above
+            row.append(best)
+        K.append(row)
+    return K[-1][capacity]
+
+camping = [(2, 1), (3, 4), (4, 5), (5, 7)]
+print(knapsack(camping, 7))</pre>
+</div>
+
+<div class="quiz">
+  <div class="q"><p>Suppose that in the "take it" case you looked up \(K[i][c-w_i]\) (the <i>same</i> row) instead of \(K[i-1][c-w_i]\). What problem would you be solving?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="It still runs, but it's a different problem. Looking in the same row lets the entry you're reading already include item \(i\).">The same problem; it's an equivalent recurrence.</button>
+    <button class="opt" data-right data-why="\(K[i][c-w_i]\) may already include item \(i\), so taking it again packs a second copy. That's the <b>unbounded</b> knapsack problem, where every item has unlimited copies.">Unbounded knapsack, where each item can be packed any number of times.</button>
+    <button class="opt" data-why="It reads an entry that has already been filled in, because row \(i\) is filled left to right and \(c - w_i &lt; c\).">It would read an entry that hasn't been computed yet.</button>
+  </div>
+</div>
+
+<div class="quiz">
+  <div class="q"><p>In the edit-distance table, what does the value in row 2 (R), column 3 (A) mean?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="Single letters are only compared in the recurrence. Table entries are distances between whole prefixes.">Whether R equals A.</button>
+    <button class="opt" data-right data-why="Row 2 is the prefix BR, column 3 is the prefix BEA, and the entry is their edit distance: 2 (keep B, substitute R→E, insert A).">The edit distance between BR and BEA.</button>
+    <button class="opt" data-why="The table never stores costs of single operations. Each entry is a full edit distance between two prefixes.">The cost of substituting R with A.</button>
+  </div>
+</div>

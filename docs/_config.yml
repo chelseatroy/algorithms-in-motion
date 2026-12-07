@@ -1,0 +1,4 @@
+# Algorithms in Motion: a walkthrough book for algorithms and advanced algorithms
+title: Algorithms in Motion
+baseurl: /algorithms-in-motion
+# The pages are plain HTML and JavaScript with relative links, so Jekyll copies them as they are.

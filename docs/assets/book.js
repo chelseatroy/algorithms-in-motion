@@ -1,0 +1,357 @@
+// The book: contents, routing (#chapter-slug), and the interactive pieces of a chapter page.
+(function () {
+  const here = document.currentScript.src;
+  const ROOT = here.slice(0, here.lastIndexOf('/assets/') + 1);
+
+  // ------------------------------------------------------------ contents
+  // ready: written. Others show their plan, so the whole scope of the book is visible.
+  const VOLUMES = [
+    { id: 'I', name: 'Algorithms', blurb: 'Design, correctness and efficiency: from divide-and-conquer to NP-completeness.' },
+    { id: 'II', name: 'Advanced Algorithms', blurb: 'Intractability and what to do about it, plus the algorithms industry leans on.' },
+  ];
+  const CHAPTERS = [
+    { slug: 'reasoning', vol: 'I', title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort'],
+      plan: ['Insertion sort, traced with its loop invariant', 'Big-O, Ω and Θ as "eventually, up to a constant"', 'Watching n log n, n² and 2ⁿ race'] },
+    { slug: 'divide-and-conquer', vol: 'I', title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree'],
+      plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
+    { slug: 'randomized', vol: 'I', title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', walks: ['partition', 'quickselect'],
+      plan: ['Lomuto partition, pointer by pointer', 'Quickselect shrinking toward the k-th element', 'Expected comparisons via indicator variables'] },
+    { slug: 'data-structures', vol: 'I', title: 'Data Structures for Speed', blurb: 'Heaps, union–find and hashing: the parts inside fast algorithms.', walks: ['heap', 'union-find'],
+      plan: ['Binary heap sift-up and sift-down', 'Union–find with union by rank and path compression', 'Hashing with chaining and load factor'] },
+    { slug: 'dynamic-programming', vol: 'I', title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', walks: ['edit-distance', 'knapsack'] },
+    { slug: 'graph-search', vol: 'I', title: 'Graph Search', blurb: 'BFS, DFS, topological order and strongly connected components.', walks: ['bfs-dfs', 'toposort'],
+      plan: ['BFS and DFS side by side on the same graph', 'DFS discovery/finish times and edge types', 'Topological sort from finish times', 'Kosaraju’s strongly connected components'] },
+    { slug: 'shortest-paths', vol: 'I', title: 'Shortest Paths', blurb: 'Dijkstra’s growing frontier, Bellman–Ford’s rounds, and negative cycles.', walks: ['dijkstra', 'bellman-ford'] },
+    { slug: 'mst', vol: 'I', title: 'Minimum Spanning Trees', blurb: 'The cut property, Kruskal and Prim.', walks: ['kruskal', 'prim'],
+      plan: ['The cut property, as a draggable cut', 'Kruskal with union–find', 'Prim with a priority queue', 'Kruskal and Prim on the same graph'] },
+    { slug: 'network-flow', vol: 'I', title: 'Network Flow', blurb: 'Residual graphs, augmenting paths, and max-flow = min-cut.', walks: ['ford-fulkerson'],
+      plan: ['Ford–Fulkerson: augmenting paths in the residual graph', 'Why undoing flow is necessary', 'The min cut that certifies the max flow', 'Bipartite matching as flow'] },
+    { slug: 'linear-programming', vol: 'I', title: 'Linear Programming', blurb: 'Feasible regions, vertices, and the simplex method’s walk.', walks: ['lp-2d'],
+      plan: ['A 2-variable LP: sliding the objective line', 'Why the optimum is at a vertex', 'Simplex as a walk along edges', 'Modeling problems as LPs'] },
+    { slug: 'np-completeness', vol: 'I', title: 'NP-Completeness', blurb: 'P, NP, certificates and polynomial-time reductions.', walks: ['certificate'],
+      plan: ['Checking a certificate vs. finding one', 'What a reduction promises, in both directions', 'A first reduction: Independent Set ≤ Vertex Cover', 'The NP-complete family tree'] },
+
+    { slug: 'reductions', vol: 'II', title: 'Intractability and Reductions', blurb: 'Building hard instances out of gadgets: 3SAT to Vertex Cover and friends.', walks: ['three-sat-vc', 'is-vc-clique'] },
+    { slug: 'approximation', vol: 'II', title: 'Approximation Algorithms', blurb: 'Provably-close answers: k-center, metric TSP and set cover.', walks: ['k-center', 'tsp-mst'],
+      plan: ['Greedy k-center and its factor-2 proof', 'Metric TSP by doubling an MST', 'Greedy set cover and the H(n) bound'] },
+    { slug: 'streaming', vol: 'II', title: 'Online and Streaming Algorithms', blurb: 'Counting, heavy hitters and sketches with tiny memory; potential functions.', walks: ['misra-gries', 'count-min'],
+      plan: ['Morris’s approximate counter', 'Potential functions: the doubling array', 'Misra–Gries heavy hitters', 'Count–Min sketch', 'Multiplicative weights'] },
+    { slug: 'advanced-data-structures', vol: 'II', title: 'Advanced Data Structures', blurb: 'Skip lists, segment trees, tries and advanced hashing.', walks: ['skip-list', 'segment-tree'],
+      plan: ['Skip list search, lane by lane', 'Segment tree range queries and updates', 'Tries for prefix search', 'Cuckoo hashing'] },
+    { slug: 'strings', vol: 'II', title: 'String Algorithms', blurb: 'KMP’s failure function, Rabin–Karp fingerprints, and Aho–Corasick.', walks: ['kmp', 'rabin-karp'] },
+    { slug: 'advanced-lp', vol: 'II', title: 'Advanced Linear Programming', blurb: 'Duality, integer programs, and rounding.', walks: ['lp-rounding'],
+      plan: ['Primal and dual side by side', 'Weak and strong duality', 'Integer programs and the integrality gap', 'Vertex cover by LP rounding'] },
+    { slug: 'advanced-dp', vol: 'II', title: 'Advanced Dynamic Programming', blurb: 'Knuth’s optimization and divide-and-conquer optimization.', walks: ['dc-opt'],
+      plan: ['Monotone optimal split points', 'Divide-and-conquer optimization', 'Knuth’s optimization for optimal BSTs'] },
+    { slug: 'geometry', vol: 'II', title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
+      plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
+  ];
+  let READY = new Set(['dynamic-programming', 'shortest-paths', 'reductions', 'strings']);
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } },
+  };
+  const numbered = () => {
+    const out = {};
+    for (const v of VOLUMES) CHAPTERS.filter((c) => c.vol === v.id).forEach((c, i) => { out[c.slug] = `${v.id}.${i + 1}`; });
+    return out;
+  };
+  const NUM = numbered();
+
+  // ------------------------------------------------------------ math
+
+  function math(root) {
+    if (!window.renderMathInElement) return;
+    try {
+      renderMathInElement(root, {
+        delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }],
+        throwOnError: false,
+      });
+    } catch (e) { /* leave TeX visible */ }
+  }
+
+  // ------------------------------------------------------------ contents rail
+
+  function renderToc(current) {
+    const toc = document.getElementById('toc');
+    let html = `<a class="home" href="#" ${current ? '' : 'aria-current="page"'}>Contents</a>`;
+    for (const v of VOLUMES) {
+      html += `<h3>Volume ${v.id}<b>${esc(v.name)}</b></h3><ol>`;
+      for (const c of CHAPTERS.filter((c) => c.vol === v.id)) {
+        html += `<li class="${READY.has(c.slug) ? '' : 'planned'}"><a href="#${c.slug}" ${c.slug === current ? 'aria-current="page"' : ''}>` +
+          `<span class="n">${NUM[c.slug]}</span><span class="t">${esc(c.title)}</span></a></li>`;
+      }
+      html += '</ol>';
+    }
+    toc.innerHTML = html;
+  }
+
+  // ------------------------------------------------------------ pages
+
+  function home() {
+    const vol = (v) => `<section class="volume"><h2>${esc(v.name)}</h2><p class="meta">Volume ${v.id} · ${esc(v.blurb)}</p><ul class="chapters">` +
+      CHAPTERS.filter((c) => c.vol === v.id).map((c) => `<li><a href="#${c.slug}"><span class="n">${NUM[c.slug]}</span>` +
+        `<span><span class="t">${esc(c.title)}</span><span class="b">${esc(c.blurb)}</span></span>` +
+        `<span class="pill ${READY.has(c.slug) ? 'ready' : ''}">${READY.has(c.slug) ? 'Ready' : 'Planned'}</span></a></li>`).join('') +
+      '</ul></section>';
+    return `<div class="page wide">
+      <div class="cover">
+        <div>
+          <p class="eyebrow">A walkthrough-first algorithms book</p>
+          <h1>Algorithms in Motion</h1>
+          <p class="lede">Every algorithm in this book runs in front of you, one step at a time, with the reasoning written beside each step. Step forward, step back, predict what happens next, then run the Python yourself.</p>
+          <div class="legend" aria-label="Colour key">
+            <span><i class="idle"></i>not reached yet</span><span><i class="front"></i>frontier: being considered</span>
+            <span><i class="cur"></i>happening right now</span><span><i class="done"></i>finished</span><span><i class="ans"></i>part of the answer</span>
+          </div>
+          <p style="color:var(--muted);font-size:15px;margin:0">The colours mean the same thing in every walkthrough in the book.</p>
+        </div>
+        <div class="hero" id="hero"></div>
+      </div>
+      <div class="how">
+        <div><b>Walk through it</b>Each walkthrough is the real algorithm, run and recorded. Step with the buttons or the arrow keys, or press Play.</div>
+        <div><b>Predict, then check</b>Yellow cards ask you to commit to a guess before the book shows you. Guessing wrong first is how it sticks.</div>
+        <div><b>Run it</b>Code cells run Python right in the page. Edit them, break them, and try your own inputs.</div>
+      </div>
+      <div class="volumes">${VOLUMES.map(vol).join('')}</div>
+    </div>`;
+  }
+
+  function plannedPage(c) {
+    return `<div class="page"><p class="eyebrow">Volume ${c.vol}, chapter ${NUM[c.slug].split('.')[1]}</p><h1>${esc(c.title)}</h1>
+      <p class="lede">${esc(c.blurb)}</p>
+      <div class="planned-box"><h3>This chapter isn’t written yet</h3><p>It's planned with these walkthroughs and sections:</p>
+      <ul>${(c.plan || []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+      <p>The finished chapters show what each one will look like: try <a href="#dynamic-programming">Dynamic Programming</a> or <a href="#reductions">Intractability and Reductions</a>.</p></div></div>`;
+  }
+
+  function pager(c) {
+    const i = CHAPTERS.indexOf(c);
+    const p = CHAPTERS[i - 1], n = CHAPTERS[i + 1];
+    return `<nav class="pager" aria-label="Chapters">${p ? `<a class="prev" href="#${p.slug}"><span>Previous · ${NUM[p.slug]}</span>${esc(p.title)}</a>` : ''}` +
+      `${n ? `<a class="next" href="#${n.slug}"><span>Next · ${NUM[n.slug]}</span>${esc(n.title)}</a>` : ''}</nav>`;
+  }
+
+  const loaded = {};
+  function loadScript(src) {
+    if (!loaded[src]) {
+      loaded[src] = new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = () => resolve(); // a missing walk shows a note rather than breaking the page
+        document.head.appendChild(s);
+      });
+    }
+    return loaded[src];
+  }
+
+  let routeToken = 0;
+  async function route() {
+    const token = ++routeToken;
+    const slug = decodeURIComponent(location.hash.slice(1));
+    const main = document.getElementById('main');
+    const c = CHAPTERS.find((x) => x.slug === slug);
+    document.body.classList.remove('toc-open');
+    renderToc(c ? c.slug : null);
+    if (!c) {
+      main.innerHTML = home();
+      document.title = 'Algorithms in Motion';
+      await loadScript(ROOT + 'walks/dijkstra.js');
+      if (token !== routeToken) return;
+      const hero = document.getElementById('hero');
+      if (hero && window.Walk && Walk.has('dijkstra-hero')) {
+        if (window.__heroTimer) clearInterval(window.__heroTimer);
+        window.__heroTimer = Walk.loop(hero, Walk.def('dijkstra-hero'), 1300);
+      }
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (window.__heroTimer) { clearInterval(window.__heroTimer); window.__heroTimer = null; }
+    document.title = `${c.title} · Algorithms in Motion`;
+    if (!READY.has(c.slug)) {
+      main.innerHTML = plannedPage(c) + pager(c);
+      window.scrollTo(0, 0);
+      return;
+    }
+    main.innerHTML = '<p class="eyebrow">Loading the chapter…</p>';
+    let html;
+    try {
+      const r = await fetch(ROOT + 'chapters/' + c.slug + '.html');
+      if (!r.ok) throw new Error(r.status);
+      html = await r.text();
+    } catch (e) {
+      main.innerHTML = `<div class="page"><h1>${esc(c.title)}</h1><p>This chapter couldn't be loaded (${esc(e.message)}).</p></div>`;
+      return;
+    }
+    if (token !== routeToken) return;
+    main.innerHTML = `<article class="page prose"><p class="eyebrow">Volume ${c.vol} · chapter ${NUM[c.slug].split('.')[1]}</p>` +
+      html + '</article>' + pager(c);
+    window.scrollTo(0, 0);
+    await Promise.all((c.walks || []).map((w) => loadScript(ROOT + 'walks/' + w + '.js')));
+    if (token !== routeToken) return;
+    enhance(main, c.slug);
+  }
+
+  function enhance(root, chapter) {
+    root.querySelectorAll('[data-walk]').forEach((host) => {
+      const name = host.dataset.walk;
+      if (window.Walk && Walk.has(name)) {
+        try { Walk.build(name, host); } catch (e) { host.textContent = 'This walkthrough failed to start: ' + e.message; console.error(e); }
+      } else host.innerHTML = `<p class="note">The walkthrough “${esc(name)}” didn't load.</p>`;
+    });
+    math(root);
+    setUpPredictions(root, chapter);
+    setUpQuizzes(root);
+    Py.setUp(root, chapter);
+  }
+
+  // ------------------------------------------------------------ predict, then check
+
+  function setUpPredictions(root, chapter) {
+    root.querySelectorAll('.predict').forEach((card, n) => {
+      const key = `aim-predict:${chapter}:${card.dataset.key || n}`;
+      const q = card.innerHTML;
+      const reveal = card.querySelector('.reveal');
+      reveal.remove();
+      card.innerHTML = `<p class="lab">Predict, then check</p><div class="q"></div>
+        <textarea aria-label="Your prediction" placeholder="Write your prediction before you look…"></textarea>
+        <div class="row"><button type="button" class="btn primary lock">Lock in my prediction</button></div>`;
+      const qd = card.querySelector('.q');
+      qd.innerHTML = q;
+      qd.querySelector('.reveal')?.remove();
+      card.appendChild(reveal);
+      const ta = card.querySelector('textarea');
+      const lock = card.querySelector('.lock');
+      const again = document.createElement('button');
+      again.type = 'button'; again.className = 'btn'; again.textContent = 'Try again';
+      reveal.appendChild(again);
+      const show = (locked) => {
+        reveal.hidden = !locked; ta.readOnly = locked; lock.hidden = locked;
+        lock.disabled = !ta.value.trim();
+      };
+      const saved = store.get(key);
+      if (saved !== null) { ta.value = saved; show(true); } else show(false);
+      ta.addEventListener('input', () => { lock.disabled = !ta.value.trim(); });
+      lock.addEventListener('click', () => { store.set(key, ta.value); show(true); math(reveal); });
+      again.addEventListener('click', () => { store.del(key); show(false); ta.focus(); });
+    });
+  }
+
+  // ------------------------------------------------------------ check yourself
+
+  function setUpQuizzes(root) {
+    root.querySelectorAll('.quiz').forEach((quiz) => {
+      const opts = [...quiz.querySelectorAll('.opt')];
+      const why = document.createElement('div');
+      why.className = 'why'; why.setAttribute('aria-live', 'polite');
+      quiz.appendChild(why);
+      const lab = document.createElement('p');
+      lab.className = 'lab'; lab.textContent = 'Check yourself';
+      quiz.prepend(lab);
+      opts.forEach((o) => {
+        o.type = 'button';
+        o.addEventListener('click', () => {
+          opts.forEach((x) => x.classList.remove('right', 'wrong'));
+          const ok = o.hasAttribute('data-right');
+          o.classList.add(ok ? 'right' : 'wrong');
+          why.innerHTML = `<span class="verdict">${ok ? 'Yes.' : 'Not quite.'}</span> ${o.dataset.why || ''}`;
+          math(why);
+        });
+      });
+    });
+  }
+
+  // ------------------------------------------------------------ runnable Python
+
+  const Py = {
+    worker: null, ready: null, n: 0, waiting: new Map(), outs: new Map(),
+    start() {
+      if (this.worker) return this.ready;
+      this.worker = new Worker(ROOT + 'assets/py-worker.js');
+      this.ready = new Promise((res, rej) => { this._res = res; this._rej = rej; });
+      this.worker.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === 'ready') this._res();
+        else if (m.type === 'failed') this._rej(new Error(m.error));
+        else if (m.type === 'status') document.querySelectorAll('.py .state[data-busy]').forEach((s) => { s.textContent = m.text; });
+        else if (m.type === 'out') { const o = this.outs.get(m.id); if (o) o(m.text, m.err); }
+        else if (m.type === 'done') { const w = this.waiting.get(m.id); this.waiting.delete(m.id); if (w) w(m.ok); }
+      };
+      this.worker.onerror = (e) => this._rej(new Error(e.message || 'Python could not start'));
+      this.worker.postMessage({ type: 'init' });
+      return this.ready;
+    },
+    run(ns, code, onOut) {
+      const id = ++this.n;
+      this.outs.set(id, onOut);
+      return new Promise((res) => { this.waiting.set(id, res); this.worker.postMessage({ type: 'run', id, ns, code }); });
+    },
+    setUp(root, chapter) {
+      root.querySelectorAll('.py').forEach((cell, k) => {
+        const src = cell.querySelector('textarea.src');
+        const tests = cell.querySelector('.tests')?.textContent || '';
+        const solution = cell.querySelector('.solution')?.textContent || '';
+        const original = src.value;
+        const bar = document.createElement('div');
+        bar.className = 'py-bar';
+        bar.innerHTML = `<span class="ttl"></span><span class="state"></span>` +
+          `<button type="button" class="btn primary run">▶ Run</button><button type="button" class="btn reset">Reset</button>` +
+          (solution ? '<button type="button" class="btn sol">Show a solution</button>' : '');
+        bar.querySelector('.ttl').textContent = cell.dataset.title || (cell.classList.contains('exercise') ? 'Your turn' : 'Python');
+        cell.prepend(bar);
+        const out = document.createElement('pre');
+        out.className = 'out';
+        cell.appendChild(out);
+        const state = bar.querySelector('.state');
+        const fit = () => { src.style.height = 'auto'; src.style.height = Math.min(src.scrollHeight + 4, 640) + 'px'; };
+        fit();
+        src.spellcheck = false;
+        src.addEventListener('input', fit);
+        src.addEventListener('keydown', (e) => {
+          if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); src.setRangeText('    ', src.selectionStart, src.selectionEnd, 'end'); }
+          if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); go(); }
+        });
+        const go = async () => {
+          out.textContent = '';
+          state.dataset.busy = '';
+          state.textContent = Py.worker ? 'Running…' : 'Starting Python (about 10 seconds the first time)…';
+          try { await Py.start(); } catch (e) {
+            delete state.dataset.busy; state.textContent = '';
+            out.innerHTML = `<span class="err">Python couldn't start in this browser: ${esc(e.message)}</span>`;
+            return;
+          }
+          state.textContent = 'Running…';
+          const write = (t, err) => {
+            const span = document.createElement('span');
+            if (err) span.className = 'err';
+            if (/^All tests passed/.test(t)) span.className = 'pass';
+            span.textContent = t;
+            out.appendChild(span);
+          };
+          const code = src.value + (tests ? '\n\n' + tests : '');
+          const ok = await Py.run(chapter, code, write);
+          delete state.dataset.busy;
+          state.textContent = ok ? '✓ ran' : 'error';
+          if (ok && !out.textContent) out.innerHTML = '<span style="color:var(--muted)">(no output)</span>';
+        };
+        bar.querySelector('.run').addEventListener('click', go);
+        bar.querySelector('.reset').addEventListener('click', () => { src.value = original; fit(); out.textContent = ''; state.textContent = ''; });
+        bar.querySelector('.sol')?.addEventListener('click', () => { src.value = solution.replace(/^\n/, ''); fit(); });
+      });
+    },
+  };
+
+  // ------------------------------------------------------------ start
+
+  window.Book = { math, CHAPTERS, ready: (slugs) => { READY = new Set(slugs); } };
+  document.querySelector('.toc-toggle').addEventListener('click', () => {
+    document.body.classList.toggle('toc-open');
+  });
+  window.addEventListener('hashchange', route);
+  window.addEventListener('load', () => math(document.getElementById('main')));
+  route();
+})();

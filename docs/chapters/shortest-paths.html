@@ -1,0 +1,186 @@
+<h1>Shortest Paths</h1>
+<p class="lede">Find the shortest route from one node to every other node: first with Dijkstra's growing frontier, then with Bellman–Ford's patient rounds once edges can be negative.</p>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Explain what relaxing an edge does, and why distances only ever go down.</li>
+    <li>Trace Dijkstra's algorithm and argue why a settled node's distance is final.</li>
+    <li>Build a small graph where Dijkstra gives the wrong answer because of a negative edge.</li>
+    <li>Trace Bellman–Ford, explain why \(V-1\) rounds are enough, and use the extra round to detect a negative cycle.</li>
+  </ul>
+</div>
+
+<h2>The problem</h2>
+<p>We have a directed graph \(G=(V,E)\) where each edge \((u,v)\) has a length \(w(u,v)\), and a source node \(s\). The <b>single-source shortest paths</b> problem asks for \(\delta(s,v)\), the length of the shortest path from \(s\) to \(v\), for every node \(v\).</p>
+<p>Both algorithms in this chapter rest on one operation. Each node carries a <b>tentative distance</b> \(d[v]\), the length of the best path to \(v\) found so far, starting at \(d[s]=0\) and \(d[v]=\infty\) elsewhere. To <b>relax</b> an edge \((u,v)\) is to ask whether going through \(u\) beats what we have:</p>
+\[ \text{if } d[u] + w(u,v) < d[v]: \quad d[v] \leftarrow d[u] + w(u,v), \quad \text{parent}[v] \leftarrow u \]
+<p>Relaxing never makes \(d[v]\) wrong in the dangerous direction: \(d[v]\) is always the length of some real path, so it can never drop below the true distance \(\delta(s,v)\). The algorithms differ only in <i>which</i> edges they relax and in what order, and that choice decides how quickly the estimates reach the truth.</p>
+
+<h2>Dijkstra: settle the nearest node</h2>
+<p>Dijkstra's idea is greedy. Keep a set of <b>settled</b> nodes whose distances are final. Repeatedly take the unsettled node with the smallest tentative distance, declare it settled, and relax every edge leaving it.</p>
+
+<div class="predict" data-key="direct-road">
+  <p>In the graph below there's a direct road s→a of length 7. When Dijkstra finishes, will a's distance be 7? If not, what will it be, and at which step will you find out?</p>
+  <div class="reveal"><p>No: it ends at <b>5</b>, via s→b→a (2 + 3). a first gets the estimate 7 when s is settled. Then b is settled next, because b's estimate (2) is the smallest on the frontier, and relaxing b→a lowers a's estimate to 5. That's the whole reason estimates are called <i>tentative</i>.</p></div>
+</div>
+
+<div data-walk="dijkstra"></div>
+
+<h3>Why settling is safe</h3>
+<p>The key claim: when \(u\) is chosen as the frontier node with the smallest \(d[u]\), then \(d[u]=\delta(s,u)\).</p>
+<p>Suppose some path \(P\) from \(s\) to \(u\) were shorter than \(d[u]\). \(P\) starts inside the settled set and ends outside it, so it has a first edge \((x,y)\) that leaves the settled set. When \(x\) was settled we relaxed \((x,y)\), so \(d[y] \le \text{len}(P \text{ up to } y)\). Edge lengths are non-negative, so the rest of \(P\) only adds length: \(\text{len}(P) \ge d[y] \ge d[u]\), where the last step holds because \(u\) was the frontier minimum. That contradicts \(\text{len}(P) < d[u]\).</p>
+<div class="note"><p>Look for the words <b>“lengths are non-negative”</b> in that proof. They are the only thing standing between Dijkstra and a wrong answer, and the next section breaks them.</p></div>
+
+<h3>Running time</h3>
+<p>With a binary heap as the priority queue, each node is extracted once (\(O(\log V)\) each) and each edge causes at most one decrease-key or push (\(O(\log V)\) each), so the total is \(O((V+E)\log V)\). With a Fibonacci heap, decrease-key is \(O(1)\) amortized and the bound becomes \(O(E + V\log V)\).</p>
+
+<p>Here is Dijkstra in Python on the same graph. It uses the common "lazy deletion" trick: rather than decreasing a key inside the heap, push a new entry and skip stale ones when they come out.</p>
+<div class="py" data-title="Dijkstra with heapq">
+<textarea class="src">import heapq
+
+graph = {
+    's': [('a', 7), ('b', 2)],
+    'a': [('c', 1), ('d', 6)],
+    'b': [('a', 3), ('c', 8), ('e', 9)],
+    'c': [('d', 2), ('e', 4)],
+    'd': [('t', 3)],
+    'e': [('t', 2)],
+    't': [],
+}
+
+def dijkstra(graph, source):
+    dist = {v: float('inf') for v in graph}
+    parent = {v: None for v in graph}
+    dist[source] = 0
+    heap = [(0, source)]
+    settled = set()
+    while heap:
+        d, u = heapq.heappop(heap)
+        if u in settled:          # a stale entry: u was settled with a smaller distance
+            continue
+        settled.add(u)
+        print(f"settle {u} at {d}")
+        for v, w in graph[u]:
+            if d + w < dist[v]:
+                dist[v] = d + w
+                parent[v] = u
+                heapq.heappush(heap, (dist[v], v))
+    return dist, parent
+
+dist, parent = dijkstra(graph, 's')
+print(dist)</textarea>
+</div>
+
+<p>The <code>parent</code> map stores the shortest-path tree. Recovering an actual route means walking it backward.</p>
+<div class="py exercise" data-title="Your turn: read a path out of the parent map">
+<textarea class="src"># The parent map Dijkstra produced for the graph above
+parent = {'s': None, 'b': 's', 'a': 'b', 'c': 'a', 'd': 'c', 'e': 'c', 't': 'd'}
+
+def path_to(parent, target):
+    """Return the list of nodes on the shortest path from the source to target.
+    parent[v] is the node before v on that path; the source's parent is None."""
+    # Your code here
+    return []
+
+print(path_to(parent, 't'))</textarea>
+<pre class="tests">assert path_to(parent, 't') == ['s', 'b', 'a', 'c', 'd', 't'], path_to(parent, 't')
+assert path_to(parent, 's') == ['s']
+assert path_to(parent, 'a') == ['s', 'b', 'a']
+print("All tests passed: you can read routes out of a shortest-path tree.")</pre>
+<pre class="solution">
+parent = {'s': None, 'b': 's', 'a': 'b', 'c': 'a', 'd': 'c', 'e': 'c', 't': 'd'}
+
+def path_to(parent, target):
+    """Return the list of nodes on the shortest path from the source to target.
+    parent[v] is the node before v on that path; the source's parent is None."""
+    path = []
+    v = target
+    while v is not None:
+        path.append(v)
+        v = parent[v]
+    return path[::-1]
+
+print(path_to(parent, 't'))</pre>
+</div>
+
+<h2>When Dijkstra breaks</h2>
+<div class="predict" data-key="negative-edge">
+  <p>Three nodes, three edges: s→x of length 2, s→y of length 3, and y→x of length −2. Dijkstra settles s, then picks the nearest frontier node. What distance does Dijkstra report for x, and what is the true shortest distance?</p>
+  <div class="reveal"><p>Dijkstra settles <b>x at 2</b>, because 2 &lt; 3. It then settles y at 3 and relaxes y→x, which offers 3 + (−2) = <b>1</b>. But x is already settled, so the textbook version never revisits it. The true distance is 1.</p><p>The proof failed at "the rest of the path only adds length": the edge y→x <i>subtracts</i>.</p></div>
+</div>
+<p>Negative lengths are not exotic. They show up whenever an edge stands for gaining something rather than paying for it, such as currency exchange (with logarithms of rates as weights), a rebate, or energy recovered going downhill.</p>
+<div class="quiz">
+  <div class="q"><p>A tempting fix: add a big constant \(c\) to every edge so that all lengths become non-negative, then run Dijkstra. Does that give the right shortest paths?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="Every path's length goes up by \(c\) times its number of edges, so paths with more edges get penalised more. In the predict card above, s→x gains \(c\) while s→y→x gains \(2c\), so with \(c = 2\) the direct edge wins (4 vs. 5) even though the two-edge route is truly shorter.">Yes, every path shifts by the same amount, so the order is preserved.</button>
+    <button class="opt" data-right data-why="A path with \(k\) edges gains \(kc\). Paths with different numbers of edges shift by different amounts, so the shortest path can change. (Johnson's algorithm makes a reweighting that does work, using vertex potentials found by Bellman–Ford.)">No: paths with more edges get penalised more, so the answer can change.</button>
+    <button class="opt" data-why="Dijkstra would run fine. The problem is that it would answer a different question than the one we asked.">No, because Dijkstra can't run on the shifted graph.</button>
+  </div>
+</div>
+
+<h2>Bellman–Ford: rounds, not greed</h2>
+<p>Bellman–Ford gives up the greedy choice entirely. It relaxes <b>every</b> edge, in any fixed order, and repeats that \(V-1\) times.</p>
+<p><b>Why \(V-1\) rounds?</b> If there's no negative cycle, some shortest path to \(v\) is simple, so it has at most \(V-1\) edges: \(s = v_0, v_1, \dots, v_k = v\). After round 1, the edge \((v_0,v_1)\) has been relaxed, so \(d[v_1]\) is correct. After round 2, \((v_1,v_2)\) has been relaxed after \(d[v_1]\) was correct, so \(d[v_2]\) is correct. By induction, after round \(i\) the first \(i\) nodes of the path are correct. Each round extends the correct prefix by at least one edge, whatever the edge order.</p>
+
+<div class="predict" data-key="bf-rounds">
+  <p>In the walkthrough below the edges are relaxed in a deliberately bad order: the edges far from s come first. The shortest path to d turns out to be s→a→b→c→d. How many rounds will it take before d's distance is correct?</p>
+  <div class="reveal"><p><b>Four</b>, one per edge of the path. Because the edges of that path appear in the order list in <i>reverse</i>, each round fixes only one more node along it: a in round 1, b in round 2, c in round 3, d in round 4. In a lucky order (s→a, a→b, b→c, c→d), all four would be correct after a single round. Bellman–Ford's \(V-1\) bound is for the unlucky case.</p></div>
+</div>
+
+<div data-walk="bellman-ford"></div>
+
+<p>Switch the walkthrough to the negative-cycle graph and step to the end. If an edge can still be relaxed after \(V-1\) rounds, the graph has a cycle of negative total length reachable from \(s\). Going around that cycle again always makes the path shorter, so "shortest path" has no answer for nodes reachable from it.</p>
+
+<div class="py" data-title="Bellman–Ford with negative-cycle detection">
+<textarea class="src">def bellman_ford(nodes, edges, source):
+    dist = {v: float('inf') for v in nodes}
+    parent = {v: None for v in nodes}
+    dist[source] = 0
+    for round_ in range(1, len(nodes)):
+        changed = False
+        for u, v, w in edges:
+            if dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                parent[v] = u
+                changed = True
+        print(f"after round {round_}: {dist}")
+        if not changed:
+            break                      # nothing moved, so nothing ever will
+    for u, v, w in edges:              # the check round
+        if dist[u] + w < dist[v]:
+            raise ValueError(f"negative cycle: {u}->{v} still improves {v}")
+    return dist, parent
+
+nodes = ['s', 'a', 'b', 'c', 'd']
+edges = [('c','d',2), ('b','c',-4), ('a','b',3), ('s','a',4), ('s','b',9), ('a','c',6), ('d','b',5)]
+dist, parent = bellman_ford(nodes, edges, 's')
+
+# Now make d->b have length 1 instead of 5 and run it again. What happens, and why?</textarea>
+</div>
+
+<h2>Choosing between them</h2>
+<ul>
+  <li><b>All lengths non-negative:</b> Dijkstra, \(O((V+E)\log V)\).</li>
+  <li><b>Negative lengths possible, or you need to detect negative cycles:</b> Bellman–Ford, \(O(VE)\).</li>
+  <li><b>All lengths equal:</b> breadth-first search, \(O(V+E)\). It's Dijkstra where the priority queue is a plain queue.</li>
+  <li><b>A DAG, even with negative lengths:</b> relax the edges in topological order, which takes one pass and \(O(V+E)\). It's Bellman–Ford with a perfect edge order.</li>
+</ul>
+
+<div class="quiz">
+  <div class="q"><p>Bellman–Ford is run on a graph with 6 nodes and no negative cycles. After round 2, which nodes are guaranteed to have correct distances?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="Round 2 can fix nodes two edges out, but nodes further away may still be wrong unless the edge order happens to be lucky.">All of them.</button>
+    <button class="opt" data-right data-why="The invariant guarantees that after round \(i\), every node with a shortest path of at most \(i\) edges is correct. Others may be correct already if the order was lucky, but they aren't guaranteed to be.">Every node that has a shortest path using at most 2 edges.</button>
+    <button class="opt" data-why="That's true after round 1. Round 2 extends the guarantee by one more edge.">Only the nodes adjacent to s.</button>
+  </div>
+</div>
+
+<div class="quiz">
+  <div class="q"><p>In the Dijkstra walkthrough, node c's tentative distance changed from 10 to 6. Which settled node caused the change?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="b set c to 10 (2 + 8). The improvement came later.">b</button>
+    <button class="opt" data-right data-why="When a was settled at 5, relaxing a→c gave 5 + 1 = 6 &lt; 10.">a</button>
+    <button class="opt" data-why="s has no edge to c.">s</button>
+  </div>
+</div>

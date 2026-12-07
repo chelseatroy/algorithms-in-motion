@@ -1,0 +1,201 @@
+<h1>String Algorithms</h1>
+<p class="lede">Finding a pattern in a text sounds trivial until the text is a genome or a log file. Two ideas make it fast: never re-read what you've already matched (KMP), and compare fingerprints before comparing letters (Rabin–Karp).</p>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Give an input that makes naive pattern matching take \(\Theta(nm)\) time.</li>
+    <li>Compute the KMP failure function by hand and use it to run the search.</li>
+    <li>Argue why KMP's search does at most \(2n\) comparisons.</li>
+    <li>Update a rolling hash in \(O(1)\), and explain spurious hits and how a random prime controls them.</li>
+    <li>Describe how Aho–Corasick extends KMP to many patterns at once.</li>
+  </ul>
+</div>
+
+<h2>The problem, and the naive answer</h2>
+<p>Given a text \(T\) of length \(n\) and a pattern \(P\) of length \(m\), find every position \(s\) where \(T[s..s+m-1] = P\). The naive algorithm tries every \(s\) and compares left to right until a mismatch.</p>
+
+<div class="predict" data-key="naive-worst">
+  <p>Naive matching is fast on English text, where most alignments fail at the first or second letter. Design a text and pattern (say \(n = 1{,}000{,}000\), \(m = 1{,}000\)) that make it do roughly \(n \cdot m\) comparisons.</p>
+  <div class="reveal"><p>Text <code>AAAA…A</code> and pattern <code>AA…AB</code> (999 A's and a B). At every alignment the first 999 characters match and only the last one fails, so that's about \(10^6 \times 10^3 = 10^9\) comparisons. After each failure, naive search slides by one and re-reads 998 characters it just looked at. KMP is built to never do that.</p></div>
+</div>
+
+<h2>Knuth–Morris–Pratt</h2>
+<p>When a mismatch happens after matching \(q\) characters, we know exactly what the last \(q\) text characters were: \(P[0..q-1]\). So the question "how far can I shift, and how much is already matched after the shift?" depends only on the pattern, and it can be answered in advance for every \(q\).</p>
+<p>The answer is the <b>failure function</b> (also called the prefix function):</p>
+\[ \pi[q] = \text{the length of the longest proper prefix of } P[0..q] \text{ that is also a suffix of } P[0..q]. \]
+<p>Such a prefix-that-is-also-a-suffix is called a <b>border</b>. After a mismatch with \(q\) characters matched, KMP sets \(q \leftarrow \pi[q-1]\) and compares again against the <i>same</i> text character.</p>
+
+<div data-walk="kmp"></div>
+
+<h3>Why the search is linear</h3>
+<p>Track two numbers: \(i\), the text position, and \(s = i - q\), the pattern's alignment. A match increases \(i\). A mismatch either increases \(i\) (when \(q = 0\)) or increases \(s\), because \(q\) drops to \(\pi[q-1] &lt; q\). Neither ever decreases, and each is at most \(n\), so there are at most \(2n\) comparisons. The same argument applied to the pattern against itself shows \(\pi\) takes \(O(m)\) to build. Total: \(O(n+m)\).</p>
+
+<div class="py exercise" data-title="Your turn: the failure function">
+<textarea class="src">def prefix_function(p):
+    """pi[q] = length of the longest proper prefix of p[:q+1] that is also its suffix."""
+    pi = [0] * len(p)
+    # Hint: it's KMP's search, run on the pattern against itself.
+    # Keep k = length of the current border; on a mismatch, fall back with k = pi[k-1].
+    # Your code here
+    return pi
+
+print(prefix_function("ABABAC"))</textarea>
+<pre class="tests">assert prefix_function("ABABAC") == [0, 0, 1, 2, 3, 0], prefix_function("ABABAC")
+assert prefix_function("AAAA") == [0, 1, 2, 3]
+assert prefix_function("ABCABD") == [0, 0, 0, 1, 2, 0]
+assert prefix_function("AABAAAB") == [0, 1, 0, 1, 2, 2, 3]
+assert prefix_function("") == []
+print("All tests passed: you've built KMP's failure function.")</pre>
+<pre class="solution">
+def prefix_function(p):
+    """pi[q] = length of the longest proper prefix of p[:q+1] that is also its suffix."""
+    pi = [0] * len(p)
+    k = 0
+    for q in range(1, len(p)):
+        while k > 0 and p[k] != p[q]:
+            k = pi[k - 1]
+        if p[k] == p[q]:
+            k += 1
+        pi[q] = k
+    return pi
+
+print(prefix_function("ABABAC"))</pre>
+</div>
+
+<div class="py" data-title="KMP search, counting comparisons against naive">
+<textarea class="src">def kmp_search(text, pat):
+    pi = prefix_function(pat)   # run the exercise above first (its solution works too)
+    q = comparisons = 0
+    found = []
+    for i, ch in enumerate(text):
+        while True:
+            comparisons += 1
+            if pat[q] == ch:
+                q += 1
+                break
+            if q == 0:
+                break
+            q = pi[q - 1]
+        if q == len(pat):
+            found.append(i - len(pat) + 1)
+            q = pi[q - 1]
+    return found, comparisons
+
+def naive_search(text, pat):
+    found, comparisons = [], 0
+    for s in range(len(text) - len(pat) + 1):
+        for k in range(len(pat)):
+            comparisons += 1
+            if text[s + k] != pat[k]:
+                break
+        else:
+            found.append(s)
+    return found, comparisons
+
+text, pat = "A" * 20000, "A" * 199 + "B"
+print("naive:", naive_search(text, pat)[1], "comparisons")
+print("KMP:  ", kmp_search(text, pat)[1], "comparisons")</textarea>
+</div>
+
+<h2>Rabin–Karp</h2>
+<p>A different idea: turn each length-\(m\) window into a number, its <b>fingerprint</b>, and compare numbers. Treat a string of digits (or characters, with base 256) as a number in base \(b\) and reduce it mod a prime \(q\):</p>
+\[ h(T[s..s+m-1]) = \Big(\sum_{k=0}^{m-1} T[s+k]\, b^{\,m-1-k}\Big) \bmod q \]
+<p>The trick is that sliding the window by one doesn't require recomputing the sum. Drop the leading digit and add the new one:</p>
+\[ h_{s+1} = \big(b\,(h_s - T[s]\cdot b^{m-1}) + T[s+m]\big) \bmod q \]
+
+<div class="predict" data-key="spurious">
+  <p>In the walkthrough below, q is the small prime 11 and the pattern is 265. Before stepping: how likely is it that some <i>other</i> 3-digit window has the same fingerprint as 265? About how many of the 10 windows would you expect to share it by accident?</p>
+  <div class="reveal"><p>With only 11 possible remainders, a random window matches the pattern's fingerprint with probability about 1/11. Over 9 non-matching windows that's about 0.8 expected spurious hits, and in this text there is exactly one: <b>232</b>, because 232 and 265 both leave remainder 1 when divided by 11. With a prime around \(10^9\) the expected number of false alarms becomes negligible.</p></div>
+</div>
+
+<div data-walk="rabin-karp"></div>
+
+<div class="py" data-title="Rabin–Karp on text">
+<textarea class="src">def rabin_karp(text, pat, base=256, q=1_000_000_007):
+    n, m = len(text), len(pat)
+    if m > n:
+        return []
+    high = pow(base, m - 1, q)                 # base^(m-1) mod q, used to drop the leading char
+    hp = hw = 0
+    for k in range(m):
+        hp = (hp * base + ord(pat[k])) % q
+        hw = (hw * base + ord(text[k])) % q
+    found = []
+    for s in range(n - m + 1):
+        if hw == hp and text[s:s + m] == pat:   # check characters only on a fingerprint hit
+            found.append(s)
+        if s + m < n:
+            hw = (base * (hw - ord(text[s]) * high) + ord(text[s + m])) % q
+    return found
+
+print(rabin_karp("the rain in spain stays mainly in the plain", "ain"))
+
+# Try q=11 and count how many fingerprint hits are spurious.</textarea>
+</div>
+
+<h2>Many patterns at once: Aho–Corasick</h2>
+<p>Suppose you need to find any of thousands of patterns, like every banned word or every known virus signature. Running KMP once per pattern costs \(O(k \cdot n)\). Aho–Corasick builds one automaton for all of them:</p>
+<ol>
+  <li>Put all the patterns into a <b>trie</b>, a tree where each path from the root spells a prefix of some pattern.</li>
+  <li>Give every trie node a <b>failure link</b>: the node for the longest proper suffix of its string that is also somewhere in the trie. This is KMP's \(\pi\), generalised from one pattern to a tree of them, and it is computed breadth-first.</li>
+  <li>Scan the text once, following trie edges when possible and failure links when not, and report a pattern whenever you reach a node that ends one, directly or through its chain of failure links.</li>
+</ol>
+<p>The scan is \(O(n + \text{total pattern length} + \text{number of matches})\), whatever the number of patterns.</p>
+
+<div class="py" data-title="Aho–Corasick, compactly">
+<textarea class="src">from collections import deque
+
+def build(patterns):
+    goto, fail, out = [{}], [0], [[]]
+    for p in patterns:                          # 1. the trie
+        node = 0
+        for ch in p:
+            if ch not in goto[node]:
+                goto.append({}); fail.append(0); out.append([])
+                goto[node][ch] = len(goto) - 1
+            node = goto[node][ch]
+        out[node].append(p)
+    queue = deque(goto[0].values())             # 2. failure links, breadth-first
+    while queue:
+        u = queue.popleft()
+        for ch, v in goto[u].items():
+            queue.append(v)
+            f = fail[u]
+            while f and ch not in goto[f]:
+                f = fail[f]
+            fail[v] = goto[f].get(ch, 0) if goto[f].get(ch, 0) != v else 0
+            out[v] += out[fail[v]]              # inherit matches that end here as suffixes
+    return goto, fail, out
+
+def search(text, patterns):
+    goto, fail, out = build(patterns)
+    node, hits = 0, []
+    for i, ch in enumerate(text):               # 3. one pass over the text
+        while node and ch not in goto[node]:
+            node = fail[node]
+        node = goto[node].get(ch, 0)
+        for p in out[node]:
+            hits.append((i - len(p) + 1, p))
+    return hits
+
+print(search("ushers", ["he", "she", "his", "hers"]))</textarea>
+</div>
+
+<div class="quiz">
+  <div class="q"><p>KMP has matched 5 characters of the pattern ABABAC (so q = 5) and then sees a mismatch. Which pattern position does it compare against the same text character next?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="Starting over is what naive search does. KMP keeps the border of what it has matched.">Position 0: start the pattern over.</button>
+    <button class="opt" data-right data-why="The matched part is ABABA, whose longest border is ABA, so π[4] = 3. The first 3 pattern characters are already lined up with text, and the next comparison is pattern[3] against the same text character.">Position 3, because π[4] = 3.</button>
+    <button class="opt" data-why="π[5] describes the whole pattern ABABAC. The mismatch happened at position 5, so what's been matched is ABABA, whose border is given by π[4].">Position 0, because π[5] = 0.</button>
+  </div>
+</div>
+
+<div class="quiz">
+  <div class="q"><p>Why does Rabin–Karp still compare characters when fingerprints agree?</p></div>
+  <div class="opts">
+    <button class="opt" data-right data-why="Reducing mod q maps infinitely many strings to only q fingerprints, so different strings can collide. The walkthrough's 232 and 265 both give 1 mod 11. Equal fingerprints are evidence, not proof. (A Monte Carlo variant skips the check and accepts a small chance of error.)">Because different strings can have the same fingerprint.</button>
+    <button class="opt" data-why="The rolling update is exact modular arithmetic, with no rounding. The problem is collisions.">Because the rolling update accumulates rounding error.</button>
+    <button class="opt" data-why="Different fingerprints <i>do</i> prove the strings differ. It's equal fingerprints that are inconclusive.">Because unequal fingerprints might still be a match.</button>
+  </div>
+</div>

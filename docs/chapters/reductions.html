@@ -1,0 +1,224 @@
+<h1>Intractability and Reductions</h1>
+<p class="lede">To show a problem is hard, you don't attack it directly. You show that a problem already known to be hard is hiding inside it.</p>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>State what \(A \le_p B\) means, and use it in the right direction.</li>
+    <li>List the three obligations of a reduction proof: polynomial construction, yes→yes, and no→no (usually proved as yes←yes).</li>
+    <li>Move between Independent Set, Vertex Cover and Clique on sight.</li>
+    <li>Build the 3SAT → Vertex Cover graph by hand and prove both directions.</li>
+    <li>Sketch SAT → 3SAT, Circuit-SAT → SAT and Hamiltonian Cycle → TSP.</li>
+  </ul>
+</div>
+
+<h2>What a reduction promises</h2>
+<p>A <b>polynomial-time reduction</b> from problem \(A\) to problem \(B\), written \(A \le_p B\), is a polynomial-time algorithm \(f\) that turns any instance \(x\) of \(A\) into an instance \(f(x)\) of \(B\) such that</p>
+\[ x \text{ is a yes-instance of } A \iff f(x) \text{ is a yes-instance of } B. \]
+<p>Read \(A \le_p B\) as "\(A\) is no harder than \(B\)". If you had a fast algorithm for \(B\), you could solve \(A\) by transforming and then calling it. Turned around: if \(A\) is known to be hard, \(B\) must be at least as hard.</p>
+
+<div class="predict" data-key="direction">
+  <p>You believe a new problem, PARTY-PLANNING, is NP-hard. You know 3SAT is NP-complete. Which reduction do you build: 3SAT \(\le_p\) PARTY-PLANNING, or PARTY-PLANNING \(\le_p\) 3SAT? Why?</p>
+  <div class="reveal"><p><b>3SAT \(\le_p\) PARTY-PLANNING</b>: turn any 3SAT formula into a party-planning instance. That shows a fast party-planning algorithm would solve 3SAT, so party planning is at least as hard as 3SAT.</p><p>The other direction only shows party planning is <i>no harder</i> than 3SAT, which is true of every problem in NP and says nothing about hardness. Reducing in the wrong direction is the single most common mistake on exams about reductions.</p></div>
+</div>
+
+<div class="note">
+  <p><b>Three obligations.</b> Every reduction proof has the same three parts:</p>
+  <ol>
+    <li><b>Construction:</b> describe \(f\) and argue it runs in polynomial time. Usually you count the nodes, edges or clauses it creates.</li>
+    <li><b>Yes maps to yes:</b> if \(x\) is a yes-instance of \(A\), turn a witness for \(x\), such as a satisfying assignment, into a witness for \(f(x)\).</li>
+    <li><b>No maps to no:</b> usually proved as the contrapositive. If \(f(x)\) is a yes-instance, turn <i>its</i> witness back into a witness for \(x\).</li>
+  </ol>
+  <p>Proofs that lose marks almost always skip step 3. Showing that good inputs produce good outputs isn't enough: the reduction mustn't produce yes-instances from no-instances.</p>
+</div>
+
+<h2>Three problems that are one problem</h2>
+<p>For a graph \(G=(V,E)\):</p>
+<ul>
+  <li>An <b>independent set</b> is a set of nodes with no edges between them.</li>
+  <li>A <b>vertex cover</b> is a set of nodes that touches every edge.</li>
+  <li>A <b>clique</b> is a set of nodes with every pair joined by an edge.</li>
+</ul>
+<p>These look like three different questions, but they are the same question asked three ways. Try it: choose nodes in either drawing below.</p>
+
+<div data-walk="is-vc-clique"></div>
+
+<p>The explorer shows two equivalences:</p>
+\[ S \text{ is independent in } G \iff V\setminus S \text{ is a vertex cover of } G \iff S \text{ is a clique in } \overline{G}. \]
+<p>The first holds because an edge is missed by \(V\setminus S\) exactly when both of its ends are in \(S\). The second holds because \(\overline{G}\) has an edge exactly where \(G\) doesn't. So \(G\) has an independent set of size \(k\) iff it has a vertex cover of size \(|V|-k\) iff \(\overline{G}\) has a clique of size \(k\). Each of these is a reduction, and each builds its new instance in polynomial time.</p>
+
+<div class="quiz">
+  <div class="q"><p>A graph on 10 nodes has a smallest vertex cover of size 4. What is the size of its largest independent set?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="The equivalence is between complements: \(S\) is independent exactly when \(V\setminus S\) is a cover, so the sizes add to \(|V|\).">4</button>
+    <button class="opt" data-right data-why="The complement of a smallest cover is a largest independent set: \(10 - 4 = 6\).">6</button>
+    <button class="opt" data-why="The sizes are determined exactly: a minimum cover and a maximum independent set are complements of each other.">It can't be determined.</button>
+  </div>
+</div>
+
+<h2>SAT to 3SAT: long clauses into short ones</h2>
+<p>SAT allows clauses of any length. 3SAT insists on exactly three literals per clause. To reduce SAT to 3SAT, replace each long clause \((\ell_1 \vee \ell_2 \vee \cdots \vee \ell_k)\) with a chain that uses fresh variables \(y_1, \dots, y_{k-3}\):</p>
+\[ (\ell_1 \vee \ell_2 \vee y_1) \wedge (\neg y_1 \vee \ell_3 \vee y_2) \wedge (\neg y_2 \vee \ell_4 \vee y_3) \wedge \cdots \wedge (\neg y_{k-3} \vee \ell_{k-1} \vee \ell_k) \]
+<p>Think of each \(y\) as a baton passed down the chain. If some \(\ell_j\) is true, set every \(y\) before \(\ell_j\)'s clause to true and every \(y\) after it to false, and every clause is satisfied. If all the \(\ell\)'s are false, the first clause forces \(y_1\), which forces \(y_2\), and so on, until the last clause \((\neg y_{k-3} \vee \ell_{k-1} \vee \ell_k)\) is false. Short clauses are padded by repeating a literal: \((\ell_1 \vee \ell_2)\) becomes \((\ell_1 \vee \ell_2 \vee \ell_2)\).</p>
+
+<div class="py exercise" data-title="Your turn: split a clause">
+<textarea class="src"># Literals are nonzero ints: 3 means x3, -3 means "not x3" (the DIMACS convention).
+def to_3sat(clause, next_var):
+    """Turn one clause (a list of literals) into an equivalent list of 3-literal clauses.
+    next_var is the first unused variable number. Return (clauses, next_var_after)."""
+    # Your code here
+    return [clause], next_var
+
+print(to_3sat([1, -2, 3, 4, -5], next_var=6))</textarea>
+<pre class="tests">import itertools, random
+
+def satisfiable(clauses):
+    vs = sorted({abs(l) for c in clauses for l in c})
+    for bits in itertools.product([False, True], repeat=len(vs)):
+        val = dict(zip(vs, bits))
+        if all(any(val[abs(l)] == (l > 0) for l in c) for c in clauses):
+            return True
+    return False
+
+random.seed(1)
+for trial in range(300):
+    n = random.randint(2, 4)
+    formula = [[random.choice([1, -1]) * random.randint(1, n) for _ in range(random.randint(1, 6))]
+               for _ in range(random.randint(1, 5))]
+    out, nv = [], n + 1
+    for c in formula:
+        cs, nv = to_3sat(c, nv)
+        out += cs
+    assert all(len(c) == 3 for c in out), f"not all clauses have 3 literals: {out}"
+    assert satisfiable(out) == satisfiable(formula), f"satisfiability changed for {formula}"
+print("All tests passed: 300 random formulas keep their satisfiability.")</pre>
+<pre class="solution">
+# Literals are nonzero ints: 3 means x3, -3 means "not x3" (the DIMACS convention).
+def to_3sat(clause, next_var):
+    """Turn one clause (a list of literals) into an equivalent list of 3-literal clauses.
+    next_var is the first unused variable number. Return (clauses, next_var_after)."""
+    k = len(clause)
+    if k == 1:
+        return [[clause[0]] * 3], next_var
+    if k == 2:
+        return [[clause[0], clause[1], clause[1]]], next_var
+    if k == 3:
+        return [list(clause)], next_var
+    out = []
+    y = next_var
+    out.append([clause[0], clause[1], y])
+    for lit in clause[2:-2]:
+        out.append([-y, lit, y + 1])
+        y += 1
+    out.append([-y, clause[-2], clause[-1]])
+    return out, y + 1
+
+print(to_3sat([1, -2, 3, 4, -5], next_var=6))</pre>
+</div>
+
+<h2>3SAT to Vertex Cover: gadgets</h2>
+<p>This is the reduction that shows Vertex Cover is NP-hard, and through the equivalences above, Independent Set and Clique too. The idea is to build small pieces of graph, called <b>gadgets</b>, that each enforce one rule of the formula:</p>
+<ul>
+  <li>a <b>variable gadget</b>, an edge between \(x_i\) and \(\neg x_i\), forces a choice of at least one of them;</li>
+  <li>a <b>clause gadget</b>, a triangle, needs at least two of its three nodes;</li>
+  <li><b>links</b> connect each clause node to its literal, and they are what tie a clause's satisfaction to the choices made in the variable gadgets.</li>
+</ul>
+
+<div class="predict" data-key="k-value">
+  <p>A formula has \(n\) variables and \(m\) clauses. Before stepping through: what should \(k\), the size of the vertex cover you ask for, be? Hint: what is the least a cover can possibly spend on each gadget?</p>
+  <div class="reveal"><p>\(k = n + 2m\). Every cover needs at least 1 node per variable edge and at least 2 per triangle, so no cover can be smaller than \(n + 2m\). Asking for exactly that much leaves no slack, which forces the cover to choose exactly one literal per variable (a truth assignment) and to leave exactly one node out of each triangle. That rigidity is what makes the proof work.</p></div>
+</div>
+
+<div data-walk="three-sat-vc"></div>
+
+<p>Here's the same reduction as code. The cell builds the graph for random small formulas, then checks by brute force that "the formula is satisfiable" and "the graph has a cover of size \(n+2m\)" agree every time. The cover check uses a classic branching algorithm: pick any uncovered edge \((u,v)\), and branch on putting \(u\) or \(v\) in the cover, giving \(O(2^k)\) branches. That is exponential, as expected, but only in \(k\).</p>
+
+<div class="py" data-title="3SAT → Vertex Cover, checked by brute force">
+<textarea class="src">import itertools, random
+
+def satisfiable(clauses, n):
+    for bits in itertools.product([False, True], repeat=n):
+        if all(any(bits[abs(l) - 1] == (l > 0) for l in c) for c in clauses):
+            return True
+    return False
+
+def three_sat_to_vc(clauses, n):
+    edges = []
+    for v in range(1, n + 1):
+        edges.append((('lit', v), ('lit', -v)))             # variable gadget
+    for ci, c in enumerate(clauses):
+        a, b, d = [('clause', ci, k) for k in range(3)]
+        edges += [(a, b), (b, d), (a, d)]                   # clause triangle
+        for k, l in enumerate(c):
+            edges.append((('clause', ci, k), ('lit', l)))   # link to its literal
+    return edges, n + 2 * len(clauses)
+
+def has_cover(edges, k):
+    if not edges:
+        return True
+    if k == 0:
+        return False
+    u, v = edges[0]                                       # one of u, v must be in the cover
+    return (has_cover([e for e in edges if u not in e], k - 1) or
+            has_cover([e for e in edges if v not in e], k - 1))
+
+phi = [[1, -2, 3], [-1, 2, 3]]                            # the formula from the walkthrough
+edges, k = three_sat_to_vc(phi, 3)
+print("walkthrough formula:", satisfiable(phi, 3), has_cover(edges, k), f"(k = {k}, {len(edges)} edges)")
+
+def random_formula(n, m):
+    """Each clause rules out one random assignment (literals repeat to fill 3 slots),
+    so with enough clauses some formulas become unsatisfiable."""
+    clauses = []
+    for _ in range(m):
+        bad = [random.choice([True, False]) for _ in range(n)]
+        lits = [-(v + 1) if bad[v] else v + 1 for v in range(n)]
+        clauses.append((lits * 3)[:3])
+    return clauses
+
+random.seed(4)
+agree = {True: 0, False: 0}
+for _ in range(40):
+    n = random.choice([2, 3])
+    phi = random_formula(n, random.randint(4, 6) if n == 2 else random.randint(2, 5))
+    edges, k = three_sat_to_vc(phi, n)
+    s = satisfiable(phi, n)
+    assert s == has_cover(edges, k), phi
+    agree[s] += 1
+print(f"agreed on {agree[True]} satisfiable and {agree[False]} unsatisfiable random formulas")</textarea>
+</div>
+
+<h2>Two more members of the family</h2>
+
+<h3>Hamiltonian Cycle to TSP</h3>
+<p>Hamiltonian Cycle asks whether a graph has a cycle that visits every node exactly once. The decision version of TSP asks whether a complete weighted graph has a tour of total length at most \(B\).</p>
+
+<div class="predict" data-key="ham-tsp">
+  <p>Given a graph \(G\) on \(n\) nodes, design a TSP instance (edge weights on the complete graph, and a budget \(B\)) that has a tour of length \(\le B\) exactly when \(G\) has a Hamiltonian cycle.</p>
+  <div class="reveal"><p>Give every edge of \(G\) weight 1 and every non-edge weight 2, and set \(B = n\). A tour uses exactly \(n\) edges, so its length is \(n\) iff every edge it uses has weight 1, that is, iff it is a Hamiltonian cycle of \(G\). The construction adds \(O(n^2)\) weights, so it's polynomial.</p><p>Stretch: set non-edge weights to a huge number instead, and you can show that <i>approximating</i> general TSP within any constant factor is NP-hard as well. You'll see that in the approximation chapter.</p></div>
+</div>
+
+<h3>Circuit-SAT to SAT</h3>
+<p>Circuit-SAT asks whether a Boolean circuit of AND, OR and NOT gates has an input that makes its output 1. To turn a circuit into a formula, give every wire a variable and write each gate as a few clauses that say "this wire equals that function of its inputs". For an AND gate \(g = a \wedge b\):</p>
+\[ (\neg g \vee a) \wedge (\neg g \vee b) \wedge (g \vee \neg a \vee \neg b) \]
+<p>Add one clause \((\text{out})\) that asserts the output wire is 1. Each gate contributes a constant number of clauses, so the formula is linear in the circuit size. This construction is the Tseitin transformation. Cook and Levin's theorem says every problem in NP reduces to Circuit-SAT, so this step is how the whole family tree gets its root.</p>
+
+<h2>The family tree so far</h2>
+<div class="note">
+  <p>Every NP problem \(\le_p\) Circuit-SAT \(\le_p\) SAT \(\le_p\) 3SAT, and then from 3SAT:</p>
+  <ul>
+    <li>3SAT \(\le_p\) Vertex Cover \(\equiv\) Independent Set \(\equiv\) Clique</li>
+    <li>3SAT \(\le_p\) Hamiltonian Cycle \(\le_p\) TSP</li>
+    <li>3SAT \(\le_p\) Subset Sum \(\le_p\) Knapsack (which is why the knapsack DP of Volume I can only be pseudo-polynomial)</li>
+  </ul>
+  <p>Each arrow is one gadget construction. Once a problem is in the tree, it can serve as the starting point for the next reduction.</p>
+</div>
+
+<div class="quiz">
+  <div class="q"><p>A classmate proves "if the formula is satisfiable, the graph has a vertex cover of size \(k\)" and stops. What is missing?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="The construction runs in polynomial time, and that's easy to check, but it isn't the main gap.">Only the running-time analysis.</button>
+    <button class="opt" data-right data-why="Without the converse, the reduction could map an unsatisfiable formula to a graph that has a small cover anyway, and then answering the Vertex Cover question tells you nothing about the formula. You need: a cover of size \(k\) ⇒ a satisfying assignment.">The other direction: a cover of size \(k\) must yield a satisfying assignment.</button>
+    <button class="opt" data-why="NP membership is a separate fact needed for NP-<i>completeness</i>, and here it's easy: a cover is a certificate you can check quickly. But the reduction itself is still incomplete.">A proof that Vertex Cover is in NP.</button>
+  </div>
+</div>
