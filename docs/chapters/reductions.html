@@ -13,7 +13,9 @@
 </div>
 
 <h2>What a reduction promises</h2>
-<p>A <b>polynomial-time reduction</b> from problem \(A\) to problem \(B\), written \(A \le_p B\), is a polynomial-time algorithm \(f\) that turns any instance \(x\) of \(A\) into an instance \(f(x)\) of \(B\) such that</p>
+<p>A reduction is a <b>translator</b>. It takes any question about problem A and rewrites it as a question about problem B, and it must keep the answer the same: a question whose answer is "yes" must become a "yes" question, and a "no" must become a "no".</p>
+<div data-walk="fig-reduction" data-caption="Left: every possible input to A, split into the ones whose answer is yes (green) and no (grey). The translator f sends each one to an input of B with the same answer. If B can be solved quickly, so can A: translate, then ask B."></div>
+<p>Formally, a <b>polynomial-time reduction</b> from problem \(A\) to problem \(B\), written \(A \le_p B\), is a polynomial-time algorithm \(f\) that turns any instance \(x\) of \(A\) into an instance \(f(x)\) of \(B\) such that</p>
 \[ x \text{ is a yes-instance of } A \iff f(x) \text{ is a yes-instance of } B. \]
 <p>Read \(A \le_p B\) as "\(A\) is no harder than \(B\)". If you had a fast algorithm for \(B\), you could solve \(A\) by transforming and then calling it. Turned around: if \(A\) is known to be hard, \(B\) must be at least as hard.</p>
 
@@ -58,7 +60,10 @@
 
 <h2>SAT to 3SAT: long clauses into short ones</h2>
 <p>SAT allows clauses of any length. 3SAT insists on exactly three literals per clause. To reduce SAT to 3SAT, replace each long clause \((\ell_1 \vee \ell_2 \vee \cdots \vee \ell_k)\) with a chain that uses fresh variables \(y_1, \dots, y_{k-3}\):</p>
-\[ (\ell_1 \vee \ell_2 \vee y_1) \wedge (\neg y_1 \vee \ell_3 \vee y_2) \wedge (\neg y_2 \vee \ell_4 \vee y_3) \wedge \cdots \wedge (\neg y_{k-3} \vee \ell_{k-1} \vee \ell_k) \]
+<p>Here is what that looks like for a clause of five literals. Step through the cases:</p>
+<div data-walk="sat3-chain"></div>
+<p>In general, a clause with \(k\) literals becomes \(k-2\) clauses linked by \(k-3\) new variables. In symbols:</p>
+<div class="math-k">\[ (\ell_1 \vee \ell_2 \vee y_1) \wedge (\neg y_1 \vee \ell_3 \vee y_2) \wedge \cdots \wedge (\neg y_{k-3} \vee \ell_{k-1} \vee \ell_k) \]</div>
 <p>Think of each \(y\) as a baton passed down the chain. If some \(\ell_j\) is true, set every \(y\) before \(\ell_j\)'s clause to true and every \(y\) after it to false, and every clause is satisfied. If all the \(\ell\)'s are false, the first clause forces \(y_1\), which forces \(y_2\), and so on, until the last clause \((\neg y_{k-3} \vee \ell_{k-1} \vee \ell_k)\) is false. Short clauses are padded by repeating a literal: \((\ell_1 \vee \ell_2)\) becomes \((\ell_1 \vee \ell_2 \vee \ell_2)\).</p>
 
 <div class="py exercise" data-title="Your turn: split a clause">
@@ -195,12 +200,15 @@ print(f"agreed on {agree[True]} satisfiable and {agree[False]} unsatisfiable ran
 
 <div class="predict" data-key="ham-tsp">
   <p>Given a graph \(G\) on \(n\) nodes, design a TSP instance (edge weights on the complete graph, and a budget \(B\)) that has a tour of length \(\le B\) exactly when \(G\) has a Hamiltonian cycle.</p>
-  <div class="reveal"><p>Give every edge of \(G\) weight 1 and every non-edge weight 2, and set \(B = n\). A tour uses exactly \(n\) edges, so its length is \(n\) iff every edge it uses has weight 1, that is, iff it is a Hamiltonian cycle of \(G\). The construction adds \(O(n^2)\) weights, so it's polynomial.</p><p>Stretch: set non-edge weights to a huge number instead, and you can show that <i>approximating</i> general TSP within any constant factor is NP-hard as well. You'll see that in the approximation chapter.</p></div>
+  <div class="reveal"><p>Give every edge of \(G\) weight 1 and every non-edge weight 2, and set \(B = n\).</p>
+  <div data-walk="fig-ham-tsp" data-caption="Every tour visits all n cities, so it uses exactly n edges. It can only total n if every one of those edges costs 1, meaning every one is an edge of G. So a tour within budget is exactly a Hamiltonian cycle of G."></div>
+  <p> A tour uses exactly \(n\) edges, so its length is \(n\) iff every edge it uses has weight 1, that is, iff it is a Hamiltonian cycle of \(G\). The construction adds \(O(n^2)\) weights, so it's polynomial.</p><p>Stretch: set non-edge weights to a huge number instead, and you can show that <i>approximating</i> general TSP within any constant factor is NP-hard as well. You'll see that in the approximation chapter.</p></div>
 </div>
 
 <h3>Circuit-SAT to SAT</h3>
 <p>Circuit-SAT asks whether a Boolean circuit of AND, OR and NOT gates has an input that makes its output 1. To turn a circuit into a formula, give every wire a variable and write each gate as a few clauses that say "this wire equals that function of its inputs". For an AND gate \(g = a \wedge b\):</p>
 \[ (\neg g \vee a) \wedge (\neg g \vee b) \wedge (g \vee \neg a \vee \neg b) \]
+<div data-walk="fig-and-gate" data-caption="Each clause rules out the rows of the truth table where g gives the wrong answer. (¬g ∨ a) says “if g is true then a is true”; (¬g ∨ b) says the same for b; (g ∨ ¬a ∨ ¬b) says “if a and b are both true, then g is true”. Together they leave exactly the four rows where g = a AND b."></div>
 <p>Add one clause \((\text{out})\) that asserts the output wire is 1. Each gate contributes a constant number of clauses, so the formula is linear in the circuit size. This construction is the Tseitin transformation. Cook and Levin's theorem says every problem in NP reduces to Circuit-SAT, so this step is how the whole family tree gets its root.</p>
 
 <h2>The family tree so far</h2>

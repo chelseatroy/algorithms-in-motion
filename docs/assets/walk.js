@@ -15,7 +15,7 @@
       this.layers = {};
       const d = document.createElementNS(NS, 'defs');
       d.innerHTML = ['idle', 'front', 'cur', 'done', 'ans'].map((s) =>
-        `<marker id="v-arrow-${s}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">` +
+        `<marker id="v-arrow-${s}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto-start-reverse">` +
         `<path d="M0,0 L10,5 L0,10 z" style="fill:var(--s-${s})"/></marker>`).join('');
       svg.appendChild(d);
       for (const name of ['bg', 'edges', 'nodes', 'labels', 'top']) {
@@ -160,6 +160,16 @@
     text(S, key, x, y, text, o = {}) {
       return S.put(key, 'text', { x, y, cls: o.cls || 'v-cap', 'text-anchor': o.anchor || 'start', text }, o.layer || 'labels');
     },
+    // Figure helpers: a labelled box, an arrow, a haloed label, a dashed region.
+    box(S, key, x, y, w, h, text, cls = '', layer = 'nodes') {
+      S.put(key, 'g', { cls: `v-cell ${cls}`, pos: [x, y] }, layer);
+      S.put(`${key}:r`, 'rect', { parent: key, width: w, height: h, rx: 6 });
+      S.put(`${key}:t`, 'text', { parent: key, x: w / 2, y: h / 2 + 5, 'text-anchor': 'middle', text, cls: 'mono' });
+    },
+    arrow(S, key, x1, y1, x2, y2, cls = '') { return S.put(key, 'line', { cls: `v-arrow ${cls}`, x1, y1, x2, y2 }, 'edges'); },
+    curve(S, key, d, cls = '') { return S.put(key, 'path', { cls: `v-arrow ${cls}`, d }, 'edges'); },
+    label(S, key, x, y, text, cls = '', anchor = 'middle') { return S.put(key, 'text', { cls: `v-title halo ${cls}`, x, y, 'text-anchor': anchor, text }, 'labels'); },
+    region(S, key, attrs, cls) { return S.put(key, attrs.rx !== undefined && attrs.ry !== undefined && attrs.cx !== undefined ? 'ellipse' : 'rect', { ...attrs, cls: `v-region ${cls}` }, 'bg'); },
     // HTML chips for a side panel: [{t, cls}]
     chips(label, items) {
       return `<div class="chips"><span class="k">${esc(label)}</span>` +
@@ -240,6 +250,24 @@
     return { show, stop, host };
   }
 
+  // A static figure: one drawing and a caption (from the host's data-caption), for explaining a formula.
+  function figure(host, def) {
+    host.classList.add('vfig');
+    host.innerHTML = `<svg viewBox="0 0 ${def.w} ${def.h}" role="img"></svg>`;
+    const svg = host.querySelector('svg');
+    svg.setAttribute('aria-label', def.title || 'Figure');
+    if (def.maxw) svg.style.maxWidth = def.maxw + 'px';
+    const S = new Stage(svg);
+    S.begin(); def.render({ S, draw, svg }, def.state); S.end();
+    if (host.dataset.caption) {
+      const cap = document.createElement('div');
+      cap.className = 'cap';
+      cap.innerHTML = host.dataset.caption;
+      host.appendChild(cap);
+      if (window.Book) window.Book.math(cap);
+    }
+  }
+
   // A non-interactive looping version for the cover.
   function loop(host, def, ms = 1400) {
     host.innerHTML = `<svg viewBox="0 0 ${def.w} ${def.h}" role="img" aria-label="${esc(def.title)} running"></svg>`;
@@ -259,6 +287,7 @@
     build(name, host) {
       const def = defs[name]();
       if (def.mount) return def.mount(host, mount);
+      if (def.figure) return figure(host, def);
       return mount(host, def);
     },
     def(name) { return defs[name](); },

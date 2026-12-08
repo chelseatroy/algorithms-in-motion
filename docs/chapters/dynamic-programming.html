@@ -12,15 +12,12 @@
 </div>
 
 <h2>The problem with plain recursion</h2>
-<p>The Fibonacci numbers are defined by \(F(n) = F(n-1) + F(n-2)\), with \(F(0)=0\) and \(F(1)=1\). That definition translates straight into a recursive function, and the function is correct. It is also astonishingly slow.</p>
+<p>In the Fibonacci numbers, each number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, … Written as a formula, \(F(n) = F(n-1) + F(n-2)\), starting from \(F(0)=0\) and \(F(1)=1\). That definition translates straight into a recursive function, and the function is correct. It is also astonishingly slow.</p>
 
 <div class="predict" data-key="fib-calls">
   <p>How many times does the naive recursive <code>fib</code> get called to compute <code>fib(30)</code>? A hundred? A thousand? A million? Commit to an order of magnitude, then run the cell below.</p>
   <div class="reveal"><p><b>2,692,537 calls</b>, to compute a number that's about 832 thousand.</p>
-    <p>Where does that number come from? It isn't 30! (which has 33 digits). Each call to <code>fib(n)</code> is one call plus every call made by <code>fib(n-1)</code> and <code>fib(n-2)</code>:</p>
-    \[ C(n) = 1 + C(n-1) + C(n-2), \qquad C(0) = C(1) = 1 \]
-    <p>That's the Fibonacci recurrence again, with a +1, so the call count grows like the Fibonacci numbers themselves: \(C(n) = 2F(n+1) - 1\). For \(n = 30\) that's \(2 \times 1{,}346{,}269 - 1\). Each step up in \(n\) multiplies the work by about 1.6.</p>
-    <p>Yet there are only 31 <i>different</i> questions being asked, <code>fib(0)</code> through <code>fib(30)</code>. Every other call repeats work that's already been done.</p></div>
+    <p>Why so many? Each call that isn't a base case makes two more calls, and each of those makes two more. So the calls for fib(n) are: this call, plus all the calls fib(n−1) makes, plus all the calls fib(n−2) makes. That's the same pattern as the Fibonacci numbers themselves, so the count grows like them: about 1.6 times more work each time n goes up by one. The walkthrough below draws this out for fib(5).</p></div>
 </div>
 
 <div class="py" data-title="Counting the calls">
@@ -32,6 +29,10 @@ def fib(n):
 
 print("fib(30) =", fib(30), "after", f"{calls:,}", "calls")</textarea>
 </div>
+
+<p>Here's where all those calls come from, for the smaller case of fib(5). Each circle is one call. Step through and count them.</p>
+
+<div data-walk="fib-tree"></div>
 
 <p>The fix is to <b>memoize</b>: keep a record (a "memo") of every answer already computed, and look an answer up instead of recomputing it. Below, the record is a plain dictionary called <code>memoized</code> that maps <code>n</code> to <code>fib(n)</code>. Before doing any work, <code>fib_memoized</code> checks whether the answer is already there.</p>
 
@@ -80,7 +81,9 @@ for n, value in memoized.items():
 <p>Spell checkers, <code>diff</code> and DNA alignment all ask the same question: how many single-letter insertions, deletions and substitutions turn string \(A\) into string \(B\)?</p>
 <ol>
   <li><b>Subproblem:</b> \(D[i][j]\) is the edit distance between the first \(i\) letters of \(A\) and the first \(j\) letters of \(B\).</li>
-  <li><b>Recurrence:</b> consider the last letters, \(a_i\) and \(b_j\). In an optimal sequence of edits, either \(a_i\) is deleted, \(b_j\) is inserted, or \(a_i\) is lined up with \(b_j\) (a free match if they're equal, otherwise one substitution):
+  <li><b>Recurrence:</b> in pictures first. Each cell is filled from three neighbours that are already done:
+  <div data-walk="fig-ed-rec" data-caption="To fill a cell, look up, left and diagonally up-left. Coming from above means deleting the last letter of A's prefix, coming from the left means inserting the last letter of B's prefix, and coming diagonally means pairing the two last letters up, which is free if they match and costs one edit if they don't. Take whichever total is smallest."></div>
+  The same thing as a formula: consider the last letters, \(a_i\) and \(b_j\). In an optimal sequence of edits, either \(a_i\) is deleted, \(b_j\) is inserted, or \(a_i\) is lined up with \(b_j\) (a free match if they're equal, otherwise one substitution):
   \[ D[i][j] = \min\begin{cases} D[i-1][j] + 1 & \text{delete } a_i\\ D[i][j-1] + 1 & \text{insert } b_j\\ D[i-1][j-1] + [a_i \ne b_j] & \text{match or substitute} \end{cases} \]</li>
   <li><b>Base cases:</b> \(D[i][0] = i\) (delete everything) and \(D[0][j] = j\) (insert everything).</li>
   <li><b>Order:</b> row by row, left to right. Each cell needs the cells above, to the left, and up-left of it.</li>
@@ -94,7 +97,7 @@ for n, value in memoized.items():
 
 <div data-walk="edit-distance"></div>
 
-<p>The table has \((m+1)(n+1)\) cells and each takes constant time, so edit distance runs in \(O(mn)\) time. If you only need the number, \(O(\min(m,n))\) space is enough, because each row needs only the row above it. Recovering the alignment needs the full table, or Hirschberg's divide-and-conquer trick.</p>
+<p>The table has \((m+1)(n+1)\) cells and each takes constant time, so edit distance runs in \(O(mn)\) time: the work grows in proportion to the size of the table. If you only need the number, \(O(\min(m,n))\) space is enough, because each row needs only the row above it. Recovering the alignment needs the full table, or Hirschberg's divide-and-conquer trick.</p>
 
 <div class="py" data-title="Edit distance, bottom-up">
 <textarea class="src">def edit_distance(a, b):
@@ -133,7 +136,9 @@ print("distance:", D[-1][-1])
 
 <ol>
   <li><b>Subproblem:</b> \(K[i][c]\) is the best value achievable using only items \(1..i\) with capacity \(c\).</li>
-  <li><b>Recurrence:</b> item \(i\) is either left out or put in:
+  <li><b>Recurrence:</b> item \(i\) is either left out or put in. Here's one cell from the walkthrough below, deciding about the tent with 7 kg of room:
+  <div data-walk="fig-ks-rec" data-caption="Skipping the tent means doing as well as the row above at the same capacity: $5. Taking it uses up 4 kg, so add its $5 to the best the row above can do with the 3 kg that are left ($4), for $9. The cell keeps the larger. Both choices only look at the row above, which only uses the earlier items, so no item can be packed twice."></div>
+  As a formula:
   \[ K[i][c] = \begin{cases} K[i-1][c] & \text{if } w_i > c\\ \max\big(K[i-1][c],\; v_i + K[i-1][c - w_i]\big) & \text{otherwise} \end{cases} \]</li>
   <li><b>Base cases:</b> \(K[0][c] = 0\): no items, no value.</li>
   <li><b>Order:</b> row by row. Each cell looks only at the row above.</li>
@@ -144,6 +149,7 @@ print("distance:", D[-1][-1])
 
 <h3>Pseudo-polynomial time</h3>
 <p>The table has \((n+1)(W+1)\) cells, so the algorithm runs in \(O(nW)\) time. That looks polynomial, but it isn't polynomial in the <b>size of the input</b>. Writing down \(W\) takes only \(\log_2 W\) bits, so \(W\) can be exponential in the input length: a capacity of \(2^{60}\) takes 60 bits to write and would need a table with \(2^{60}\) columns. An algorithm like this, polynomial in the numeric <i>values</i> rather than their length, is called <b>pseudo-polynomial</b>. Knapsack is NP-hard, and this is consistent with that: the DP is fast only when the numbers are small. You'll meet this distinction again in Volume II.</p>
+<div data-walk="fig-pseudo" data-caption="Each extra bit in W doubles the number of columns. Doubling the length of the input (from 12 bits to 24) takes the table from about four thousand columns to about sixteen million. Running time that grows with the <i>value</i> of W is exponential in its <i>length</i>."></div>
 
 <div class="py exercise" data-title="Your turn: knapsack">
 <textarea class="src">def knapsack(items, capacity):

@@ -22,14 +22,17 @@
 
 <h2>Knuth–Morris–Pratt</h2>
 <p>When a mismatch happens after matching \(q\) characters, we know exactly what the last \(q\) text characters were: \(P[0..q-1]\). So the question "how far can I shift, and how much is already matched after the shift?" depends only on the pattern, and it can be answered in advance for every \(q\).</p>
-<p>The answer is the <b>failure function</b> (also called the prefix function):</p>
+<p>The answer is the <b>failure function</b> (also called the prefix function). In words: for each prefix of the pattern, slide a copy of it to the right until the start of the copy lines up with the end of the original. The longest overlap where the letters agree is called the prefix's <b>border</b>, and π records its length.</p>
+<div data-walk="fig-border" data-caption="ABABA starts with ABA and also ends with ABA, so its border is ABA and π = 3. If KMP has matched ABABA and then hits a mismatch, the last three text characters it read are ABA, which is already a match for the start of the pattern. It carries on from there instead of starting over."></div>
+<p>As a formula:</p>
 \[ \pi[q] = \text{the length of the longest proper prefix of } P[0..q] \text{ that is also a suffix of } P[0..q]. \]
 <p>Such a prefix-that-is-also-a-suffix is called a <b>border</b>. After a mismatch with \(q\) characters matched, KMP sets \(q \leftarrow \pi[q-1]\) and compares again against the <i>same</i> text character.</p>
 
 <div data-walk="kmp"></div>
 
 <h3>Why the search is linear</h3>
-<p>Track two numbers: \(i\), the text position, and \(s = i - q\), the pattern's alignment. A match increases \(i\). A mismatch either increases \(i\) (when \(q = 0\)) or increases \(s\), because \(q\) drops to \(\pi[q-1] &lt; q\). Neither ever decreases, and each is at most \(n\), so there are at most \(2n\) comparisons. The same argument applied to the pattern against itself shows \(\pi\) takes \(O(m)\) to build. Total: \(O(n+m)\).</p>
+<div data-walk="fig-kmp-linear" data-caption="KMP keeps two markers: i, where it is reading the text, and s, where the pattern currently starts. Every comparison moves one of them right (a match moves i, a mismatch moves s), and neither ever moves left. Each can only move right about n times, so there are at most about 2n comparisons."></div>
+<p>The same argument in symbols. Track two numbers: \(i\), the text position, and \(s = i - q\), the pattern's alignment. A match increases \(i\). A mismatch either increases \(i\) (when \(q = 0\)) or increases \(s\), because \(q\) drops to \(\pi[q-1] &lt; q\). Neither ever decreases, and each is at most \(n\), so there are at most \(2n\) comparisons. The same argument applied to the pattern against itself shows \(\pi\) takes \(O(m)\) to build. Total: \(O(n+m)\).</p>
 
 <div class="py exercise" data-title="Your turn: the failure function">
 <textarea class="src">def prefix_function(p):
@@ -99,9 +102,13 @@ print("KMP:  ", kmp_search(text, pat)[1], "comparisons")</textarea>
 </div>
 
 <h2>Rabin–Karp</h2>
-<p>A different idea: turn each length-\(m\) window into a number, its <b>fingerprint</b>, and compare numbers. Treat a string of digits (or characters, with base 256) as a number in base \(b\) and reduce it mod a prime \(q\):</p>
+<p>A different idea: turn each length-\(m\) window into a number, its <b>fingerprint</b>, and compare numbers. Read a window of digits as an ordinary number, then keep only its remainder after dividing by a prime \(q\). For characters, the same idea works with base 256 instead of base 10.</p>
+<div data-walk="fig-hash" data-caption="Each digit is multiplied by its place value (hundreds, tens, ones) and added up, which just gives the number 265. Dividing by 11 leaves a remainder of 1, and that remainder is the fingerprint. Two windows can only be equal if their fingerprints are equal."></div>
+<p>In symbols, with base \(b\):</p>
 \[ h(T[s..s+m-1]) = \Big(\sum_{k=0}^{m-1} T[s+k]\, b^{\,m-1-k}\Big) \bmod q \]
-<p>The trick is that sliding the window by one doesn't require recomputing the sum. Drop the leading digit and add the new one:</p>
+<p>The trick is that sliding the window by one doesn't require recomputing the sum. Drop the leading digit, shift what's left over by one place, and add the new digit:</p>
+<div data-walk="fig-roll" data-caption="Sliding from 401 to 017 takes three steps whatever the window's length: subtract the leading digit's contribution (4 × 100), multiply by 10 to shift everything one place left, and add the new last digit (7). With fingerprints you do the same three steps on the remainders, taking the remainder again at the end."></div>
+<p>As a formula:</p>
 \[ h_{s+1} = \big(b\,(h_s - T[s]\cdot b^{m-1}) + T[s+m]\big) \bmod q \]
 
 <div class="predict" data-key="spurious">

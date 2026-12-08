@@ -266,3 +266,25 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 .tick.yes { color: var(--good); } .tick.no { color: var(--error); }
 .halo { paint-order: stroke; stroke: var(--zone2); stroke-width: 5px; }
 .walk svg .v-cap { font-size: 14px; } .walk svg .v-title { font-size: 15.5px; }
+
+/* Static figures that explain a formula */
+.vfig { margin: 18px 0 26px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; max-width: 76ch;
+  background-color: var(--zone2); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 22px 22px; }
+.vfig svg { display: block; width: 100%; height: auto; margin: 0 auto; }
+.vfig .cap { padding: 10px 16px; font-size: 15px; line-height: 1.55; color: var(--ink); background: var(--bg); border-top: 1px solid var(--line); }
+.vfig svg text { font-family: var(--body); fill: var(--ink); }
+.vfig svg .mono { font-family: var(--mono); }
+.v-box { fill: none; stroke-width: 2.5; stroke-dasharray: 7 5; rx: 14; }
+.v-box.blue { stroke: var(--s-done); } .v-box.amber { stroke: var(--s-front); } .v-box.green { stroke: var(--s-ans); } .v-box.red { stroke: var(--s-cur); }
+.v-fill-blue { fill: var(--s-done-fill); } .v-fill-amber { fill: var(--s-front-fill); } .v-fill-green { fill: var(--s-ans-fill); }
+.v-txt-blue { fill: var(--s-done) !important; } .v-txt-amber { fill: var(--s-front) !important; } .v-txt-green { fill: var(--s-ans) !important; } .v-txt-red { fill: var(--s-cur) !important; }
+.v-arrow { stroke: var(--muted); stroke-width: 2; fill: none; marker-end: url(#v-arrow-idle); }
+.v-arrow.blue { stroke: var(--s-done); marker-end: url(#v-arrow-done); } .v-arrow.amber { stroke: var(--s-front); marker-end: url(#v-arrow-front); }
+.v-arrow.green { stroke: var(--s-ans); marker-end: url(#v-arrow-ans); } .v-arrow.red { stroke: var(--s-cur); marker-end: url(#v-arrow-cur); }
+.vfig svg *, .walk svg .v-box { transition: fill .35s, stroke .35s, opacity .35s, transform .5s cubic-bezier(.3,.7,.2,1); }
+
+.v-region { stroke-width: 2; stroke-dasharray: 7 5; }
+.v-region.blue { fill: var(--s-done-fill); stroke: var(--s-done); } .v-region.green { fill: var(--s-ans-fill); stroke: var(--s-ans); }
+.v-region.gray { fill: var(--s-idle-fill); stroke: var(--s-idle); } .v-region.amber { fill: var(--s-front-fill); stroke: var(--s-front); }
+.v-region.red { fill: var(--s-cur-fill); stroke: var(--s-cur); }
+.v-arrow.dashed { stroke-dasharray: 6 5; }

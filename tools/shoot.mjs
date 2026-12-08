@@ -10,7 +10,7 @@ await page.goto(url, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
 for (let i = 0; i < +clicks; i++) {
   const b = await page.$((process.env.SEL || '.walk') + ' [data-a=next]');
-  if (await b.isDisabled()) break;
+  if (!b || await b.isDisabled()) break;
   await b.click();
   await page.waitForTimeout(80);
 }

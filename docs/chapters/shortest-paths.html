@@ -14,6 +14,8 @@
 <h2>The problem</h2>
 <p>We have a directed graph \(G=(V,E)\) where each edge \((u,v)\) has a length \(w(u,v)\), and a source node \(s\). The <b>single-source shortest paths</b> problem asks for \(\delta(s,v)\), the length of the shortest path from \(s\) to \(v\), for every node \(v\).</p>
 <p>Both algorithms in this chapter rest on one operation. Each node carries a <b>tentative distance</b> \(d[v]\), the length of the best path to \(v\) found so far, starting at \(d[s]=0\) and \(d[v]=\infty\) elsewhere. To <b>relax</b> an edge \((u,v)\) is to ask whether going through \(u\) beats what we have:</p>
+<div data-walk="fig-relax" data-caption="The best route to u found so far is 5 long, and the edge from u to v is 1 long, so going through u reaches v in 6. The best route to v found so far was 10, so v's estimate drops to 6, and we remember that its route now comes through u. If going through u had been longer than 10, nothing would change."></div>
+<p>The same rule as a formula, where \(d[\cdot]\) is a node's current estimate and \(w(u,v)\) is the edge's length:</p>
 \[ \text{if } d[u] + w(u,v) < d[v]: \quad d[v] \leftarrow d[u] + w(u,v), \quad \text{parent}[v] \leftarrow u \]
 <p>Relaxing never makes \(d[v]\) wrong in the dangerous direction: \(d[v]\) is always the length of some real path, so it can never drop below the true distance \(\delta(s,v)\). The algorithms differ only in <i>which</i> edges they relax and in what order, and that choice decides how quickly the estimates reach the truth.</p>
 
@@ -28,12 +30,13 @@
 <div data-walk="dijkstra"></div>
 
 <h3>Why settling is safe</h3>
-<p>The key claim: when \(u\) is chosen as the frontier node with the smallest \(d[u]\), then \(d[u]=\delta(s,u)\).</p>
+<div data-walk="fig-dijkstra-proof" data-caption="In pictures: suppose some route P to u (red) were shorter than u's estimate. P starts inside the settled region, so it has to leave it somewhere, along an edge x→y. y is on the frontier, and u was picked because it had the smallest estimate on the frontier, so y's estimate is at least u's. The rest of P, from y on to u, can only add length, because no edge is negative. So P can't be shorter after all."></div>
+<p>The same argument, written out. The key claim: when \(u\) is chosen as the frontier node with the smallest \(d[u]\), then \(d[u]=\delta(s,u)\).</p>
 <p>Suppose some path \(P\) from \(s\) to \(u\) were shorter than \(d[u]\). \(P\) starts inside the settled set and ends outside it, so it has a first edge \((x,y)\) that leaves the settled set. When \(x\) was settled we relaxed \((x,y)\), so \(d[y] \le \text{len}(P \text{ up to } y)\). Edge lengths are non-negative, so the rest of \(P\) only adds length: \(\text{len}(P) \ge d[y] \ge d[u]\), where the last step holds because \(u\) was the frontier minimum. That contradicts \(\text{len}(P) < d[u]\).</p>
 <div class="note"><p>Look for the words <b>“lengths are non-negative”</b> in that proof. They are the only thing standing between Dijkstra and a wrong answer, and the next section breaks them.</p></div>
 
 <h3>Running time</h3>
-<p>With a binary heap as the priority queue, each node is extracted once (\(O(\log V)\) each) and each edge causes at most one decrease-key or push (\(O(\log V)\) each), so the total is \(O((V+E)\log V)\). With a Fibonacci heap, decrease-key is \(O(1)\) amortized and the bound becomes \(O(E + V\log V)\).</p>
+<p>With a binary heap as the priority queue, each node is extracted once (\(O(\log V)\) each) and each edge causes at most one decrease-key or push (\(O(\log V)\) each), so the total is \(O((V+E)\log V)\). In words: every node and every edge costs about one heap operation, and a heap operation takes time proportional to \(\log V\). With a Fibonacci heap, decrease-key is \(O(1)\) amortized and the bound becomes \(O(E + V\log V)\).</p>
 
 <p>Here is Dijkstra in Python on the same graph. It uses the common "lazy deletion" trick: rather than decreasing a key inside the heap, push a new entry and skip stale ones when they come out.</p>
 <div class="py" data-title="Dijkstra with heapq">
@@ -121,7 +124,9 @@ print(path_to(parent, 't'))</pre>
 
 <h2>Bellman–Ford: rounds, not greed</h2>
 <p>Bellman–Ford gives up the greedy choice entirely. It relaxes <b>every</b> edge, in any fixed order, and repeats that \(V-1\) times.</p>
-<p><b>Why \(V-1\) rounds?</b> If there's no negative cycle, some shortest path to \(v\) is simple, so it has at most \(V-1\) edges: \(s = v_0, v_1, \dots, v_k = v\). After round 1, the edge \((v_0,v_1)\) has been relaxed, so \(d[v_1]\) is correct. After round 2, \((v_1,v_2)\) has been relaxed after \(d[v_1]\) was correct, so \(d[v_2]\) is correct. By induction, after round \(i\) the first \(i\) nodes of the path are correct. Each round extends the correct prefix by at least one edge, whatever the edge order.</p>
+<p><b>Why \(V-1\) rounds?</b> The short version, as a picture: take any shortest path. Each round, whatever order the edges come in, makes at least one more node along it correct.</p>
+<div data-walk="bf-rounds"></div>
+<p>The same argument with symbols. If there's no negative cycle, some shortest path to \(v\) is simple, so it has at most \(V-1\) edges: \(s = v_0, v_1, \dots, v_k = v\). After round 1, the edge \((v_0,v_1)\) has been relaxed, so \(d[v_1]\) is correct. After round 2, \((v_1,v_2)\) has been relaxed after \(d[v_1]\) was correct, so \(d[v_2]\) is correct. By induction, after round \(i\) the first \(i\) nodes of the path are correct. Each round extends the correct prefix by at least one edge, whatever the edge order.</p>
 
 <div class="predict" data-key="bf-rounds">
   <p>In the walkthrough below the edges are relaxed in a deliberately bad order: the edges far from s come first. The shortest path to d turns out to be s→a→b→c→d. How many rounds will it take before d's distance is correct?</p>
