@@ -23,10 +23,43 @@
       d.label(S, 'n0l', px(10), Y0 + 20, 'n₀ = 10', 'v-txt-green');
       d.label(S, 'nl', X1, Y0 + 20, 'n →', '', 'end');
       d.label(S, 'fl', px(13.2), py(3 * 13.2 * 13.2 + 20 * 13.2) - 12, 'f(n) = 3n² + 20n', 'v-txt-red', 'end');
-      d.label(S, 'cgl', px(17.6), py(5 * 17.6 * 17.6) - 12, '5 · n²', 'v-txt-blue', 'end');
+      d.label(S, 'cgl', px(17.6), py(5 * 17.6 * 17.6) - 12, '5 × n²', 'v-txt-blue', 'end');
       d.label(S, 'gl', px(19.5), py(19.5 * 19.5) - 10, 'n²', '', 'end');
       d.label(S, 'sh', px(15), Y1 + 22, 'from here on, f stays under 5n²', 'v-txt-green');
       d.label(S, 'ys', X0 - 8, Y1 + 6, 'steps', '', 'end');
+    },
+  }));
+
+  // 100 n log₂ n against n²: B wins on small inputs, A wins from about n = 1,000 on, and the gap keeps growing.
+  Walk.define('fig-crossover', () => ({
+    figure: true, title: 'Where 100 n log₂ n and n² cross', w: 640, h: 320, maxw: 640,
+    render({ S }) {
+      const d = D();
+      const X0 = 90, X1 = 600, Y0 = 260, Y1 = 40, NMAX = 2000, VMAX = 4e6;
+      const A = (n) => (n <= 1 ? 0 : 100 * n * Math.log2(n)), B = (n) => n * n;
+      let cross = 2; while (A(cross) >= B(cross)) cross += 1; // first n where A is faster: about 997
+      const px = (n) => X0 + (n / NMAX) * (X1 - X0), py = (v) => Y0 - (Math.min(v, VMAX) / VMAX) * (Y0 - Y1);
+      d.region(S, 'bwins', { x: X0, y: Y1, width: px(cross) - X0, height: Y0 - Y1, rx: 0 }, 'amber');
+      d.region(S, 'awins', { x: px(cross), y: Y1, width: X1 - px(cross), height: Y0 - Y1, rx: 0 }, 'green');
+      S.put('ax', 'path', { d: `M${X0},${Y1} L${X0},${Y0} L${X1},${Y0}`, style: 'fill:none;stroke:var(--muted);stroke-width:1.5' }, 'edges');
+      const curve = (k, f, style) => {
+        let p = '';
+        for (let n = 0; n <= NMAX; n += 10) p += `${n ? 'L' : 'M'}${px(n).toFixed(1)},${py(f(n)).toFixed(1)}`;
+        S.put(k, 'path', { d: p, style: `fill:none;stroke-width:3;${style}` }, 'edges');
+      };
+      curve('a', A, 'stroke:var(--s-done)');
+      curve('b', B, 'stroke:var(--s-front)');
+      S.put('x', 'line', { x1: px(cross), y1: Y1, x2: px(cross), y2: Y0, style: 'stroke:var(--s-ans);stroke-width:2;stroke-dasharray:5 4' }, 'edges');
+      S.put('xd', 'circle', { cx: px(cross), cy: py(B(cross)), r: 6, style: 'fill:var(--s-ans);stroke:var(--bg);stroke-width:2' }, 'top');
+      d.label(S, 'xl', px(cross) + 10, py(B(cross)) + 26, 'they cross at n ≈ 1,000', 'v-txt-green', 'start');
+      d.label(S, 'al', px(1990), py(A(1990)) + 46, 'A: 100 n log₂ n', 'v-txt-blue', 'end');
+      d.label(S, 'bl', px(1640), py(B(1640)) - 10, 'B: n²', 'v-txt-amber', 'end');
+      d.label(S, 'bw', (X0 + px(cross)) / 2, Y1 + 22, 'B is faster', '');
+      d.label(S, 'aw', (px(cross) + X1) / 2, Y1 + 22, 'A is faster', 'v-txt-green');
+      [0, 1000, 2000].forEach((n) => d.label(S, `xt${n}`, px(n), Y0 + 22, n.toLocaleString(), ''));
+      d.label(S, 'xn', X1, Y0 + 44, 'input size n →', '', 'end');
+      [[0, '0'], [2e6, '2 million'], [4e6, '4 million']].forEach(([v, s]) => d.label(S, `yt${v}`, X0 - 8, py(v) + 5, s, '', 'end'));
+      d.label(S, 'ys', X0 - 8, Y1 - 18, 'steps', '', 'end');
     },
   }));
 

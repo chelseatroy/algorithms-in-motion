@@ -249,6 +249,9 @@
       const why = document.createElement('div');
       why.className = 'why'; why.setAttribute('aria-live', 'polite');
       quiz.appendChild(why);
+      // Optional <div class="after" hidden>: shown once the reader has picked an answer (e.g. a picture of it).
+      const after = quiz.querySelector(':scope > .after');
+      if (after) quiz.appendChild(after);
       const lab = document.createElement('p');
       lab.className = 'lab'; lab.textContent = 'Check yourself';
       quiz.prepend(lab);
@@ -260,6 +263,7 @@
           o.classList.add(ok ? 'right' : 'wrong');
           why.innerHTML = `<span class="verdict">${ok ? 'Yes.' : 'Not quite.'}</span> ${o.dataset.why || ''}`;
           math(why);
+          if (after) after.hidden = false;
         });
       });
     });

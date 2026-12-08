@@ -122,6 +122,9 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
     <button class="opt" data-right data-why="A wins once \(n > 100 \log_2 n\), which happens at about n = 1,000 (where A takes about 997,000 steps and B a million). Beyond that the gap only grows, which is why asymptotics pick A.">Only large inputs, from roughly n = 1,000 onward.</button>
     <button class="opt" data-why="\(n \log n\) grows more slowly than \(n^2\), so A eventually wins, however big its constant.">None: B is always faster because of A's constant 100.</button>
   </div>
+  <div class="after" hidden>
+    <div data-walk="fig-crossover" data-caption="Steps for each algorithm as the input grows. A's big multiplier of 100 makes it slower on small inputs (the amber region). But n² curves upward faster than n log₂ n, so at about n = 1,000 the two lines cross. From there on A is faster, by more and more as n grows (the green region)."></div>
+  </div>
 </div>
 
 <h2>Your turn: binary search and its invariant</h2>
