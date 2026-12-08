@@ -16,29 +16,51 @@
 
 <div class="predict" data-key="fib-calls">
   <p>How many times does the naive recursive <code>fib</code> get called to compute <code>fib(30)</code>? A hundred? A thousand? A million? Commit to an order of magnitude, then run the cell below.</p>
-  <div class="reveal"><p><b>2,692,537 calls</b>, to compute a number that's about 832 thousand. The call tree has \(2F(n+1)-1\) nodes, and \(F(n)\) grows like \(\varphi^n \approx 1.618^n\). But there are only 31 <i>different</i> subproblems, <code>fib(0)</code> through <code>fib(30)</code>. Every other call repeats work that's already been done.</p></div>
+  <div class="reveal"><p><b>2,692,537 calls</b>, to compute a number that's about 832 thousand.</p>
+    <p>Where does that number come from? It isn't 30! (which has 33 digits). Each call to <code>fib(n)</code> is one call plus every call made by <code>fib(n-1)</code> and <code>fib(n-2)</code>:</p>
+    \[ C(n) = 1 + C(n-1) + C(n-2), \qquad C(0) = C(1) = 1 \]
+    <p>That's the Fibonacci recurrence again, with a +1, so the call count grows like the Fibonacci numbers themselves: \(C(n) = 2F(n+1) - 1\). For \(n = 30\) that's \(2 \times 1{,}346{,}269 - 1\). Each step up in \(n\) multiplies the work by about 1.6.</p>
+    <p>Yet there are only 31 <i>different</i> questions being asked, <code>fib(0)</code> through <code>fib(30)</code>. Every other call repeats work that's already been done.</p></div>
 </div>
 
-<div class="py" data-title="Counting calls, then memoizing">
+<div class="py" data-title="Counting the calls">
 <textarea class="src">calls = 0
 def fib(n):
     global calls
     calls += 1
     return n if n < 2 else fib(n - 1) + fib(n - 2)
 
-print("fib(30) =", fib(30), "after", f"{calls:,}", "calls")
-
-memo = {}
-calls = 0
-def fib_memo(n):
-    global calls
-    calls += 1
-    if n not in memo:
-        memo[n] = n if n < 2 else fib_memo(n - 1) + fib_memo(n - 2)
-    return memo[n]
-
-print("fib_memo(30) =", fib_memo(30), "after", calls, "calls")</textarea>
+print("fib(30) =", fib(30), "after", f"{calls:,}", "calls")</textarea>
 </div>
+
+<p>The fix is to <b>memoize</b>: keep a record (a "memo") of every answer already computed, and look an answer up instead of recomputing it. Below, the record is a plain dictionary called <code>memoized</code> that maps <code>n</code> to <code>fib(n)</code>. Before doing any work, <code>fib_memoized</code> checks whether the answer is already there.</p>
+
+<div class="py" data-title="The same function, memoized">
+<textarea class="src">memoized = {}      # n -> fib(n), filled in the first time each answer is computed
+calls = computed = 0
+
+def fib_memoized(n):
+    global calls, computed
+    calls += 1
+    if n not in memoized:          # a new question: work it out once and record it
+        computed += 1
+        memoized[n] = n if n < 2 else fib_memoized(n - 1) + fib_memoized(n - 2)
+    return memoized[n]             # an old question: just look the answer up
+
+print("fib_memoized(30) =", fib_memoized(30))
+print(f"{calls} calls: {computed} computed, {calls - computed} answered by lookup")
+print()
+print("What's in the memo, in the order it was filled in:")
+for n, value in memoized.items():
+    print(f"  fib({n}) = {value}")</textarea>
+</div>
+
+<p>Three things to notice in that output:</p>
+<ul>
+  <li><b>59 calls instead of 2.7 million.</b> Each of the 31 values is computed exactly once. The other 28 calls are instant lookups: whenever <code>fib_memoized(n)</code> asks for <code>n-2</code>, the call for <code>n-1</code> has just stored it.</li>
+  <li><b>The memo fills from the bottom up:</b> <code>fib(1)</code>, <code>fib(0)</code>, <code>fib(2)</code>, <code>fib(3)</code>, … The recursion dives all the way down to the base cases before any answer comes back.</li>
+  <li><b>In practice you'd write <code>@functools.cache</code></b> above a plain <code>fib</code>, and Python keeps this dictionary for you. It's written out by hand here so you can see exactly what that decorator does.</li>
+</ul>
 
 <p>That's the whole idea of dynamic programming. When a recursion has <b>overlapping subproblems</b>, store each answer the first time you compute it. You can do that top-down with a memo dictionary, as above, or bottom-up by filling a table in an order where every entry's ingredients are already there. Bottom-up tables are what you'll see animated in this chapter, because the table <i>is</i> the algorithm's state.</p>
 
