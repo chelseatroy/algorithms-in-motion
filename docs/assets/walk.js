@@ -274,13 +274,13 @@
           window.Book.math(tb);
           tb.querySelectorAll('code').forEach((c) => { c.innerHTML = window.Book.highlight(c.textContent); });
         }
-        th = Math.max(th, tc.offsetHeight);
+        th = Math.max(th, Math.ceil(tc.getBoundingClientRect().height)); // round up: offsetHeight rounds, and 0.4px still moves the buttons
         try {
           tS.begin();
           const extra = def.render({ S: tS, draw, svg: tsvg }, st.state, k);
           tS.end();
           sc.innerHTML = extra || '';
-          sh = Math.max(sh, extra ? sc.offsetHeight : 0);
+          sh = Math.max(sh, extra ? Math.ceil(sc.getBoundingClientRect().height) : 0);
         } catch (e) { /* a render that needs the live page: just skip the side panel */ }
       });
       tc.remove();
