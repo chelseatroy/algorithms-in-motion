@@ -1,0 +1,142 @@
+<h1>Reasoning About Algorithms</h1>
+<p class="lede">Every algorithm in this book gets asked the same two questions: does it always give the right answer, and how much work does it do? This chapter gives you the tools for both.</p>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>State a loop invariant and check its three parts: it starts true, each pass keeps it true, and at the end it gives the answer.</li>
+    <li>Count the steps an algorithm takes on its best and worst inputs.</li>
+    <li>Explain Big-O, Big-Ω and Big-Θ in words, and read them off a picture.</li>
+    <li>Rank common growth rates, and say why the gap between them matters more than any constant.</li>
+  </ul>
+</div>
+
+<h2>Correctness: the loop invariant</h2>
+<p>Testing shows an algorithm works on the inputs you tried. To know it works on <i>every</i> input, you need an argument. For an algorithm built around a loop, the standard argument is a <b>loop invariant</b>: a statement that is true every time the loop is about to start another pass.</p>
+<p>For insertion sort the invariant is: <b>the numbers to the left of the current position are in sorted order.</b> Watch the blue region in the walkthrough. That region is the invariant.</p>
+
+<div data-walk="insertion-sort"></div>
+
+<p>An invariant proof always has three parts. The walkthrough shows all three:</p>
+<ol>
+  <li><b>It starts true.</b> Before the first pass, the sorted part is one number, and one number is always in order.</li>
+  <li><b>Each pass keeps it true.</b> A pass slides the next number left past everything bigger than it, and stops after something no bigger. The sorted part grows by one and stays in order.</li>
+  <li><b>At the end, it gives the answer.</b> The loop stops when the sorted part is the whole array, so the whole array is sorted.</li>
+</ol>
+<div class="note"><p>This is induction in disguise. Part 1 is the base case, part 2 is the inductive step, and part 3 is the payoff that connects the invariant to what you actually wanted.</p></div>
+
+<div class="py" data-title="Insertion sort that checks its own invariant">
+<textarea class="src">def insertion_sort(a):
+    a = list(a)
+    comparisons = 0
+    for j in range(1, len(a)):
+        # The invariant: the first j items are in sorted order.
+        assert all(a[k] <= a[k + 1] for k in range(j - 1)), "invariant broken!"
+        key = a[j]
+        i = j - 1
+        while i >= 0:
+            comparisons += 1
+            if a[i] <= key:
+                break
+            a[i + 1] = a[i]          # shift the bigger item right
+            i -= 1
+        a[i + 1] = key
+    return a, comparisons
+
+import random
+n = 8
+print("already sorted:", insertion_sort(range(n))[1], "comparisons")
+print("random order:  ", insertion_sort(random.sample(range(n), n))[1], "comparisons")
+print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</textarea>
+</div>
+
+<h2>Speed: count the steps, not the seconds</h2>
+<p>A stopwatch measures your laptop, your Python version and what else was running, as well as the algorithm. To compare algorithms, we count the basic steps they take (comparisons, here) as a function of the input size \(n\).</p>
+<p>The count usually depends on <i>which</i> input of size \(n\) you get. Insertion sort on already-sorted input makes one comparison per number and never shifts anything. On reversed input, every new number has to travel all the way to the front.</p>
+
+<div class="predict" data-key="reversed-8">
+  <p>Insertion sort is given 8 numbers in reverse order (8, 7, 6, …, 1). How many comparisons does it make in total?</p>
+  <div class="reveal"><p><b>28.</b> The 2nd number compares with 1 number before it, the 3rd with 2, and so on up to the 8th, which compares with 7: 1 + 2 + … + 7 = 28.</p>
+  <div data-walk="fig-triangle" data-caption="Each row is one number being inserted, with one square per comparison. The squares form a staircase that fills half of a 7-by-8 rectangle, so there are 7 × 8 ÷ 2 = 28 of them. For n numbers the same picture gives (n − 1) × n ÷ 2, which grows like n²."></div></div>
+</div>
+
+<p>So insertion sort's <b>best case</b> grows like \(n\) and its <b>worst case</b> grows like \(n^2\). When people quote one running time without saying which, they almost always mean the worst case, because it's a promise: the algorithm will never be slower than that.</p>
+
+<h2>Big-O: "eventually, up to a constant"</h2>
+<p>Exact step counts like \(3n^2 + 20n\) are fussy, and the fussy parts don't matter much. The \(20n\) is swamped by \(3n^2\) once \(n\) is big, and the 3 depends on what you decided to count as a step. Big-O keeps just the part that matters: the <b>shape</b> of the growth.</p>
+<p>In words: <b>\(f\) is \(O(g)\) if, past some starting point, \(f\) never rises above some fixed multiple of \(g\).</b> Here's \(f(n) = 3n^2 + 20n\) against \(g(n) = n^2\):</p>
+
+<div data-walk="fig-bigo" data-caption="f (red) is above n² (dashed) everywhere, so it isn't below n² itself. But it is below 5 × n² (blue) from n = 10 onward (the green region). One multiple and one starting point are all Big-O asks for, so 3n² + 20n is O(n²)."></div>
+
+<p>As a formula: \(f(n) = O(g(n))\) means there are constants \(c > 0\) and \(n_0\) such that \(f(n) \le c \cdot g(n)\) for every \(n \ge n_0\). In the picture, \(c = 5\) and \(n_0 = 10\).</p>
+<p>Two relatives complete the set:</p>
+<ul>
+  <li><b>Big-Ω</b> ("at least"): past some point, \(f\) never falls <i>below</i> some fixed multiple of \(g\). Insertion sort's worst case is \(\Omega(n^2)\).</li>
+  <li><b>Big-Θ</b> ("exactly this shape"): both at once. \(f\) is trapped between two multiples of \(g\). Insertion sort's worst case is \(\Theta(n^2)\).</li>
+</ul>
+<p>In practice you get the Big-O of an exact count by keeping the fastest-growing term and dropping its constant: \(3n^2 + 20n + 7\) is \(\Theta(n^2)\), and \(5n\log n + 100n\) is \(\Theta(n \log n)\).</p>
+
+<h3>Why the shape matters more than the constant</h3>
+<p>A constant factor makes an algorithm a few times faster or slower. A different growth rate changes what's possible at all. Step through the race, assuming a computer that does a billion steps per second:</p>
+
+<div data-walk="growth"></div>
+
+<div class="quiz">
+  <div class="q"><p>Which of these is true?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="Past a starting point, \(n^2\) would have to stay under a fixed multiple of \(n\), so \(n \le c\) for every large \(n\). No constant does that.">\(n^2\) is \(O(n)\).</button>
+    <button class="opt" data-right data-why="Big-O is only an upper bound, so it can be loose. \(n \le 1 \cdot n^2\) for all \(n \ge 1\). (It's true but not very informative: \(n\) is also \(\Theta(n)\), which says more.)">\(n\) is \(O(n^2)\).</button>
+    <button class="opt" data-why="\(1000n\) is \(\Theta(n)\), since the constant is dropped. \(n^2\) eventually beats it: once \(n > 1000\), \(n^2 > 1000n\).">\(1000n\) grows faster than \(n^2\).</button>
+  </div>
+</div>
+
+<div class="quiz">
+  <div class="q"><p>Algorithm A takes \(100 n \log_2 n\) steps and algorithm B takes \(n^2\) steps. For which inputs is A faster?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="For small n, B's lack of a big constant wins: at n = 100, A takes about 66,400 steps and B takes 10,000.">Every input size.</button>
+    <button class="opt" data-right data-why="A wins once \(n > 100 \log_2 n\), which happens at about n = 1,000 (where A takes about 997,000 steps and B a million). Beyond that the gap only grows, which is why asymptotics pick A.">Only large inputs, from roughly n = 1,000 onward.</button>
+    <button class="opt" data-why="\(n \log n\) grows more slowly than \(n^2\), so A eventually wins, however big its constant.">None: B is always faster because of A's constant 100.</button>
+  </div>
+</div>
+
+<h2>Your turn: binary search and its invariant</h2>
+<p>Binary search finds a target in a sorted list by repeatedly halving the range where it could be. The invariant to keep: <b>if the target is in the list at all, it is somewhere in <code>a[lo:hi]</code></b>. Each pass looks at the middle and throws away the half that can't contain it.</p>
+
+<div class="py exercise" data-title="Your turn: binary search">
+<textarea class="src">def binary_search(a, target):
+    """a is sorted. Return an index where a[index] == target, or -1 if it isn't there."""
+    lo, hi = 0, len(a)          # invariant: if target is in a, it's in a[lo:hi]
+    # Your code here: while the range a[lo:hi] isn't empty, look at the middle
+    # and shrink the range, keeping the invariant true.
+    return -1
+
+print(binary_search([2, 3, 5, 7, 11, 13, 17], 11))</textarea>
+<pre class="tests">primes = [2, 3, 5, 7, 11, 13, 17]
+assert binary_search(primes, 11) == 4, binary_search(primes, 11)
+assert binary_search(primes, 2) == 0
+assert binary_search(primes, 17) == 6
+assert binary_search(primes, 4) == -1
+assert binary_search([], 4) == -1
+assert binary_search([5], 5) == 0
+big = list(range(0, 2_000_000, 2))
+assert binary_search(big, 1_234_568) == 617_284
+assert binary_search(big, 1_234_567) == -1
+print("All tests passed: your binary search keeps its invariant.")</pre>
+<pre class="solution">
+def binary_search(a, target):
+    """a is sorted. Return an index where a[index] == target, or -1 if it isn't there."""
+    lo, hi = 0, len(a)          # invariant: if target is in a, it's in a[lo:hi]
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if a[mid] == target:
+            return mid
+        if a[mid] &lt; target:
+            lo = mid + 1        # target can't be at mid or to its left
+        else:
+            hi = mid            # target can't be at mid or to its right
+    return -1                   # the range is empty, so by the invariant target isn't in a
+
+print(binary_search([2, 3, 5, 7, 11, 13, 17], 11))</pre>
+</div>
+
+<p>Each pass halves the range, so a list of a million items needs at most about 20 passes, because \(2^{20}\) is about a million. That's \(O(\log n)\), the slow-growing friend that will show up in heaps, balanced trees and divide-and-conquer.</p>
