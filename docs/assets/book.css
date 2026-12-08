@@ -309,3 +309,7 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 .v-region.gray { fill: var(--s-idle-fill); stroke: var(--s-idle); } .v-region.amber { fill: var(--s-front-fill); stroke: var(--s-front); }
 .v-region.red { fill: var(--s-cur-fill); stroke: var(--s-cur); }
 .v-arrow.dashed { stroke-dasharray: 6 5; }
+
+/* Controls must not move between steps: the Play/Pause swap keeps one width. */
+.walk-controls [data-a=play] { min-width: 7.2em; justify-content: center; }
+.walk-side.reserved, .walk-side.reserved:empty { display: block; }

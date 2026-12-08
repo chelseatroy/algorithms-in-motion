@@ -248,8 +248,55 @@
       if (e.key === 'ArrowRight') { e.preventDefault(); stop(); show(i + 1); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); show(i - 1); }
     };
+    // Keep the controls still: reserve room for the tallest step's text (and side panel), so the
+    // Back / Next buttons never move out from under a resting cursor. Re-measured when the width
+    // changes or late fonts and math arrive.
+    const textEl = host.querySelector('.walk-text');
+    function reserve() {
+      const tw = textEl.clientWidth, sw = side.clientWidth;
+      if (!tw) return;
+      const hidden = { position: 'absolute', visibility: 'hidden', left: '0', top: '0', minHeight: '0', pointerEvents: 'none' };
+      const tc = textEl.cloneNode(true);
+      tc.removeAttribute('aria-live');
+      Object.assign(tc.style, hidden, { width: tw + 'px' });
+      const sc = document.createElement('div');
+      sc.className = side.className;
+      Object.assign(sc.style, hidden, { width: (sw || tw) + 'px' });
+      host.append(tc, sc);
+      const tsvg = document.createElementNS(NS, 'svg');
+      const tS = new Stage(tsvg);
+      const tb = tc.querySelector('.b'), th5 = tc.querySelector('h5');
+      let th = 0, sh = 0;
+      steps.forEach((st, k) => {
+        th5.textContent = st.title;
+        tb.innerHTML = st.body;
+        if (window.Book) {
+          window.Book.math(tb);
+          tb.querySelectorAll('code').forEach((c) => { c.innerHTML = window.Book.highlight(c.textContent); });
+        }
+        th = Math.max(th, tc.offsetHeight);
+        try {
+          tS.begin();
+          const extra = def.render({ S: tS, draw, svg: tsvg }, st.state, k);
+          tS.end();
+          sc.innerHTML = extra || '';
+          sh = Math.max(sh, extra ? sc.offsetHeight : 0);
+        } catch (e) { /* a render that needs the live page: just skip the side panel */ }
+      });
+      tc.remove();
+      sc.remove();
+      textEl.style.minHeight = th + 'px';
+      side.style.minHeight = sh ? sh + 'px' : '';
+      side.classList.toggle('reserved', !!sh);
+    }
+    let lastW = 0;
+    new ResizeObserver(() => { const w = host.clientWidth; if (w && w !== lastW) { lastW = w; reserve(); } }).observe(host);
+    if (document.fonts) document.fonts.ready.then(reserve);
+    window.addEventListener('load', reserve, { once: true });
+
     if (def.onMount) def.onMount(host, { show: () => show(i) });
     show(0);
+    reserve();
     return { show, stop, host };
   }
 
