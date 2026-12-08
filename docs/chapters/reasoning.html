@@ -56,8 +56,8 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
 
 <div class="predict" data-key="reversed-8">
   <p>Insertion sort is given 8 numbers in reverse order (8, 7, 6, …, 1). How many comparisons does it make in total?</p>
-  <div class="reveal"><p><b>28.</b> The 2nd number compares with 1 number before it, the 3rd with 2, and so on up to the 8th, which compares with 7: 1 + 2 + … + 7 = 28.</p>
-  <div data-walk="fig-triangle" data-caption="Each row is one number being inserted, with one square per comparison. The squares form a staircase that fills half of a 7-by-8 rectangle, so there are 7 × 8 ÷ 2 = 28 of them. For n numbers the same picture gives (n − 1) × n ÷ 2, which grows like n²."></div></div>
+  <div class="reveal"><p><b>28.</b> The 2nd number compares with 1 number before it, the 3rd with 2, and so on up to the 8th, which compares with 7: 1 + 2 + … + 7 = 28. Step through to see why that's half of 7 × 8.</p>
+  <div data-walk="fig-triangle"></div></div>
 </div>
 
 <p>So insertion sort's <b>best case</b> grows like \(n\) and its <b>worst case</b> grows like \(n^2\). When people quote one running time without saying which, they almost always mean the worst case, because it's a promise: the algorithm will never be slower than that.</p>

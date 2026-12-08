@@ -72,20 +72,58 @@
       },
     };
   });
-  // Reversed input: number k compares with all k numbers before it. 1 + 2 + … + 7 is half of a 7 × 8 rectangle.
-  Walk.define('fig-triangle', () => ({
-    figure: true, title: 'Comparisons on reversed input, as a staircase', w: 620, h: 300, maxw: 620,
-    render({ S }) {
-      const d = D();
-      const X0 = 150, Y0 = 36, C = 30;
-      S.put('rect', 'rect', { x: X0 - 4, y: Y0 - 4, width: 8 * C + 8, height: 7 * C + 8, rx: 6, style: 'fill:none;stroke:var(--s-idle);stroke-width:2;stroke-dasharray:6 5' }, 'bg');
-      for (let k = 1; k <= 7; k++) {
-        d.label(S, `r${k}`, X0 - 14, Y0 + (k - 1) * C + 20, `number ${k + 1}: ${k}`, '', 'end');
-        for (let j = 0; j < k; j++) S.put(`c${k}:${j}`, 'rect', { x: X0 + j * C + 3, y: Y0 + (k - 1) * C + 3, width: C - 6, height: C - 6, rx: 6, class: 'v-fill-blue', style: 'stroke:var(--s-done);stroke-width:1.5' }, 'nodes');
-      }
-      d.label(S, 'w', X0 + 4 * C, Y0 + 7 * C + 28, '8 wide', '');
-      d.label(S, 'h', X0 + 8 * C + 14, Y0 + 3.5 * C + 6, '7 tall', '', 'start');
-      d.label(S, 'tot', X0 + 8 * C + 14, Y0 + 3.5 * C + 32, '28 = half of 7 × 8', 'v-txt-blue', 'start');
-    },
-  }));
+  // Reversed input 8, 7, …, 1: each new number slides past every number before it.
+  // Built row by row, then a flipped copy fills the rest of a 7 × 8 rectangle.
+  Walk.define('fig-triangle', () => {
+    const X0 = 180, Y0 = 30, C = 32, ROWS = 7, COLS = 8;
+    const steps = [];
+    for (let k = 1; k <= ROWS; k++) {
+      const v = 8 - k, before = Array.from({ length: k }, (_, i) => 8 - i).reverse().join(', ');
+      const total = (k * (k + 1)) / 2;
+      steps.push({
+        title: `Insert ${v}: ${k} comparison${k > 1 ? 's' : ''}`,
+        body: `<p>The sorted part is ${before}. All of it is bigger than ${v}, so ${v} is compared with each of those ${k} number${k > 1 ? 's' : ''} on its way to the front. Running total: <b>${total}</b>.</p>`,
+        state: { rows: k },
+      });
+    }
+    steps.push({
+      title: 'Flip a copy and fit it on top',
+      body: `<p>Take a second copy of the staircase (amber), turn it upside down, and slot it into the gap. The two copies fill a rectangle <b>7 tall and 8 wide</b> exactly: 56 squares.</p>`,
+      state: { rows: ROWS, flip: true },
+    });
+    steps.push({
+      title: '28 = half of 7 × 8',
+      body: `<p>The rectangle is two staircases, so one staircase is half of it: 7 × 8 ÷ 2 = <b>28</b>.</p>
+        <p>The same picture works for any n: the staircase is half of an (n − 1)-by-n rectangle, so reversed input costs (n − 1) × n ÷ 2 comparisons. That grows like n².</p>`,
+      state: { rows: ROWS, flip: true, done: true },
+    });
+    return {
+      title: 'Comparisons on reversed input', w: 620, h: 300, stacked: true, speed: 1400, steps,
+      render({ S, draw }, st) {
+        const d = D();
+        for (let k = 1; k <= st.rows; k++) {
+          const y = Y0 + (k - 1) * C;
+          d.label(S, `r${k}`, X0 - 14, y + 21, `insert ${8 - k}: ${k}`, k === st.rows && !st.flip ? 'v-txt-red' : '', 'end');
+          for (let j = 0; j < COLS; j++) {
+            const mine = j < k;
+            if (!mine && !st.flip) continue;
+            const now = mine && k === st.rows && !st.flip;
+            S.put(`c${k}:${j}`, 'rect', {
+              x: X0 + j * C + 3, y: y + 3, width: C - 6, height: C - 6, rx: 6,
+              class: mine ? (now ? 'v-fill-red' : 'v-fill-blue') : 'v-fill-amber',
+              style: `stroke:${mine ? (now ? 'var(--s-cur)' : 'var(--s-done)') : 'var(--s-front)'};stroke-width:1.5`,
+            }, 'nodes');
+          }
+        }
+        if (st.flip) {
+          S.put('rect', 'rect', { x: X0 - 3, y: Y0 - 3, width: COLS * C + 6, height: ROWS * C + 6, rx: 8, style: `fill:none;stroke:${st.done ? 'var(--s-ans)' : 'var(--s-idle)'};stroke-width:2.5` }, 'top');
+          d.label(S, 'w', X0 + (COLS * C) / 2, Y0 + ROWS * C + 26, '8 wide', '');
+          d.label(S, 'h', X0 + COLS * C + 14, Y0 + (ROWS * C) / 2 + 5, '7 tall', '', 'start');
+        }
+        if (st.done) d.label(S, 'tot', X0 + COLS * C + 14, Y0 + (ROWS * C) / 2 + 30, 'blue: 56 ÷ 2 = 28', 'v-txt-green', 'start');
+        else if (!st.flip) d.label(S, 'run', X0 + COLS * C + 14, Y0 + (ROWS * C) / 2 + 5, `total: ${(st.rows * (st.rows + 1)) / 2}`, 'v-txt-blue', 'start');
+        return '';
+      },
+    };
+  });
 })();

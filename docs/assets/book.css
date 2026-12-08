@@ -297,7 +297,7 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 .vfig svg .mono { font-family: var(--mono); }
 .v-box { fill: none; stroke-width: 2.5; stroke-dasharray: 7 5; rx: 14; }
 .v-box.blue { stroke: var(--s-done); } .v-box.amber { stroke: var(--s-front); } .v-box.green { stroke: var(--s-ans); } .v-box.red { stroke: var(--s-cur); }
-.v-fill-blue { fill: var(--s-done-fill); } .v-fill-amber { fill: var(--s-front-fill); } .v-fill-green { fill: var(--s-ans-fill); }
+.v-fill-blue { fill: var(--s-done-fill); } .v-fill-amber { fill: var(--s-front-fill); } .v-fill-green { fill: var(--s-ans-fill); } .v-fill-red { fill: var(--s-cur-fill); }
 .v-txt-blue { fill: var(--s-done) !important; } .v-txt-amber { fill: var(--s-front) !important; } .v-txt-green { fill: var(--s-ans) !important; } .v-txt-red { fill: var(--s-cur) !important; }
 .v-arrow { stroke: var(--muted); stroke-width: 2; fill: none; marker-end: url(#v-arrow-idle); }
 .v-arrow.blue { stroke: var(--s-done); marker-end: url(#v-arrow-done); } .v-arrow.amber { stroke: var(--s-front); marker-end: url(#v-arrow-front); }
