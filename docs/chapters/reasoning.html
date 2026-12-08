@@ -68,13 +68,34 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
 
 <div data-walk="fig-bigo" data-caption="f (red) is above n² (dashed) everywhere, so it isn't below n² itself. But it is below 5 × n² (blue) from n = 10 onward (the green region). One multiple and one starting point are all Big-O asks for, so 3n² + 20n is O(n²)."></div>
 
-<p>As a formula: \(f(n) = O(g(n))\) means there are constants \(c > 0\) and \(n_0\) such that \(f(n) \le c \cdot g(n)\) for every \(n \ge n_0\). In the picture, \(c = 5\) and \(n_0 = 10\).</p>
+<p>Here's the same rule written out exactly. In plain English: <b>you can pick a multiplier and a starting size, and from that size on, \(f\) never goes above \(g\) times that multiplier.</b> In the picture, the multiplier is 5 and the starting size is 10.</p>
+<p>If you think in code, it's this check, run for every \(n\) from the starting size on, forever:</p>
+<pre class="code">f(n) &lt;= multiplier * g(n)    # for every n &gt;= starting_size</pre>
+<p>Math writes the same rule with one-letter names: \(c\) for the multiplier and \(n_0\) for the starting size. \(f(n) = O(g(n))\) means there are numbers \(c > 0\) and \(n_0\) such that \(f(n) \le c \times g(n)\) for every \(n \ge n_0\). In the picture, \(c = 5\) and \(n_0 = 10\).</p>
 <p>Two relatives complete the set:</p>
 <ul>
-  <li><b>Big-Ω</b> ("at least"): past some point, \(f\) never falls <i>below</i> some fixed multiple of \(g\). Insertion sort's worst case is \(\Omega(n^2)\).</li>
-  <li><b>Big-Θ</b> ("exactly this shape"): both at once. \(f\) is trapped between two multiples of \(g\). Insertion sort's worst case is \(\Theta(n^2)\).</li>
+  <li><b>Big-Ω</b> ("at least"): past some starting size, \(f\) never falls <i>below</i> \(g\) times some multiplier. Insertion sort's worst case is \(\Omega(n^2)\): it never does fewer steps than some multiple of \(n^2\).</li>
+  <li><b>Big-Θ</b> ("exactly this shape"): both at once. \(f\) is trapped between two multiples of \(g\), one above and one below. Insertion sort's worst case is \(\Theta(n^2)\): it grows like \(n^2\), no faster and no slower.</li>
 </ul>
-<p>In practice you get the Big-O of an exact count by keeping the fastest-growing term and dropping its constant: \(3n^2 + 20n + 7\) is \(\Theta(n^2)\), and \(5n\log n + 100n\) is \(\Theta(n \log n)\).</p>
+<div class="note">
+<p><b>How to say these out loud.</b> The odd-looking letters are Greek, and math uses them as names, the way code uses variable names.</p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(f(n)\)</td><td>"f of n"</td><td>The function f, run on an input of size n. Here, the number of steps.</td></tr>
+    <tr><td>\(O(n^2)\)</td><td>"big O of n squared"</td><td>Grows no faster than \(n^2\), give or take a multiplier.</td></tr>
+    <tr><td>\(f(n) = O(n^2)\)</td><td>"f of n is big O of n squared"</td><td>The = is read "is." It doesn't mean equal; it means f belongs to that group of functions.</td></tr>
+    <tr><td>\(\Omega(n^2)\)</td><td>"big omega of n squared"</td><td>Grows no slower than \(n^2\). Ω is the capital Greek letter omega.</td></tr>
+    <tr><td>\(\Theta(n^2)\)</td><td>"big theta of n squared," or often just "theta of n squared"</td><td>Grows exactly like \(n^2\). Θ is the capital Greek letter theta.</td></tr>
+    <tr><td>\(c\)</td><td>"c"</td><td>The multiplier. Short for "constant": it's one fixed number, not something that changes with n.</td></tr>
+    <tr><td>\(n_0\)</td><td>"n naught" (or "n zero"; "n sub zero" is also correct, just less common)</td><td>The starting size. The small 0 is part of the name, like the 0 in <code>n0</code>. It isn't an exponent or an index.</td></tr>
+    <tr><td>\(\le\) and \(\ge\)</td><td>"is at most" and "is at least"</td><td>The same as <code>&lt;=</code> and <code>&gt;=</code> in code.</td></tr>
+    <tr><td>\(\times\)</td><td>"times"</td><td>Plain multiplication, the <code>*</code> in code.</td></tr>
+  </tbody>
+</table>
+<p>The family as a whole is called <b>asymptotic notation</b>, because it describes what happens as n heads toward infinity. "Big-O notation" is the everyday name for all three.</p>
+</div>
+<p>In practice you get the Big-O of an exact count by keeping the fastest-growing term and dropping its multiplier: \(3n^2 + 20n + 7\) is \(\Theta(n^2)\), and \(5n\log n + 100n\) is \(\Theta(n \log n)\).</p>
 
 <h3>Why the shape matters more than the constant</h3>
 <p>A constant factor makes an algorithm a few times faster or slower. A different growth rate changes what's possible at all. Step through the race, assuming a computer that does a billion steps per second:</p>
@@ -85,7 +106,7 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
   <div class="q"><p>Which of these is true?</p></div>
   <div class="opts">
     <button class="opt" data-why="Past a starting point, \(n^2\) would have to stay under a fixed multiple of \(n\), so \(n \le c\) for every large \(n\). No constant does that.">\(n^2\) is \(O(n)\).</button>
-    <button class="opt" data-right data-why="Big-O is only an upper bound, so it can be loose. \(n \le 1 \cdot n^2\) for all \(n \ge 1\). (It's true but not very informative: \(n\) is also \(\Theta(n)\), which says more.)">\(n\) is \(O(n^2)\).</button>
+    <button class="opt" data-right data-why="Big-O is only an upper bound, so it can be loose. \(n \le 1 \times n^2\) for all \(n \ge 1\). (It's true but not very informative: \(n\) is also \(\Theta(n)\), which says more.)">\(n\) is \(O(n^2)\).</button>
     <button class="opt" data-why="\(1000n\) is \(\Theta(n)\), since the constant is dropped. \(n^2\) eventually beats it: once \(n > 1000\), \(n^2 > 1000n\).">\(1000n\) grows faster than \(n^2\).</button>
   </div>
 </div>

@@ -82,6 +82,11 @@ main { padding: 28px 0 96px; min-height: 80vh; }
 .eyebrow { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
 .lede { font-size: 19px; color: var(--muted); margin: 0 0 18px; max-width: 70ch; }
 .prose p, .prose li { max-width: 72ch; }
+/* A formula never breaks across lines: a phrase split in two is even harder to read. */
+.katex { white-space: nowrap; }
+.say { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.95em; }
+.say th, .say td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line, rgba(127,127,127,.3)); }
+.say th { font-weight: 600; }
 .prose .math.block, .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 .note { background: var(--zone); border-radius: 10px; padding: 14px 18px; margin: 20px 0; max-width: 72ch; }
 .note p:first-child { margin-top: 0; } .note p:last-child { margin-bottom: 0; }
@@ -313,3 +318,7 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 /* Controls must not move between steps: the Play/Pause swap keeps one width. */
 .walk-controls [data-a=play] { min-width: 7.2em; justify-content: center; }
 .walk-side.reserved, .walk-side.reserved:empty { display: block; }
+
+/* No ligatures: <= must look like the two characters you type, not a math symbol. Last in the file, because
+   the font shorthand on pre.code and others would reset it. */
+code, pre, pre.code, .py textarea { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

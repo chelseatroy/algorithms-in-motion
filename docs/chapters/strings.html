@@ -109,7 +109,7 @@ print("KMP:  ", kmp_search(text, pat)[1], "comparisons")</textarea>
 <p>The trick is that sliding the window by one doesn't require recomputing the sum. Drop the leading digit, shift what's left over by one place, and add the new digit:</p>
 <div data-walk="fig-roll" data-caption="Sliding from 401 to 017 takes three steps whatever the window's length: subtract the leading digit's contribution (4 × 100), multiply by 10 to shift everything one place left, and add the new last digit (7). With fingerprints you do the same three steps on the remainders, taking the remainder again at the end."></div>
 <p>As a formula:</p>
-\[ h_{s+1} = \big(b\,(h_s - T[s]\cdot b^{m-1}) + T[s+m]\big) \bmod q \]
+\[ h_{s+1} = \big(b\,(h_s - T[s] \times b^{m-1}) + T[s+m]\big) \bmod q \]
 
 <div class="predict" data-key="spurious">
   <p>In the walkthrough below, q is the small prime 11 and the pattern is 265. Before stepping: how likely is it that some <i>other</i> 3-digit window has the same fingerprint as 265? About how many of the 10 windows would you expect to share it by accident?</p>
@@ -142,7 +142,7 @@ print(rabin_karp("the rain in spain stays mainly in the plain", "ain"))
 </div>
 
 <h2>Many patterns at once: Aho–Corasick</h2>
-<p>Suppose you need to find any of thousands of patterns, like every banned word or every known virus signature. Running KMP once per pattern costs \(O(k \cdot n)\). Aho–Corasick builds one automaton for all of them:</p>
+<p>Suppose you need to find any of thousands of patterns, like every banned word or every known virus signature. Running KMP once per pattern costs \(O(k \times n)\). Aho–Corasick builds one automaton for all of them:</p>
 <ol>
   <li>Put all the patterns into a <b>trie</b>, a tree where each path from the root spells a prefix of some pattern.</li>
   <li>Give every trie node a <b>failure link</b>: the node for the longest proper suffix of its string that is also somewhere in the trie. This is KMP's \(\pi\), generalised from one pattern to a tree of them, and it is computed breadth-first.</li>

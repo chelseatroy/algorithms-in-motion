@@ -80,8 +80,8 @@ for n in [1_000, 10_000, 100_000]:
 
 <div data-walk="karatsuba"></div>
 
-<p>As a formula, writing \(x = a \cdot 10^h + b\) and \(y = c \cdot 10^h + d\):</p>
-\[ x y = ac \cdot 10^{2h} + \big[(a+b)(c+d) - ac - bd\big] \cdot 10^h + bd \]
+<p>As a formula, writing \(x = a \times 10^h + b\) and \(y = c \times 10^h + d\):</p>
+\[ x y = ac \times 10^{2h} + \big[(a+b)(c+d) - ac - bd\big] \times 10^h + bd \]
 <p>The additions and subtractions are cheap (about \(n\) steps each). Only the three multiplications \(ac\), \(bd\) and \((a+b)(c+d)\) recurse.</p>
 
 <div class="predict" data-key="karatsuba-shape">
