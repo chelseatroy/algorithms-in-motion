@@ -13,10 +13,25 @@
 </div>
 
 <h2>The problem, and the naive answer</h2>
-<p>Given a text \(T\) of length \(n\) and a pattern \(P\) of length \(m\), find every position \(s\) where \(T[s..s+m-1] = P\). The naive algorithm tries every \(s\) and compares left to right until a mismatch.</p>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(T[s..s+m-1]\)</td><td>"T from s to s plus m minus 1"</td><td>A slice of T: the characters at positions s through s + m − 1, <i>including</i> both ends. In Python that's <code>T[s : s+m]</code>, because Python's slice leaves out its end.</td></tr>
+    <tr><td>\(\pi[q]\)</td><td>"pi of q"</td><td>π is the lowercase Greek letter pi. Here it's <b>not</b> 3.14159…: it's just the name of KMP's table, like an array called <code>pi</code>.</td></tr>
+    <tr><td>\(q\)</td><td>"q"</td><td>Careful: this chapter uses q for two different things. In KMP, q is how many characters have matched so far. In Rabin–Karp, q is a prime number. The names are traditional, so you'll see both in other books too.</td></tr>
+    <tr><td>\(\leftarrow\)</td><td>"becomes"</td><td>Assignment, <code>=</code> in code.</td></tr>
+    <tr><td>\(\sum_{k=0}^{m-1}\)</td><td>"the sum, for k from 0 to m minus 1, of"</td><td>Σ is the capital Greek letter sigma, for "sum." It's a loop that adds things up: <code>sum(… for k in range(m))</code>.</td></tr>
+    <tr><td>\(\bmod q\)</td><td>"mod q"</td><td>The remainder after dividing by q: <code>% q</code> in code.</td></tr>
+    <tr><td>\(h_s\)</td><td>"h sub s"</td><td>The fingerprint (hash) of the window that starts at position s.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Given a text \(T\) of length \(n\) and a pattern \(P\) of length \(m\), find every position \(s\) where \(T[s..s+m-1] = P\) (say "T from s to s plus m minus 1 equals P": the m characters of T starting at position s spell out P). The naive algorithm tries every \(s\) and compares left to right until a mismatch.</p>
 
 <div class="predict" data-key="naive-worst">
-  <p>Naive matching is fast on English text, where most alignments fail at the first or second letter. Design a text and pattern (say \(n = 1{,}000{,}000\), \(m = 1{,}000\)) that make it do roughly \(n \cdot m\) comparisons.</p>
+  <p>Naive matching is fast on English text, where most alignments fail at the first or second letter. Design a text and pattern (say \(n = 1{,}000{,}000\), \(m = 1{,}000\)) that make it do roughly \(n \times m\) comparisons.</p>
   <div class="reveal"><p>Text <code>AAAA…A</code> and pattern <code>AA…AB</code> (999 A's and a B). At every alignment the first 999 characters match and only the last one fails, so that's about \(10^6 \times 10^3 = 10^9\) comparisons. After each failure, naive search slides by one and re-reads 998 characters it just looked at. KMP is built to never do that.</p></div>
 </div>
 
@@ -26,7 +41,8 @@
 <div data-walk="fig-border" data-caption="ABABA starts with ABA and also ends with ABA, so its border is ABA and π = 3. If KMP has matched ABABA and then hits a mismatch, the last three text characters it read are ABA, which is already a match for the start of the pattern. It carries on from there instead of starting over."></div>
 <p>As a formula:</p>
 \[ \pi[q] = \text{the length of the longest proper prefix of } P[0..q] \text{ that is also a suffix of } P[0..q]. \]
-<p>Such a prefix-that-is-also-a-suffix is called a <b>border</b>. After a mismatch with \(q\) characters matched, KMP sets \(q \leftarrow \pi[q-1]\) and compares again against the <i>same</i> text character.</p>
+<p class="say-it"><b>Say it:</b> "pi of q is the length of the longest proper prefix of P from 0 to q that is also a suffix of it." A prefix is a piece from the start, a suffix is a piece from the end, and "proper" means it can't be the whole thing.</p>
+<p>Such a prefix-that-is-also-a-suffix is called a <b>border</b>. After a mismatch with \(q\) characters matched, KMP sets \(q \leftarrow \pi[q-1]\) ("q becomes pi of q minus 1": in code, <code>q = pi[q-1]</code>) and compares again against the <i>same</i> text character.</p>
 
 <div data-walk="kmp"></div>
 
@@ -106,10 +122,14 @@ print("KMP:  ", kmp_search(text, pat)[1], "comparisons")</textarea>
 <div data-walk="fig-hash" data-caption="Each digit is multiplied by its place value (hundreds, tens, ones) and added up, which just gives the number 265. Dividing by 11 leaves a remainder of 1, and that remainder is the fingerprint. Two windows can only be equal if their fingerprints are equal."></div>
 <p>In symbols, with base \(b\):</p>
 \[ h(T[s..s+m-1]) = \Big(\sum_{k=0}^{m-1} T[s+k]\, b^{\,m-1-k}\Big) \bmod q \]
+<p class="say-it"><b>Say it:</b> "h of the window equals the sum, for k from 0 to m minus 1, of T of s plus k times b to the m minus 1 minus k, all mod q." Each character is multiplied by its place value and the results are added up, exactly like 265 = 2 × 100 + 6 × 10 + 5 × 1. In code:</p>
+<pre class="code">h = sum(T[s+k] * b**(m-1-k) for k in range(m)) % q</pre>
 <p>The trick is that sliding the window by one doesn't require recomputing the sum. Drop the leading digit, shift what's left over by one place, and add the new digit:</p>
 <div data-walk="fig-roll" data-caption="Sliding from 401 to 017 takes three steps whatever the window's length: subtract the leading digit's contribution (4 × 100), multiply by 10 to shift everything one place left, and add the new last digit (7). With fingerprints you do the same three steps on the remainders, taking the remainder again at the end."></div>
 <p>As a formula:</p>
 \[ h_{s+1} = \big(b\,(h_s - T[s] \times b^{m-1}) + T[s+m]\big) \bmod q \]
+<p class="say-it"><b>Say it:</b> "h sub s plus 1 equals b times the quantity h sub s minus T of s times b to the m minus 1, plus T of s plus m, all mod q." The same three steps as the picture: take away the old first digit, shift left, add the new last digit. In code:</p>
+<pre class="code">h_next = (b * (h - T[s] * b**(m-1)) + T[s+m]) % q</pre>
 
 <div class="predict" data-key="spurious">
   <p>In the walkthrough below, q is the small prime 11 and the pattern is 265. Before stepping: how likely is it that some <i>other</i> 3-digit window has the same fingerprint as 265? About how many of the 10 windows would you expect to share it by accident?</p>

@@ -54,20 +54,36 @@ for n in [1_000, 10_000, 100_000]:
 <h3>The master theorem</h3>
 <p>The walkthrough's last step is the whole idea of the master theorem. Here it is as a formula. Write the recursion as: each call on \(n\) items makes \(a\) calls on \(n/b\) items each, and does \(f(n)\) work itself:</p>
 \[ T(n) = a\,T(n/b) + f(n) \]
+<p class="say-it"><b>Say it:</b> "T of n equals a T of n over b, plus f of n." In English: the time for n items is a calls' worth of time on n/b items each, plus the work this call does itself.</p>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b> If Big-O, Big-Θ or ≤ are new to you, see <a href="#reasoning">Reasoning About Algorithms</a> first.</p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(T(n)\)</td><td>"T of n"</td><td>The total time (number of steps) for an input of size n. T is for "time." It works like a function in code: <code>T(n)</code>.</td></tr>
+    <tr><td>\(n/b\)</td><td>"n over b"</td><td>n divided by b: <code>n / b</code>.</td></tr>
+    <tr><td>\(a\,T(n/b)\), \(ac\), \(xy\)</td><td>"a T of n over b," "a c," "x y"</td><td>Two things written side by side are <b>multiplied</b>: a × T(n/b), a × c, x × y. Math leaves out the × to save space. In code you'd always write the <code>*</code>.</td></tr>
+    <tr><td>\(n^2\), \(10^h\)</td><td>"n squared," "ten to the h"</td><td>Powers. The small raised number is the exponent: <code>n ** 2</code>, <code>10 ** h</code>.</td></tr>
+    <tr><td>\(\log_b n\)</td><td>"log base b of n"</td><td>How many times you can divide n by b before you get down to 1. \(\log_2 8 = 3\), because 8 → 4 → 2 → 1 is three halvings. In Python: <code>math.log(n, b)</code>.</td></tr>
+    <tr><td>\(n^{\log_b a}\)</td><td>"n to the log base b of a"</td><td>n raised to a power, where the power is itself \(\log_b a\). With a = 4 and b = 2 the power is 2, so it's \(n^2\).</td></tr>
+    <tr><td>\(\approx\)</td><td>"is approximately"</td><td>Close to, but not exactly equal.</td></tr>
+  </tbody>
+</table>
+</div>
 <p>Merge sort is \(a = 2\), \(b = 2\), \(f(n) = n\). Two numbers decide the shape:</p>
 <ul>
   <li><b>The top call's own work</b>, \(f(n)\).</li>
-  <li><b>The number of leaves</b>. Each level multiplies the number of calls by \(a\), and there are \(\log_b n\) levels, so there are \(a^{\log_b n}\) leaves. That's the same number as \(n^{\log_b a}\), which is easier to compare. For example, with \(a = 4, b = 2\): \(4^{\log_2 n} = (2^{\log_2 n})^2 = n^2\) leaves.</li>
+  <li><b>The number of leaves</b>. Each level multiplies the number of calls by \(a\), and there are \(\log_b n\) levels (the number of times you can divide n by b before reaching 1), so there are \(a^{\log_b n}\) leaves: a multiplied by itself once per level. That's the same number as \(n^{\log_b a}\), which is easier to compare. For example, with \(a = 4, b = 2\): \(4^{\log_2 n} = (2^{\log_2 n})^2 = n^2\) leaves.</li>
 </ul>
 <p>Then:</p>
 <ol>
-  <li>If the leaves are polynomially more than \(f(n)\), the leaves win (shape 1): \(T(n) = \Theta(n^{\log_b a})\).</li>
+  <li>If the leaves are polynomially more than \(f(n)\) (more by a factor of n to some power, like \(n^{0.5}\), not just a constant like 2), the leaves win (shape 1): \(T(n) = \Theta(n^{\log_b a})\).</li>
   <li>If they match, \(f(n) = \Theta(n^{\log_b a})\), every level ties (shape 2): \(T(n) = \Theta(f(n) \log n)\).</li>
   <li>If \(f(n)\) is polynomially bigger, the top wins (shape 3): \(T(n) = \Theta(f(n))\). (Officially this case also needs the work to really shrink down the levels, which it does for every recursion in this book.)</li>
 </ol>
 
 <div class="quiz">
-  <div class="q"><p>Binary search makes one call on half the list and does a constant amount of work itself: \(T(n) = T(n/2) + 1\). Which shape is its tree, and what's the total?</p></div>
+  <div class="q"><p>Binary search makes one call on half the list and does a constant amount of work itself: \(T(n) = T(n/2) + 1\) ("T of n equals T of n over 2, plus 1"). Which shape is its tree, and what's the total?</p></div>
   <div class="opts">
     <button class="opt" data-why="With one call per level there's only one leaf, so the leaves can't win: \(n^{\log_2 1} = n^0 = 1\).">The leaves win: \(\Theta(n)\).</button>
     <button class="opt" data-right data-why="One call per level, each doing 1 step, so every level costs 1 and the levels tie. There are about \(\log_2 n\) levels, so the total is \(\Theta(\log n)\).">Every level ties: \(\Theta(\log n)\).</button>
@@ -80,12 +96,13 @@ for n in [1_000, 10_000, 100_000]:
 
 <div data-walk="karatsuba"></div>
 
-<p>As a formula, writing \(x = a \times 10^h + b\) and \(y = c \times 10^h + d\):</p>
+<p>As a formula: split each number into a top half and a bottom half of h digits each. Write x as \(x = a \times 10^h + b\), which says "x is its top half a, shifted left by h digits, plus its bottom half b." For example, 1234 is 12 × 100 + 34. Write y the same way, \(y = c \times 10^h + d\). Then:</p>
 \[ x y = ac \times 10^{2h} + \big[(a+b)(c+d) - ac - bd\big] \times 10^h + bd \]
+<p class="say-it"><b>Say it:</b> "x y equals a c times ten to the two h, plus the quantity a plus b times c plus d, minus a c, minus b d, times ten to the h, plus b d." Side by side means multiply, so \(xy\) is x × y and \((a+b)(c+d)\) is (a + b) × (c + d). The square brackets are just bigger parentheses.</p>
 <p>The additions and subtractions are cheap (about \(n\) steps each). Only the three multiplications \(ac\), \(bd\) and \((a+b)(c+d)\) recurse.</p>
 
 <div class="predict" data-key="karatsuba-shape">
-  <p>Karatsuba's running time is \(T(n) = 3\,T(n/2) + n\). Which of the three tree shapes is that, and roughly how fast does it grow?</p>
+  <p>Karatsuba's running time is \(T(n) = 3\,T(n/2) + n\): three calls on half-size numbers, plus about n steps of adding and subtracting. Which of the three tree shapes is that, and roughly how fast does it grow?</p>
   <div class="reveal"><p><b>The leaves win.</b> Each level has 3 times as many calls, each half the size, so each level does 1.5 times the work of the one above. The total is about the number of leaves, \(3^{\log_2 n} = n^{\log_2 3} \approx n^{1.585}\). For a million-digit number that's about 3,000 times fewer steps than \(n^2\).</p></div>
 </div>
 
@@ -138,7 +155,7 @@ print(karatsuba(1234, 5678))</pre>
 <p>Given \(n\) points in the plane, which two are closest together? Checking every pair takes about \(n^2/2\) distance calculations. Divide and conquer gets it to \(n \log n\):</p>
 <ol>
   <li>Split the points with a vertical line into a left half and a right half.</li>
-  <li>Find the closest pair in each half, recursively. Call the smaller of those two distances \(\delta\).</li>
+  <li>Find the closest pair in each half, recursively. Call the smaller of those two distances \(\delta\) (the lowercase Greek letter delta, said "delta": math's usual name for a small distance).</li>
   <li>The only pairs not yet checked cross the line. A crossing pair closer than \(\delta\) must have both points within \(\delta\) of the line: in the <b>strip</b>.</li>
 </ol>
 <p>The strip could still hold almost every point, though. What saves us is that points on the same side are at least \(\delta\) apart, so they can't crowd together:</p>

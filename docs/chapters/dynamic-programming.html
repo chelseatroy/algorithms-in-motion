@@ -12,7 +12,7 @@
 </div>
 
 <h2>The problem with plain recursion</h2>
-<p>In the Fibonacci numbers, each number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, … Written as a formula, \(F(n) = F(n-1) + F(n-2)\), starting from \(F(0)=0\) and \(F(1)=1\). That definition translates straight into a recursive function, and the function is correct. It is also astonishingly slow.</p>
+<p>In the Fibonacci numbers, each number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, … Written as a formula, \(F(n) = F(n-1) + F(n-2)\) (say "F of n equals F of n minus 1 plus F of n minus 2"), starting from \(F(0)=0\) and \(F(1)=1\). That definition translates straight into a recursive function, and the function is correct. It is also astonishingly slow.</p>
 
 <div class="predict" data-key="fib-calls">
   <p>How many times does the naive recursive <code>fib</code> get called to compute <code>fib(30)</code>? A hundred? A thousand? A million? Commit to an order of magnitude, then run the cell below.</p>
@@ -83,8 +83,26 @@ for n, value in memoized.items():
   <li><b>Subproblem:</b> \(D[i][j]\) is the edit distance between the first \(i\) letters of \(A\) and the first \(j\) letters of \(B\).</li>
   <li><b>Recurrence:</b> in pictures first. Each cell is filled from three neighbours that are already done:
   <div data-walk="fig-ed-rec" data-caption="To fill a cell, look up, left and diagonally up-left. Coming from above means deleting the last letter of A's prefix, coming from the left means inserting the last letter of B's prefix, and coming diagonally means pairing the two last letters up, which is free if they match and costs one edit if they don't. Take whichever total is smallest."></div>
+  <div class="note">
+  <p><b>How to read this notation.</b></p>
+  <table class="say">
+    <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td>\(a_i\)</td><td>"a sub i"</td><td>The small lowered i is a <b>subscript</b>: it picks one item out of a list. \(a_i\) is letter number i of A, like <code>A[i]</code> in code.</td></tr>
+      <tr><td>\(D[i][j]\)</td><td>"D of i, j"</td><td>Exactly what it looks like in code: the cell in row i, column j of the table D.</td></tr>
+      <tr><td>\(\min\) with a big { brace</td><td>"the minimum of"</td><td>The brace stacks up the options, one per line, each with its reason on the right. Take the smallest, like <code>min(option1, option2, option3)</code>.</td></tr>
+      <tr><td>\(\ne\)</td><td>"is not equal to"</td><td><code>!=</code> in code.</td></tr>
+      <tr><td>\([a_i \ne b_j]\)</td><td>"one if a sub i isn't b sub j"</td><td>Square brackets around a true/false statement turn it into a number: 1 if it's true, 0 if it's false. In Python, <code>int(a[i] != b[j])</code>.</td></tr>
+      <tr><td>\((m+1)(n+1)\), \(mn\)</td><td>"m plus 1 times n plus 1," "m n"</td><td>Side by side means multiply: (m + 1) × (n + 1), m × n.</td></tr>
+    </tbody>
+  </table>
+  </div>
   The same thing as a formula: consider the last letters, \(a_i\) and \(b_j\). In an optimal sequence of edits, either \(a_i\) is deleted, \(b_j\) is inserted, or \(a_i\) is lined up with \(b_j\) (a free match if they're equal, otherwise one substitution):
-  \[ D[i][j] = \min\begin{cases} D[i-1][j] + 1 & \text{delete } a_i\\ D[i][j-1] + 1 & \text{insert } b_j\\ D[i-1][j-1] + [a_i \ne b_j] & \text{match or substitute} \end{cases} \]</li>
+  \[ D[i][j] = \min\begin{cases} D[i-1][j] + 1 & \text{delete } a_i\\ D[i][j-1] + 1 & \text{insert } b_j\\ D[i-1][j-1] + [a_i \ne b_j] & \text{match or substitute} \end{cases} \]
+  <p class="say-it"><b>Say it:</b> "D of i, j is the minimum of three options: D of i minus 1, j, plus one; D of i, j minus 1, plus one; and D of i minus 1, j minus 1, plus one if a sub i isn't b sub j." In code:</p>
+  <pre class="code">D[i][j] = min(D[i-1][j] + 1,                    # delete a_i
+              D[i][j-1] + 1,                    # insert b_j
+              D[i-1][j-1] + int(a[i] != b[j]))  # match (free) or substitute (1)</pre></li>
   <li><b>Base cases:</b> \(D[i][0] = i\) (delete everything) and \(D[0][j] = j\) (insert everything).</li>
   <li><b>Order:</b> row by row, left to right. Each cell needs the cells above, to the left, and up-left of it.</li>
   <li><b>Answer:</b> \(D[m][n]\), the bottom-right corner.</li>
@@ -123,7 +141,7 @@ print("distance:", D[-1][-1])
 </div>
 
 <h2>0/1 knapsack</h2>
-<p>You have items with weights \(w_i\) and values \(v_i\), and a capacity \(W\). Choose a subset of the items with total weight at most \(W\) and the largest total value. Each item can be taken at most once.</p>
+<p>You have items with weights \(w_i\) and values \(v_i\) ("w sub i" and "v sub i": the weight and value of item number i, like <code>w[i]</code> and <code>v[i]</code>), and a capacity \(W\). Watch the case: capital \(W\) is the bag's capacity, a single number, while lowercase \(w_i\) is one item's weight. Choose a subset of the items with total weight at most \(W\) and the largest total value. Each item can be taken at most once.</p>
 
 <div class="quiz">
   <div class="q"><p>A natural greedy rule: sort items by value per kilogram and take them in that order while they fit. In the walkthrough below (lantern 2 kg/$1, stove 3 kg/$4, tent 4 kg/$5, camera 5 kg/$7, capacity 7 kg), what does that greedy rule pack?</p></div>
@@ -135,11 +153,16 @@ print("distance:", D[-1][-1])
 </div>
 
 <ol>
-  <li><b>Subproblem:</b> \(K[i][c]\) is the best value achievable using only items \(1..i\) with capacity \(c\).</li>
+  <li><b>Subproblem:</b> \(K[i][c]\) is the best value achievable using only items \(1..i\) ("one through i": items 1, 2, …, i) with capacity \(c\).</li>
   <li><b>Recurrence:</b> item \(i\) is either left out or put in. Here's one cell from the walkthrough below, deciding about the tent with 7 kg of room:
   <div data-walk="fig-ks-rec" data-caption="Skipping the tent means doing as well as the row above at the same capacity: $5. Taking it uses up 4 kg, so add its $5 to the best the row above can do with the 3 kg that are left ($4), for $9. The cell keeps the larger. Both choices only look at the row above, which only uses the earlier items, so no item can be packed twice."></div>
   As a formula:
-  \[ K[i][c] = \begin{cases} K[i-1][c] & \text{if } w_i > c\\ \max\big(K[i-1][c],\; v_i + K[i-1][c - w_i]\big) & \text{otherwise} \end{cases} \]</li>
+  \[ K[i][c] = \begin{cases} K[i-1][c] & \text{if } w_i > c\\ \max\big(K[i-1][c],\; v_i + K[i-1][c - w_i]\big) & \text{otherwise} \end{cases} \]
+  <p class="say-it"><b>Say it:</b> "K of i, c is K of i minus 1, c, if w sub i is greater than c; otherwise it's the maximum of K of i minus 1, c and v sub i plus K of i minus 1, c minus w sub i." The big brace means "one of these, depending on the condition on its right." In code:</p>
+  <pre class="code">if w[i] &gt; c:                                   # item i doesn't fit
+    K[i][c] = K[i-1][c]                          # so skip it
+else:                                          # skip it, or take it
+    K[i][c] = max(K[i-1][c], v[i] + K[i-1][c - w[i]])</pre></li>
   <li><b>Base cases:</b> \(K[0][c] = 0\): no items, no value.</li>
   <li><b>Order:</b> row by row. Each cell looks only at the row above.</li>
   <li><b>Answer:</b> \(K[n][W]\).</li>
@@ -148,7 +171,7 @@ print("distance:", D[-1][-1])
 <div data-walk="knapsack"></div>
 
 <h3>Pseudo-polynomial time</h3>
-<p>The table has \((n+1)(W+1)\) cells, so the algorithm runs in \(O(nW)\) time. That looks polynomial, but it isn't polynomial in the <b>size of the input</b>. Writing down \(W\) takes only \(\log_2 W\) bits, so \(W\) can be exponential in the input length: a capacity of \(2^{60}\) takes 60 bits to write and would need a table with \(2^{60}\) columns. An algorithm like this, polynomial in the numeric <i>values</i> rather than their length, is called <b>pseudo-polynomial</b>. Knapsack is NP-hard, and this is consistent with that: the DP is fast only when the numbers are small. You'll meet this distinction again in Volume II.</p>
+<p>The table has \((n+1)(W+1)\) cells, so the algorithm runs in \(O(nW)\) time. That looks polynomial, but it isn't polynomial in the <b>size of the input</b>. Writing down \(W\) takes only \(\log_2 W\) bits ("log base 2 of W": the number of times you can halve W before reaching 1, which is how many binary digits W has), so \(W\) can be exponential in the input length: a capacity of \(2^{60}\) ("2 to the 60th," about a billion billion) takes 60 bits to write and would need a table with \(2^{60}\) columns. An algorithm like this, polynomial in the numeric <i>values</i> rather than their length, is called <b>pseudo-polynomial</b>. Knapsack is NP-hard, and this is consistent with that: the DP is fast only when the numbers are small. You'll meet this distinction again in Volume II.</p>
 <div data-walk="fig-pseudo" data-caption="Each extra bit in W doubles the number of columns. Doubling the length of the input (from 12 bits to 24) takes the table from about four thousand columns to about sixteen million. Running time that grows with the <i>value</i> of W is exponential in its <i>length</i>."></div>
 
 <div class="py exercise" data-title="Your turn: knapsack">

@@ -12,11 +12,31 @@
 </div>
 
 <h2>The problem</h2>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b> Graph algorithms use a lot of one-letter names. Here's how to say them and what they stand for.</p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(G=(V,E)\)</td><td>"G equals V, E"</td><td>A graph G is made of two collections: V, its nodes (also called vertices, hence V), and E, its edges. Inside running times like \(O(V+E)\), V and E mean <i>how many</i> nodes and edges there are: <code>len(V)</code> and <code>len(E)</code>.</td></tr>
+    <tr><td>\((u,v)\)</td><td>"u, v" or "the edge from u to v"</td><td>An edge, written as a pair of nodes, like the tuple <code>(u, v)</code>.</td></tr>
+    <tr><td>\(w(u,v)\)</td><td>"w of u, v"</td><td>The length of the edge from u to v. w is for "weight," the usual word for an edge's length. Like looking up <code>w[(u, v)]</code>.</td></tr>
+    <tr><td>\(d[v]\)</td><td>"d of v"</td><td>The best distance to v found so far, stored per node: a dictionary <code>d</code>.</td></tr>
+    <tr><td>\(\delta(s,v)\)</td><td>"delta of s, v"</td><td>The true shortest distance from s to v, the answer d[v] is trying to reach. δ is the lowercase Greek letter delta.</td></tr>
+    <tr><td>\(\infty\)</td><td>"infinity"</td><td>Bigger than any number: "no path found yet." In Python, <code>float('inf')</code>.</td></tr>
+    <tr><td>\(\leftarrow\)</td><td>"becomes" or "gets"</td><td>Assignment: <code>d[v] = …</code> in code. Math keeps = for "these are equal," so it uses an arrow when a value changes.</td></tr>
+    <tr><td>\(v_0, v_1, \dots, v_k\)</td><td>"v naught, v one, dot dot dot, v k"</td><td>A list of nodes, numbered by the subscripts: <code>v[0], v[1], …, v[k]</code>. The dots mean "and so on."</td></tr>
+  </tbody>
+</table>
+</div>
 <p>We have a directed graph \(G=(V,E)\) where each edge \((u,v)\) has a length \(w(u,v)\), and a source node \(s\). The <b>single-source shortest paths</b> problem asks for \(\delta(s,v)\), the length of the shortest path from \(s\) to \(v\), for every node \(v\).</p>
 <p>Both algorithms in this chapter rest on one operation. Each node carries a <b>tentative distance</b> \(d[v]\), the length of the best path to \(v\) found so far, starting at \(d[s]=0\) and \(d[v]=\infty\) elsewhere. To <b>relax</b> an edge \((u,v)\) is to ask whether going through \(u\) beats what we have:</p>
 <div data-walk="fig-relax" data-caption="The best route to u found so far is 5 long, and the edge from u to v is 1 long, so going through u reaches v in 6. The best route to v found so far was 10, so v's estimate drops to 6, and we remember that its route now comes through u. If going through u had been longer than 10, nothing would change."></div>
-<p>The same rule as a formula, where \(d[\cdot]\) is a node's current estimate and \(w(u,v)\) is the edge's length:</p>
+<p>The same rule as a formula, where \(d[\cdot]\) is a node's current estimate (the dot is a blank: put any node in it) and \(w(u,v)\) is the edge's length:</p>
 \[ \text{if } d[u] + w(u,v) < d[v]: \quad d[v] \leftarrow d[u] + w(u,v), \quad \text{parent}[v] \leftarrow u \]
+<p class="say-it"><b>Say it:</b> "If d of u plus w of u, v is less than d of v, then d of v becomes d of u plus w of u, v, and the parent of v becomes u." In code:</p>
+<pre class="code">if d[u] + w[(u, v)] &lt; d[v]:    # is going through u shorter?
+    d[v] = d[u] + w[(u, v)]     # then that's v's new best distance
+    parent[v] = u               # and its route comes through u</pre>
 <p>Relaxing never makes \(d[v]\) wrong in the dangerous direction: \(d[v]\) is always the length of some real path, so it can never drop below the true distance \(\delta(s,v)\). The algorithms differ only in <i>which</i> edges they relax and in what order, and that choice decides how quickly the estimates reach the truth.</p>
 
 <h2>Dijkstra: settle the nearest node</h2>
@@ -32,7 +52,7 @@
 <h3>Why settling is safe</h3>
 <div data-walk="fig-dijkstra-proof" data-caption="In pictures: suppose some route P to u (red) were shorter than u's estimate. P starts inside the settled region, so it has to leave it somewhere, along an edge x→y. y is on the frontier, and u was picked because it had the smallest estimate on the frontier, so y's estimate is at least u's. The rest of P, from y on to u, can only add length, because no edge is negative. So P can't be shorter after all."></div>
 <p>The same argument, written out. The key claim: when \(u\) is chosen as the frontier node with the smallest \(d[u]\), then \(d[u]=\delta(s,u)\).</p>
-<p>Suppose some path \(P\) from \(s\) to \(u\) were shorter than \(d[u]\). \(P\) starts inside the settled set and ends outside it, so it has a first edge \((x,y)\) that leaves the settled set. When \(x\) was settled we relaxed \((x,y)\), so \(d[y] \le \text{len}(P \text{ up to } y)\). Edge lengths are non-negative, so the rest of \(P\) only adds length: \(\text{len}(P) \ge d[y] \ge d[u]\), where the last step holds because \(u\) was the frontier minimum. That contradicts \(\text{len}(P) < d[u]\).</p>
+<p>Suppose some path \(P\) from \(s\) to \(u\) were shorter than \(d[u]\). \(P\) starts inside the settled set and ends outside it, so it has a first edge \((x,y)\) that leaves the settled set. When \(x\) was settled we relaxed \((x,y)\), so \(d[y] \le \text{len}(P \text{ up to } y)\). Edge lengths are non-negative, so the rest of \(P\) only adds length: \(\text{len}(P) \ge d[y] \ge d[u]\) ("the length of P is at least d of y, which is at least d of u"), where the last step holds because \(u\) was the frontier minimum. That contradicts \(\text{len}(P) < d[u]\).</p>
 <div class="note"><p>Look for the words <b>“lengths are non-negative”</b> in that proof. They are the only thing standing between Dijkstra and a wrong answer, and the next section breaks them.</p></div>
 
 <h3>Running time</h3>

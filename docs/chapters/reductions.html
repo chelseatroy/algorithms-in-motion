@@ -15,8 +15,29 @@
 <h2>What a reduction promises</h2>
 <p>A reduction is a <b>translator</b>. It takes any question about problem A and rewrites it as a question about problem B, and it must keep the answer the same: a question whose answer is "yes" must become a "yes" question, and a "no" must become a "no".</p>
 <div data-walk="fig-reduction" data-caption="Left: every possible input to A, split into the ones whose answer is yes (green) and no (grey). The translator f sends each one to an input of B with the same answer. If B can be solved quickly, so can A: translate, then ask B."></div>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b> Reductions borrow symbols from logic and from set theory. Each one has a plain meaning, and most have a direct equivalent in code.</p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(A \le_p B\)</td><td>"A reduces to B," or in full, "A reduces to B in polynomial time"</td><td>A is no harder than B: a fast way to solve B would give a fast way to solve A. The small p stands for "polynomial time."</td></tr>
+    <tr><td>\(\iff\)</td><td>"if and only if"</td><td>Both sides are true together or false together. Each one guarantees the other. In code, it's <code>left == right</code> for two booleans.</td></tr>
+    <tr><td>\(\Rightarrow\)</td><td>"implies"</td><td>If the left side is true, the right side is too. It promises nothing when the left side is false.</td></tr>
+    <tr><td>\(\vee\)</td><td>"or"</td><td>Logical OR: <code>or</code> in Python, <code>||</code> in many languages. Memory aid: it points down, like the v of "vel," Latin for "or."</td></tr>
+    <tr><td>\(\wedge\)</td><td>"and"</td><td>Logical AND: <code>and</code>, or <code>&amp;&amp;</code>. It's the ∨ turned upside down.</td></tr>
+    <tr><td>\(\neg x\)</td><td>"not x"</td><td>Logical NOT: <code>not x</code>, or <code>!x</code>.</td></tr>
+    <tr><td>\(\ell\)</td><td>"ell"</td><td>A curly lowercase L, used so it doesn't look like the number 1. It names a <b>literal</b>: a variable or its negation, like x or ¬x.</td></tr>
+    <tr><td>\((\ell_1 \vee \ell_2 \vee \ell_3)\)</td><td>"ell one or ell two or ell three"</td><td>A <b>clause</b>: literals joined by OR. A formula in this chapter is clauses joined by AND, so every clause has to be true.</td></tr>
+    <tr><td>\(|V|\)</td><td>"the size of V"</td><td>How many things are in V: <code>len(V)</code>.</td></tr>
+    <tr><td>\(V\setminus S\)</td><td>"V minus S"</td><td>Everything in V that isn't in S: <code>set(V) - set(S)</code>.</td></tr>
+    <tr><td>\(\overline{G}\)</td><td>"G bar," or "the complement of G"</td><td>The same nodes as G, with an edge exactly where G <i>doesn't</i> have one.</td></tr>
+    <tr><td>\(\equiv\)</td><td>"is equivalent to"</td><td>Each reduces to the other, so they're equally hard.</td></tr>
+  </tbody>
+</table>
+</div>
 <p>Formally, a <b>polynomial-time reduction</b> from problem \(A\) to problem \(B\), written \(A \le_p B\), is a polynomial-time algorithm \(f\) that turns any instance \(x\) of \(A\) into an instance \(f(x)\) of \(B\) such that</p>
 \[ x \text{ is a yes-instance of } A \iff f(x) \text{ is a yes-instance of } B. \]
+<p class="say-it"><b>Say it:</b> "x is a yes-instance of A if and only if f of x is a yes-instance of B." In code: <code>solve_A(x) == solve_B(f(x))</code> for every x.</p>
 <p>Read \(A \le_p B\) as "\(A\) is no harder than \(B\)". If you had a fast algorithm for \(B\), you could solve \(A\) by transforming and then calling it. Turned around: if \(A\) is known to be hard, \(B\) must be at least as hard.</p>
 
 <div class="predict" data-key="direction">
@@ -47,7 +68,8 @@
 
 <p>The explorer shows two equivalences:</p>
 \[ S \text{ is independent in } G \iff V\setminus S \text{ is a vertex cover of } G \iff S \text{ is a clique in } \overline{G}. \]
-<p>The first holds because an edge is missed by \(V\setminus S\) exactly when both of its ends are in \(S\). The second holds because \(\overline{G}\) has an edge exactly where \(G\) doesn't. So \(G\) has an independent set of size \(k\) iff it has a vertex cover of size \(|V|-k\) iff \(\overline{G}\) has a clique of size \(k\). Each of these is a reduction, and each builds its new instance in polynomial time.</p>
+<p class="say-it"><b>Say it:</b> "S is independent in G, if and only if V minus S is a vertex cover of G, if and only if S is a clique in G bar." All three statements are true together or false together.</p>
+<p>The first holds because an edge is missed by \(V\setminus S\) exactly when both of its ends are in \(S\). The second holds because \(\overline{G}\) has an edge exactly where \(G\) doesn't. So \(G\) has an independent set of size \(k\) if and only if it has a vertex cover of size \(|V|-k\) if and only if \(\overline{G}\) has a clique of size \(k\). Each of these is a reduction, and each builds its new instance in polynomial time.</p>
 
 <div class="quiz">
   <div class="q"><p>A graph on 10 nodes has a smallest vertex cover of size 4. What is the size of its largest independent set?</p></div>
@@ -64,6 +86,7 @@
 <div data-walk="sat3-chain"></div>
 <p>In general, a clause with \(k\) literals becomes \(k-2\) clauses linked by \(k-3\) new variables. In symbols:</p>
 <div class="math-k">\[ (\ell_1 \vee \ell_2 \vee y_1) \wedge (\neg y_1 \vee \ell_3 \vee y_2) \wedge \cdots \wedge (\neg y_{k-3} \vee \ell_{k-1} \vee \ell_k) \]</div>
+<p class="say-it"><b>Say it:</b> "ell one or ell two or y one; and not y one or ell three or y two; and so on; and not y k minus 3 or ell k minus 1 or ell k." Each parenthesized group is one clause of three literals, and the dots mean the chain continues in the same pattern.</p>
 <p>Think of each \(y\) as a baton passed down the chain. If some \(\ell_j\) is true, set every \(y\) before \(\ell_j\)'s clause to true and every \(y\) after it to false, and every clause is satisfied. If all the \(\ell\)'s are false, the first clause forces \(y_1\), which forces \(y_2\), and so on, until the last clause \((\neg y_{k-3} \vee \ell_{k-1} \vee \ell_k)\) is false. Short clauses are padded by repeating a literal: \((\ell_1 \vee \ell_2)\) becomes \((\ell_1 \vee \ell_2 \vee \ell_2)\).</p>
 
 <div class="py exercise" data-title="Your turn: split a clause">
@@ -202,12 +225,13 @@ print(f"agreed on {agree[True]} satisfiable and {agree[False]} unsatisfiable ran
   <p>Given a graph \(G\) on \(n\) nodes, design a TSP instance (edge weights on the complete graph, and a budget \(B\)) that has a tour of length \(\le B\) exactly when \(G\) has a Hamiltonian cycle.</p>
   <div class="reveal"><p>Give every edge of \(G\) weight 1 and every non-edge weight 2, and set \(B = n\).</p>
   <div data-walk="fig-ham-tsp" data-caption="Every tour visits all n cities, so it uses exactly n edges. It can only total n if every one of those edges costs 1, meaning every one is an edge of G. So a tour within budget is exactly a Hamiltonian cycle of G."></div>
-  <p> A tour uses exactly \(n\) edges, so its length is \(n\) iff every edge it uses has weight 1, that is, iff it is a Hamiltonian cycle of \(G\). The construction adds \(O(n^2)\) weights, so it's polynomial.</p><p>Stretch: set non-edge weights to a huge number instead, and you can show that <i>approximating</i> general TSP within any constant factor is NP-hard as well. You'll see that in the approximation chapter.</p></div>
+  <p> A tour uses exactly \(n\) edges, so its length is \(n\) if and only if every edge it uses has weight 1, that is, if and only if it is a Hamiltonian cycle of \(G\). The construction adds \(O(n^2)\) weights, so it's polynomial.</p><p>Stretch: set non-edge weights to a huge number instead, and you can show that <i>approximating</i> general TSP within any constant factor is NP-hard as well. You'll see that in the approximation chapter.</p></div>
 </div>
 
 <h3>Circuit-SAT to SAT</h3>
-<p>Circuit-SAT asks whether a Boolean circuit of AND, OR and NOT gates has an input that makes its output 1. To turn a circuit into a formula, give every wire a variable and write each gate as a few clauses that say "this wire equals that function of its inputs". For an AND gate \(g = a \wedge b\):</p>
+<p>Circuit-SAT asks whether a Boolean circuit of AND, OR and NOT gates has an input that makes its output 1. To turn a circuit into a formula, give every wire a variable and write each gate as a few clauses that say "this wire equals that function of its inputs". For an AND gate \(g = a \wedge b\) ("g equals a and b"):</p>
 \[ (\neg g \vee a) \wedge (\neg g \vee b) \wedge (g \vee \neg a \vee \neg b) \]
+<p class="say-it"><b>Say it:</b> "not g or a; and not g or b; and g or not a or not b." The first two clauses say "if g is true, a and b must be," and the third says "if a and b are both true, g must be." Together they say g is exactly <code>a and b</code>.</p>
 <div data-walk="fig-and-gate" data-caption="Each clause rules out the rows of the truth table where g gives the wrong answer. (¬g ∨ a) says “if g is true then a is true”; (¬g ∨ b) says the same for b; (g ∨ ¬a ∨ ¬b) says “if a and b are both true, then g is true”. Together they leave exactly the four rows where g = a AND b."></div>
 <p>Add one clause \((\text{out})\) that asserts the output wire is 1. Each gate contributes a constant number of clauses, so the formula is linear in the circuit size. This construction is the Tseitin transformation. Cook and Levin's theorem says every problem in NP reduces to Circuit-SAT, so this step is how the whole family tree gets its root.</p>
 
@@ -226,7 +250,7 @@ print(f"agreed on {agree[True]} satisfiable and {agree[False]} unsatisfiable ran
   <div class="q"><p>A classmate proves "if the formula is satisfiable, the graph has a vertex cover of size \(k\)" and stops. What is missing?</p></div>
   <div class="opts">
     <button class="opt" data-why="The construction runs in polynomial time, and that's easy to check, but it isn't the main gap.">Only the running-time analysis.</button>
-    <button class="opt" data-right data-why="Without the converse, the reduction could map an unsatisfiable formula to a graph that has a small cover anyway, and then answering the Vertex Cover question tells you nothing about the formula. You need: a cover of size \(k\) ⇒ a satisfying assignment.">The other direction: a cover of size \(k\) must yield a satisfying assignment.</button>
+    <button class="opt" data-right data-why="Without the converse, the reduction could map an unsatisfiable formula to a graph that has a small cover anyway, and then answering the Vertex Cover question tells you nothing about the formula. You need: a cover of size \(k\) implies (⇒) a satisfying assignment.">The other direction: a cover of size \(k\) must yield a satisfying assignment.</button>
     <button class="opt" data-why="NP membership is a separate fact needed for NP-<i>completeness</i>, and here it's easy: a cover is a certificate you can check quickly. But the reduction itself is still incomplete.">A proof that Vertex Cover is in NP.</button>
   </div>
 </div>

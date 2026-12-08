@@ -91,6 +91,10 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
     <tr><td>\(n_0\)</td><td>"n naught" (or "n zero"; "n sub zero" is also correct, just less common)</td><td>The starting size. The small 0 is part of the name, like the 0 in <code>n0</code>. It isn't an exponent or an index.</td></tr>
     <tr><td>\(\le\) and \(\ge\)</td><td>"is at most" and "is at least"</td><td>The same as <code>&lt;=</code> and <code>&gt;=</code> in code.</td></tr>
     <tr><td>\(\times\)</td><td>"times"</td><td>Plain multiplication, the <code>*</code> in code.</td></tr>
+    <tr><td>\(3n^2\), \(20n\)</td><td>"three n squared," "twenty n"</td><td>A number written right next to a letter is multiplied by it: 3 × n², 20 × n. In code you'd write <code>3 * n**2</code>.</td></tr>
+    <tr><td>\(n^2\), \(2^{20}\)</td><td>"n squared," "two to the twentieth"</td><td>Powers: <code>n ** 2</code>, <code>2 ** 20</code>.</td></tr>
+    <tr><td>\(\log_2 n\)</td><td>"log base 2 of n," or just "log n"</td><td>How many times you can halve n before you reach 1. \(\log_2 8 = 3\), because 8 → 4 → 2 → 1. When the base isn't written, it doesn't matter for Big-O, since changing the base only changes the multiplier.</td></tr>
+    <tr><td>\(&gt;\) and \(&lt;\)</td><td>"is greater than," "is less than"</td><td><code>&gt;</code> and <code>&lt;</code> in code.</td></tr>
   </tbody>
 </table>
 <p>The family as a whole is called <b>asymptotic notation</b>, because it describes what happens as n heads toward infinity. "Big-O notation" is the everyday name for all three.</p>
