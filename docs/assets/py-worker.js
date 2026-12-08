@@ -14,6 +14,9 @@ async function boot() {
   py = await loadPyodide({ indexURL: PYODIDE });
   py.setStdout({ batched: (t) => postMessage({ type: 'out', id: current, text: t + '\n' }) });
   py.setStderr({ batched: (t) => postMessage({ type: 'out', id: current, text: t + '\n', err: true }) });
+  // The exercises' test helpers (TestFailed, expect, WatchedList, ...), importable as booktest.
+  const helpers = await (await fetch(new URL('booktest.py', self.location.href))).text();
+  py.FS.writeFile('/home/pyodide/booktest.py', helpers);
   postMessage({ type: 'ready' });
 }
 
@@ -30,6 +33,14 @@ async function run(msg) {
     // Show the last frames of a traceback: the user's own lines, not Pyodide's internals.
     const text = String(e.message || e);
     const lines = text.split('\n');
+    // A failed exercise test explains itself in plain English: show just its message.
+    const failed = lines.findIndex((l) => /^(booktest\.)?TestFailed: /.test(l));
+    if (failed >= 0) {
+      const message = [lines[failed].replace(/^(booktest\.)?TestFailed: /, ''), ...lines.slice(failed + 1)].join('\n').trim();
+      postMessage({ type: 'out', id: msg.id, err: true, text: '✗ Not yet. ' + message + '\n' });
+      postMessage({ type: 'done', id: msg.id, ok: false });
+      return;
+    }
     const start = lines.findIndex((l) => l.includes('File "<exec>"'));
     postMessage({ type: 'out', id: msg.id, err: true, text: (start >= 0 ? 'Traceback (most recent call last):\n' + lines.slice(start).join('\n') : text) });
   }

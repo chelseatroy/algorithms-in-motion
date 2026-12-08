@@ -323,4 +323,4 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 
 /* No ligatures: <= must look like the two characters you type, not a math symbol. Last in the file, because
    the font shorthand on pre.code and others would reset it. */
-code, pre, pre.code, .py textarea { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+code, pre, pre.code, .py textarea.src, .py pre.hl, .py pre.out { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

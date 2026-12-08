@@ -24,7 +24,7 @@
       if (s > 0) {
         const out = +T[s - 1], inn = +T[s + m - 1];
         const nh = mod(B * (h - out * HI) + inn);
-        const calc = `(${B} · (${h} − ${out}·${HI}) + ${inn}) mod ${Q} = ${nh}`;
+        const calc = `(${B} × (${h} − ${out} × ${HI}) + ${inn}) mod ${Q} = ${nh}`;
         h = nh;
         const eq = h === ph;
         let body = `<p>Slide one place: drop <b>${out}</b> on the left, add <b>${inn}</b> on the right. The new fingerprint comes from the old one in constant time:</p><div class="calc">${calc}</div>`;

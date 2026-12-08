@@ -393,7 +393,7 @@
           const code = src.value + (tests ? '\n\n' + tests : '');
           const ok = await Py.run(chapter, code, write);
           delete state.dataset.busy;
-          state.textContent = ok ? '✓ ran' : 'error';
+          state.textContent = ok ? '✓ ran' : /^✗ Not yet/.test(out.textContent) ? 'not yet' : 'error';
           if (ok && !out.textContent) out.innerHTML = '<span style="color:var(--muted)">(no output)</span>';
         };
         bar.querySelector('.run').addEventListener('click', go);

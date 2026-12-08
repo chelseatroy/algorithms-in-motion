@@ -28,14 +28,14 @@
   const SHAPES = [
     { key: 'leaves', a: 4, b: 2, f: 'n', work: (i) => 2 ** i, label: 'work doubles each level down',
       title: 'Shape 1: the leaves do most of the work',
-      body: `<p>Suppose each call makes <b>4</b> calls on halves and does n work itself. Level i has 4ⁱ calls of size n/2ⁱ, so its total is 2ⁱ · n: <b>each level is twice the one above</b>.</p>
+      body: `<p>Suppose each call makes <b>4</b> calls on halves and does n work itself. Level i has 4ⁱ calls of size n/2ⁱ, so its total is 2ⁱ × n: <b>each level is twice the one above</b>.</p>
         <p>The bottom level outweighs everything above it put together, so the total is about the work at the leaves. There are n² leaves here (4 to the power log₂ n), so the total is <b>Θ(n²)</b>.</p>` },
     { key: 'even', a: 2, b: 2, f: 'n', work: () => 1, label: 'every level the same',
       title: 'Shape 2: every level does the same work',
       body: `<p>Merge sort: 2 calls on halves, n work. Every level costs n, so the total is <b>(work per level) × (number of levels)</b> = n × log n = <b>Θ(n log n)</b>.</p>` },
     { key: 'root', a: 2, b: 2, f: 'n²', work: (i) => 2 ** -i, label: 'work halves each level down',
       title: 'Shape 3: the top call does most of the work',
-      body: `<p>2 calls on halves, but each call does n² work itself. Level i has 2ⁱ calls of size n/2ⁱ, costing 2ⁱ · (n/2ⁱ)² = n²/2ⁱ: <b>each level is half the one above</b>.</p>
+      body: `<p>2 calls on halves, but each call does n² work itself. Level i has 2ⁱ calls of size n/2ⁱ, costing 2ⁱ × (n/2ⁱ)² = n²/2ⁱ: <b>each level is half the one above</b>.</p>
         <p>Halving sums like 1 + ½ + ¼ + … never reach 2, so the total is less than twice the top level: <b>Θ(n²)</b>, the root's own work.</p>` },
   ];
 

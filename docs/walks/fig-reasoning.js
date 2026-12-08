@@ -2,7 +2,7 @@
 (function () {
   const D = () => Walk.draw;
 
-  // f(n) = 3n² + 20n is O(n²): past n₀ = 10 it stays under 5·n².
+  // f(n) = 3n² + 20n is O(n²): past n₀ = 10 it stays under 5 × n².
   Walk.define('fig-bigo', () => ({
     figure: true, title: 'Big-O: eventually below a constant times g', w: 640, h: 300, maxw: 640,
     render({ S }) {

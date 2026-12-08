@@ -139,17 +139,27 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
     return -1
 
 print(binary_search([2, 3, 5, 7, 11, 13, 17], 11))</textarea>
-<pre class="tests">primes = [2, 3, 5, 7, 11, 13, 17]
-assert binary_search(primes, 11) == 4, binary_search(primes, 11)
-assert binary_search(primes, 2) == 0
-assert binary_search(primes, 17) == 6
-assert binary_search(primes, 4) == -1
-assert binary_search([], 4) == -1
-assert binary_search([5], 5) == 0
-big = list(range(0, 2_000_000, 2))
-assert binary_search(big, 1_234_568) == 617_284
-assert binary_search(big, 1_234_567) == -1
-print("All tests passed: your binary search keeps its invariant.")</pre>
+<pre class="tests">from booktest import expect, fail, WatchedList
+primes = [2, 3, 5, 7, 11, 13, 17]
+expect(binary_search(primes, 11), 4, "binary_search(primes, 11)")
+expect(binary_search(primes, 2), 0, "binary_search(primes, 2)",
+       "2 is the very first item. Does your search still find something at position 0?")
+expect(binary_search(primes, 17), 6, "binary_search(primes, 17)",
+       "17 is the very last item. Does your search ever look at the last position?")
+expect(binary_search(primes, 4), -1, "binary_search(primes, 4)",
+       "4 isn't in the list, so the answer is -1. Make sure the loop stops once the range is empty, and returns -1 after it.")
+expect(binary_search([], 4), -1, "binary_search([], 4)", "An empty list can't contain anything.")
+expect(binary_search([5], 5), 0, "binary_search([5], 5)")
+big = WatchedList(range(0, 2_000_000, 2))
+expect(binary_search(big, 1_234_568), 617_284, "binary_search(big, 1_234_568)")
+looks = big.reads
+expect(binary_search(big, 1_234_567), -1, "binary_search(big, 1_234_567)")
+if looks &gt; 60:
+    fail(f"Your answers are right, but to find one number in a list of {len(big):,} your code looked at "
+         f"{looks:,} items. Binary search should need only about 20 looks, because each look at the middle rules "
+         "out half of what's left. Are you checking the items one at a time? Look at the middle of a[lo:hi] "
+         "instead, and move lo or hi past it.")
+print(f"All tests passed: your binary search keeps its invariant, and it found one number among a million in {looks} looks.")</pre>
 <pre class="solution">
 def binary_search(a, target):
     """a is sorted. Return an index where a[index] == target, or -1 if it isn't there."""

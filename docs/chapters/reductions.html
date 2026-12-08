@@ -98,28 +98,47 @@ def to_3sat(clause, next_var):
     return [clause], next_var
 
 print(to_3sat([1, -2, 3, 4, -5], next_var=6))</textarea>
-<pre class="tests">import itertools, random
+<pre class="tests">from booktest import fail
+import itertools, random
 
-def satisfiable(clauses):
-    vs = sorted({abs(l) for c in clauses for l in c})
-    for bits in itertools.product([False, True], repeat=len(vs)):
-        val = dict(zip(vs, bits))
-        if all(any(val[abs(l)] == (l > 0) for l in c) for c in clauses):
-            return True
-    return False
+def show(clause):
+    return "(" + " ∨ ".join(("¬" if l &lt; 0 else "") + f"x{abs(l)}" for l in clause) + ")"
+
+def check(clause, next_var):
+    out = to_3sat(clause, next_var)
+    if not (isinstance(out, tuple) and len(out) == 2):
+        fail(f"to_3sat({clause}, next_var={next_var}) should return a pair: (clauses, next_var_after). "
+             f"Your code returned {out!r}.")
+    clauses, after = out
+    for c in clauses:
+        if len(c) != 3:
+            fail(f"For the clause {show(clause)}, your code made {show(c)}, which has {len(c)} literal(s). "
+                 "Every clause must have exactly 3. A clause that's too short can repeat a literal: "
+                 "(x1 ∨ x2) becomes (x1 ∨ x2 ∨ x2).")
+    used = {abs(l) for c in clauses for l in c}
+    new = sorted(v for v in used if v &gt;= next_var)
+    if new and after &lt;= new[-1]:
+        fail(f"For {show(clause)} your code used the new variable x{new[-1]} but returned next_var_after = {after}, "
+             "so the next clause would use that variable again. Return one more than the last variable you used.")
+    old = sorted({abs(l) for l in clause})
+    for bits in itertools.product([False, True], repeat=len(old)):
+        val = dict(zip(old, bits))
+        orig = any(val[abs(l)] == (l &gt; 0) for l in clause)
+        mine = any(all(any({**val, **dict(zip(new, nb))}[abs(l)] == (l &gt; 0) for l in c) for c in clauses)
+                   for nb in itertools.product([False, True], repeat=len(new)))
+        if orig != mine:
+            setting = ", ".join(f"x{v} = {val[v]}" for v in old)
+            fail(f"For {show(clause)} with {setting}, the original clause is {orig}, but your clauses "
+                 f"{' ∧ '.join(show(c) for c in clauses)} {'can' if mine else 'cannot'} all be made true. "
+                 "The new clauses have to be satisfiable exactly when the original clause is true.")
+    return clauses, after
 
 random.seed(1)
 for trial in range(300):
     n = random.randint(2, 4)
-    formula = [[random.choice([1, -1]) * random.randint(1, n) for _ in range(random.randint(1, 6))]
-               for _ in range(random.randint(1, 5))]
-    out, nv = [], n + 1
-    for c in formula:
-        cs, nv = to_3sat(c, nv)
-        out += cs
-    assert all(len(c) == 3 for c in out), f"not all clauses have 3 literals: {out}"
-    assert satisfiable(out) == satisfiable(formula), f"satisfiability changed for {formula}"
-print("All tests passed: 300 random formulas keep their satisfiability.")</pre>
+    clause = [random.choice([1, -1]) * random.randint(1, n) for _ in range(random.randint(1, 7))]
+    check(clause, n + 1)
+print("All tests passed: 300 random clauses become 3-literal clauses that are true exactly when the original is.")</pre>
 <pre class="solution">
 # Literals are nonzero ints: 3 means x3, -3 means "not x3" (the DIMACS convention).
 def to_3sat(clause, next_var):

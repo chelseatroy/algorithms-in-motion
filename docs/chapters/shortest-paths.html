@@ -107,10 +107,27 @@ def path_to(parent, target):
     return []
 
 print(path_to(parent, 't'))</textarea>
-<pre class="tests">assert path_to(parent, 't') == ['s', 'b', 'a', 'c', 'd', 't'], path_to(parent, 't')
-assert path_to(parent, 's') == ['s']
-assert path_to(parent, 'a') == ['s', 'b', 'a']
-print("All tests passed: you can read routes out of a shortest-path tree.")</pre>
+<pre class="tests">from booktest import expect, fail
+want = ['s', 'b', 'a', 'c', 'd', 't']
+got = path_to(parent, 't')
+hint = None
+if got == want[::-1]:
+    hint = "Your path is backwards: following parents walks from the target back to the source. Reverse it before returning."
+elif got == want[1:]:
+    hint = "The source s is missing. Keep following parents until you reach the node whose parent is None, and include that node."
+elif got == want[:-1]:
+    hint = "The target t itself is missing from the end. Start the list with the target, then follow its parents."
+expect(got, want, "path_to(parent, 't')", hint)
+expect(path_to(parent, 's'), ['s'], "path_to(parent, 's')", "The path from the source to itself is just the source.")
+expect(path_to(parent, 'a'), ['s', 'b', 'a'], "path_to(parent, 'a')")
+chain = {0: None, **{i: i - 1 for i in range(1, 5001)}}
+try:
+    long = path_to(chain, 5000)
+except RecursionError:
+    fail("Your function works on short paths, but on a path of 5,001 nodes it goes past Python's limit of about "
+         "1,000 nested calls. Use a loop instead: start at the target and follow parent[...] until you reach None.")
+expect(long, list(range(5001)), "path_to(chain, 5000) on a chain of 5,001 nodes")
+print("All tests passed: you can read routes out of a shortest-path tree, even long ones.")</pre>
 <pre class="solution">
 parent = {'s': None, 'b': 's', 'a': 'b', 'c': 'a', 'd': 'c', 'e': 'c', 't': 'd'}
 

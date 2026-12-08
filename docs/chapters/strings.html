@@ -60,12 +60,33 @@
     return pi
 
 print(prefix_function("ABABAC"))</textarea>
-<pre class="tests">assert prefix_function("ABABAC") == [0, 0, 1, 2, 3, 0], prefix_function("ABABAC")
-assert prefix_function("AAAA") == [0, 1, 2, 3]
-assert prefix_function("ABCABD") == [0, 0, 0, 1, 2, 0]
-assert prefix_function("AABAAAB") == [0, 1, 0, 1, 2, 2, 3]
-assert prefix_function("") == []
-print("All tests passed: you've built KMP's failure function.")</pre>
+<pre class="tests">from booktest import expect, fail, WatchedStr
+import random
+for p, want in [("ABABAC", [0, 0, 1, 2, 3, 0]), ("AAAA", [0, 1, 2, 3]), ("ABCABD", [0, 0, 0, 1, 2, 0]),
+                ("AABAAAB", [0, 1, 0, 1, 2, 2, 3]), ("", [])]:
+    got = prefix_function(p)
+    hint = None
+    if p == "AABAAAB" and isinstance(got, list) and len(got) == 7 and got[5] != 2:
+        hint = ("Position 5 is the tricky one. After AABAA the border is AA, and the next letter A doesn't extend "
+                "it (that needs B). Don't start over: fall back with k = pi[k-1] and try the shorter border A, "
+                "which the next A does extend, so pi[5] = 2.")
+    expect(got, want, f'prefix_function("{p}")', hint)
+
+def by_definition(p):
+    return [max(k for k in range(q + 1) if p[:k] == p[q - k + 1:q + 1]) for q in range(len(p))]
+
+random.seed(3)
+for _ in range(200):
+    p = "".join(random.choice("AB") for _ in range(random.randint(1, 14)))
+    expect(prefix_function(p), by_definition(p), f'prefix_function("{p}")')
+p = WatchedStr("A" * 299 + "B")
+prefix_function(p)
+if p.reads &gt; 10 * len(p):
+    fail(f"Your answers are right, but on a 300-letter pattern your code read {p.reads:,} letters, about "
+         f"{p.reads // len(p):,} for every letter in the pattern. The failure function needs only a few per letter, "
+         "because it never re-reads a match it has already found: on a mismatch, fall back with k = pi[k-1] "
+         "instead of comparing from the start again.")
+print("All tests passed: you've built KMP's failure function, and it runs in linear time.")</pre>
 <pre class="solution">
 def prefix_function(p):
     """pi[q] = length of the longest proper prefix of p[:q+1] that is also its suffix."""

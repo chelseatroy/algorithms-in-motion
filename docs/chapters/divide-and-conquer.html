@@ -116,19 +116,32 @@ def karatsuba(x, y):
         multiplications += 1
         return x * y                     # base case: a single digit
     h = max(len(str(x)), len(str(y))) // 2
-    a, b = divmod(x, 10 ** h)            # x = a·10^h + b
-    c, d = divmod(y, 10 ** h)            # y = c·10^h + d
+    a, b = divmod(x, 10 ** h)            # x = a * 10**h + b
+    c, d = divmod(y, 10 ** h)            # y = c * 10**h + d
     # Your code here: three recursive calls, then put the pieces together.
     return 0
 
 print(karatsuba(1234, 5678))</textarea>
-<pre class="tests">import random
-assert karatsuba(1234, 5678) == 7006652, karatsuba(1234, 5678)
+<pre class="tests">from booktest import expect, fail
+import random
+expect(karatsuba(1234, 5678), 7006652, "karatsuba(1234, 5678)",
+       "Check how the pieces go back together: ac shifted left by 2h digits, plus the middle shifted left by h digits, plus bd.")
 for _ in range(300):
     x, y = random.randrange(10 ** random.randint(1, 60)), random.randrange(10 ** random.randint(1, 60))
-    assert karatsuba(x, y) == x * y, (x, y)
+    got = karatsuba(x, y)
+    if got != x * y:
+        fail(f"karatsuba({x}, {y}) should return {x * y}, but your code returned {got}. "
+             "If small examples work, check numbers with different lengths, and numbers with zeros in them.")
 multiplications = 0
 x = random.randrange(10 ** 255, 10 ** 256); karatsuba(x, x)
+if multiplications &lt; 1000:
+    fail(f"Your answers are right, but squaring a 256-digit number took only {multiplications:,} single-digit "
+         "multiplications, so the real multiplying is happening somewhere else: probably Python's * on big "
+         "numbers. Each of the three products should be a recursive karatsuba(...) call.")
+if multiplications &gt; 30_000:
+    fail(f"Your answers are right, but squaring a 256-digit number took {multiplications:,} single-digit "
+         f"multiplications, about as many as schoolbook multiplication ({256 * 256:,}). That's what four recursive "
+         "calls cost. Karatsuba's trick gets both middle products from one call: karatsuba(a + b, c + d) - ac - bd.")
 print(f"256-digit square: {multiplications:,} single-digit multiplications (schoolbook: {256 * 256:,})")
 print("All tests passed: three multiplications are enough.")</pre>
 <pre class="solution">
@@ -141,8 +154,8 @@ def karatsuba(x, y):
         multiplications += 1
         return x * y                     # base case: a single digit
     h = max(len(str(x)), len(str(y))) // 2
-    a, b = divmod(x, 10 ** h)            # x = a·10^h + b
-    c, d = divmod(y, 10 ** h)            # y = c·10^h + d
+    a, b = divmod(x, 10 ** h)            # x = a * 10**h + b
+    c, d = divmod(y, 10 ** h)            # y = c * 10**h + d
     ac = karatsuba(a, c)
     bd = karatsuba(b, d)
     middle = karatsuba(a + b, c + d) - ac - bd   # the two middle blocks, together
