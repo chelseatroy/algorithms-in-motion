@@ -1,0 +1,182 @@
+<h1>Divide and Conquer</h1>
+<p class="lede">Split the problem into smaller copies of itself, solve those, and combine the answers. Done right, the combining is cheap enough that the whole thing is much faster than attacking the problem head-on.</p>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Trace merge sort and explain why it does about n log n work.</li>
+    <li>Total up a recursion by drawing its recursion tree and adding the levels.</li>
+    <li>Tell which of the three tree shapes a recursion has, and read off its running time (the master theorem).</li>
+    <li>Explain Karatsuba's trick and the closest-pair strip argument with a picture.</li>
+  </ul>
+</div>
+
+<h2>Merge sort</h2>
+<p>Insertion sort needed about \(n^2\) comparisons on bad inputs. Merge sort gets that down to about \(n \log n\) on <i>every</i> input, by never sorting anything big directly. It splits the list in half, sorts each half (the same way, recursively), and merges the two sorted halves.</p>
+<p>The trick is that <b>merging is cheap</b>. Two sorted lists only ever need their front items compared: the smaller of those two fronts is the smallest item left anywhere.</p>
+
+<div data-walk="merge-sort"></div>
+
+<div class="py" data-title="Merge sort, counting comparisons">
+<textarea class="src">import math, random
+
+comparisons = 0
+
+def merge(left, right):
+    global comparisons
+    out, i, j = [], 0, 0
+    while i < len(left) and j < len(right):
+        comparisons += 1
+        if left[i] <= right[j]:
+            out.append(left[i]); i += 1
+        else:
+            out.append(right[j]); j += 1
+    return out + left[i:] + right[j:]      # one side is empty; the rest is already sorted
+
+def merge_sort(a):
+    if len(a) <= 1:
+        return a                           # base case: one item is sorted
+    mid = len(a) // 2
+    return merge(merge_sort(a[:mid]), merge_sort(a[mid:]))
+
+for n in [1_000, 10_000, 100_000]:
+    comparisons = 0
+    a = random.sample(range(n), n)
+    assert merge_sort(a) == sorted(a)
+    print(f"n = {n:>7,}:  {comparisons:>9,} comparisons   n log2 n = {n * math.log2(n):>11,.0f}   n² = {n * n:>14,}")</textarea>
+</div>
+
+<h2>Recursion trees: add up the levels</h2>
+<p>A recursive algorithm's running time is hard to see from its code, because most of the work happens inside calls of calls. The fix is to draw every call as a box, label each box with the work that call does <i>itself</i>, and then add the boxes up <b>one level at a time</b>.</p>
+
+<div data-walk="recursion-tree"></div>
+
+<h3>The master theorem</h3>
+<p>The walkthrough's last step is the whole idea of the master theorem. Here it is as a formula. Write the recursion as: each call on \(n\) items makes \(a\) calls on \(n/b\) items each, and does \(f(n)\) work itself:</p>
+\[ T(n) = a\,T(n/b) + f(n) \]
+<p>Merge sort is \(a = 2\), \(b = 2\), \(f(n) = n\). Two numbers decide the shape:</p>
+<ul>
+  <li><b>The top call's own work</b>, \(f(n)\).</li>
+  <li><b>The number of leaves</b>. Each level multiplies the number of calls by \(a\), and there are \(\log_b n\) levels, so there are \(a^{\log_b n}\) leaves. That's the same number as \(n^{\log_b a}\), which is easier to compare. For example, with \(a = 4, b = 2\): \(4^{\log_2 n} = (2^{\log_2 n})^2 = n^2\) leaves.</li>
+</ul>
+<p>Then:</p>
+<ol>
+  <li>If the leaves are polynomially more than \(f(n)\), the leaves win (shape 1): \(T(n) = \Theta(n^{\log_b a})\).</li>
+  <li>If they match, \(f(n) = \Theta(n^{\log_b a})\), every level ties (shape 2): \(T(n) = \Theta(f(n) \log n)\).</li>
+  <li>If \(f(n)\) is polynomially bigger, the top wins (shape 3): \(T(n) = \Theta(f(n))\). (Officially this case also needs the work to really shrink down the levels, which it does for every recursion in this book.)</li>
+</ol>
+
+<div class="quiz">
+  <div class="q"><p>Binary search makes one call on half the list and does a constant amount of work itself: \(T(n) = T(n/2) + 1\). Which shape is its tree, and what's the total?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="With one call per level there's only one leaf, so the leaves can't win: \(n^{\log_2 1} = n^0 = 1\).">The leaves win: \(\Theta(n)\).</button>
+    <button class="opt" data-right data-why="One call per level, each doing 1 step, so every level costs 1 and the levels tie. There are about \(\log_2 n\) levels, so the total is \(\Theta(\log n)\).">Every level ties: \(\Theta(\log n)\).</button>
+    <button class="opt" data-why="The top does 1 step, but so does every level below it: the work doesn't shrink, so the top doesn't dominate.">The top wins: \(\Theta(1)\).</button>
+  </div>
+</div>
+
+<h2>Karatsuba multiplication</h2>
+<p>Schoolbook multiplication of two \(n\)-digit numbers takes about \(n^2\) single-digit multiplications. Splitting each number into halves doesn't help on its own: it makes four half-size multiplications, and four calls on halves is shape 1 with \(4^{\log_2 n} = n^2\) leaves, the same \(n^2\). In 1960, Anatoly Karatsuba found a way to get by with <b>three</b>.</p>
+
+<div data-walk="karatsuba"></div>
+
+<p>As a formula, writing \(x = a \cdot 10^h + b\) and \(y = c \cdot 10^h + d\):</p>
+\[ x y = ac \cdot 10^{2h} + \big[(a+b)(c+d) - ac - bd\big] \cdot 10^h + bd \]
+<p>The additions and subtractions are cheap (about \(n\) steps each). Only the three multiplications \(ac\), \(bd\) and \((a+b)(c+d)\) recurse.</p>
+
+<div class="predict" data-key="karatsuba-shape">
+  <p>Karatsuba's running time is \(T(n) = 3\,T(n/2) + n\). Which of the three tree shapes is that, and roughly how fast does it grow?</p>
+  <div class="reveal"><p><b>The leaves win.</b> Each level has 3 times as many calls, each half the size, so each level does 1.5 times the work of the one above. The total is about the number of leaves, \(3^{\log_2 n} = n^{\log_2 3} \approx n^{1.585}\). For a million-digit number that's about 3,000 times fewer steps than \(n^2\).</p></div>
+</div>
+
+<div class="py exercise" data-title="Your turn: Karatsuba">
+<textarea class="src">multiplications = 0
+
+def karatsuba(x, y):
+    """Multiply non-negative integers x and y with three recursive multiplications."""
+    global multiplications
+    if x < 10 or y < 10:
+        multiplications += 1
+        return x * y                     # base case: a single digit
+    h = max(len(str(x)), len(str(y))) // 2
+    a, b = divmod(x, 10 ** h)            # x = a·10^h + b
+    c, d = divmod(y, 10 ** h)            # y = c·10^h + d
+    # Your code here: three recursive calls, then put the pieces together.
+    return 0
+
+print(karatsuba(1234, 5678))</textarea>
+<pre class="tests">import random
+assert karatsuba(1234, 5678) == 7006652, karatsuba(1234, 5678)
+for _ in range(300):
+    x, y = random.randrange(10 ** random.randint(1, 60)), random.randrange(10 ** random.randint(1, 60))
+    assert karatsuba(x, y) == x * y, (x, y)
+multiplications = 0
+x = random.randrange(10 ** 255, 10 ** 256); karatsuba(x, x)
+print(f"256-digit square: {multiplications:,} single-digit multiplications (schoolbook: {256 * 256:,})")
+print("All tests passed: three multiplications are enough.")</pre>
+<pre class="solution">
+multiplications = 0
+
+def karatsuba(x, y):
+    """Multiply non-negative integers x and y with three recursive multiplications."""
+    global multiplications
+    if x &lt; 10 or y &lt; 10:
+        multiplications += 1
+        return x * y                     # base case: a single digit
+    h = max(len(str(x)), len(str(y))) // 2
+    a, b = divmod(x, 10 ** h)            # x = a·10^h + b
+    c, d = divmod(y, 10 ** h)            # y = c·10^h + d
+    ac = karatsuba(a, c)
+    bd = karatsuba(b, d)
+    middle = karatsuba(a + b, c + d) - ac - bd   # the two middle blocks, together
+    return ac * 10 ** (2 * h) + middle * 10 ** h + bd
+
+print(karatsuba(1234, 5678))</pre>
+</div>
+
+<h2>Closest pair of points</h2>
+<p>Given \(n\) points in the plane, which two are closest together? Checking every pair takes about \(n^2/2\) distance calculations. Divide and conquer gets it to \(n \log n\):</p>
+<ol>
+  <li>Split the points with a vertical line into a left half and a right half.</li>
+  <li>Find the closest pair in each half, recursively. Call the smaller of those two distances \(\delta\).</li>
+  <li>The only pairs not yet checked cross the line. A crossing pair closer than \(\delta\) must have both points within \(\delta\) of the line: in the <b>strip</b>.</li>
+</ol>
+<p>The strip could still hold almost every point, though. What saves us is that points on the same side are at least \(\delta\) apart, so they can't crowd together:</p>
+
+<div data-walk="fig-closest" data-caption="Sort the strip's points from bottom to top. For a point p, any partner closer than δ lies in the δ-tall, 2δ-wide box just above it. Cut that box into 8 squares of side δ/2. Two points in one square would be on the same side and less than δ apart, which can't happen, so each square holds at most one point. So p only needs checking against the next 7 points above it."></div>
+
+<p>That makes the strip check about \(7n\) steps, so the recursion is \(T(n) = 2\,T(n/2) + O(n)\): merge sort's shape, with every level tied, so \(\Theta(n \log n)\).</p>
+
+<div class="py" data-title="Closest pair against brute force">
+<textarea class="src">import math, random
+
+checks = 0
+
+def dist(p, q):
+    global checks
+    checks += 1
+    return math.dist(p, q)
+
+def brute(pts):
+    return min(dist(p, q) for i, p in enumerate(pts) for q in pts[i + 1:])
+
+def closest(px):
+    """px is sorted by x. Returns the smallest distance between two of its points."""
+    if len(px) <= 3:
+        return brute(px)
+    mid = len(px) // 2
+    line = px[mid][0]
+    delta = min(closest(px[:mid]), closest(px[mid:]))
+    strip = sorted((p for p in px if abs(p[0] - line) < delta), key=lambda p: p[1])
+    for i, p in enumerate(strip):
+        for q in strip[i + 1:i + 8]:          # only the next 7 points above p
+            delta = min(delta, dist(p, q))
+    return delta
+
+pts = [(random.random(), random.random()) for _ in range(3000)]
+checks = 0; fast = closest(sorted(pts)); fast_checks = checks
+checks = 0; slow = brute(pts); slow_checks = checks
+print(f"divide and conquer: {fast:.6f} with {fast_checks:,} distance checks")
+print(f"brute force:        {slow:.6f} with {slow_checks:,} distance checks")</textarea>
+</div>
+<p class="aside">This version re-sorts the strip at every level, which costs an extra log factor. The textbook version avoids that by keeping a second copy of the points sorted by height and splitting it alongside, the way merge sort merges.</p>
