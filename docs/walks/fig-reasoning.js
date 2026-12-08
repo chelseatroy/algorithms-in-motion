@@ -30,10 +30,12 @@
     },
   }));
 
-  // A race between growth rates at a billion steps per second.
+  // A race between growth rates at a billion steps per second. The ruler stays fixed while n grows, so every
+  // bar visibly grows; when a bar runs off the edge, a separate "zoom" step changes the ruler and every bar
+  // shrinks together. Once 2ⁿ is hopelessly far ahead it is set aside, and we zoom back in on the other three.
   Walk.define('growth', () => {
-    const FS = [['n', (n) => n], ['n log₂ n', (n) => n * Math.log2(n)], ['n²', (n) => n * n], ['2ⁿ', (n) => 2 ** n]];
-    const NS = [10, 20, 40, 100, 1000, 1000000];
+    const FS = [['n', (n) => n], ['n log₂ n', (n) => (n === 1 ? 0 : n * Math.log2(n))], ['n²', (n) => n * n], ['2ⁿ', (n) => 2 ** n]];
+    const X0 = 112, LEN = 380;
     const time = (ops) => {
       const s = ops / 1e9;
       const yr = s / 3.156e7;
@@ -47,27 +49,64 @@
       if (s >= 1e-6) return `${(s * 1e6).toFixed(1)} µs`;
       return `${(s * 1e9).toFixed(0)} ns`;
     };
-    const notes = {
-      10: 'At n = 10 they all finish instantly. Small inputs hide the differences.',
-      20: '2ⁿ has already pulled ahead: about a million steps.',
-      40: 'At n = 40, 2ⁿ takes about 18 minutes. n² is still 1,600 steps.',
-      100: 'At n = 100, 2ⁿ would outlast the universe. The others finish in microseconds or less.',
-      1000: 'n² is now a million steps (a millisecond). n log n is about ten thousand.',
-      1000000: 'A million items: n log n takes 20 ms, n² takes about 17 minutes. That gap is why we care about the exponent.',
+    const count = (x) => {
+      if (x < 1e6) return Math.round(x).toLocaleString();
+      for (const [v, w] of [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']]) if (x >= v) return `${(x / v).toFixed(1)} ${w}`;
     };
+    // Each frame: the input size, the ruler's full width in steps, and whether 2ⁿ is still in the race.
+    const frames = [
+      { n: 1, max: 1200, title: 'n = 1',
+        say: 'With one item, every algorithm takes about one step. All four bars start at (almost) nothing.' },
+      { n: 10, max: 1200, title: 'n = 10',
+        say: 'Every bar grew. 2ⁿ is already 1,024 steps, ten times n². All four still finish in about a microsecond.' },
+      { n: 20, max: 1200, title: 'n = 20',
+        say: 'They all grew again, but 2ⁿ jumped to over a million steps and shot off the edge of the ruler.' },
+      { n: 20, max: 1.2e6, title: 'Zoom out 1,000×', zoom: true,
+        say: 'To fit 2ⁿ, zoom out 1,000 times. The other three bars didn\'t get smaller. They\'re just tiny next to 2ⁿ.' },
+      { n: 40, max: 1.2e6, title: 'n = 40',
+        say: 'Now 2ⁿ is about a trillion steps (18 minutes) and runs a million times past the edge. It will never fit again, so let\'s set it aside.' },
+      { n: 40, max: 2400, out: true, title: 'Zoom back in, without 2ⁿ', zoom: true,
+        say: 'Zoomed back in on the other three. Compare with n = 10: n² went from 100 steps to 1,600.' },
+      { n: 100, max: 2400, out: true, title: 'n = 100',
+        say: 'n² is now 10,000 steps and runs off the edge. n log₂ n is about 660.' },
+      { n: 100, max: 12000, out: true, title: 'Zoom out 5×', zoom: true,
+        say: 'Zoom out 5 times so n² fits.' },
+      { n: 1000, max: 12000, out: true, title: 'n = 1,000',
+        say: 'n² is a million steps, far off the edge. n log₂ n is about 10,000: big, but it still fits.' },
+      { n: 1000, max: 1.2e6, out: true, title: 'Zoom out 100×', zoom: true,
+        say: 'Zoom out 100 times to fit n², and n log₂ n becomes a sliver.' },
+      { n: 1e6, max: 1.2e6, out: true, title: 'n = 1,000,000',
+        say: 'A million items. n² is a trillion steps, about 17 minutes. n log₂ n is about 20 million steps, 20 ms.' },
+      { n: 1e6, max: 1.2e12, out: true, title: 'Zoom out 1,000,000×', zoom: true,
+        say: 'Zoom out until n² fits, and n log₂ n all but disappears: 20 ms against 17 minutes. That gap is why we care about the exponent.' },
+    ];
     return {
-      title: 'How fast do they grow?', w: 660, h: 230, stacked: true, speed: 2400,
-      steps: NS.map((n) => ({ title: `n = ${n.toLocaleString()}`, body: `<p>${notes[n]}</p><p class="aside">Bars are scaled so that n² fills the same width every time; anything bigger runs off the edge.</p>`, state: n })),
-      render({ S, draw }, n) {
-        const scale = 330 / (n * n);
-        FS.forEach(([name, f], k) => {
-          const ops = f(n), len = Math.max(3, Math.min(ops * scale, 380));
-          const y = 30 + k * 48;
+      title: 'How fast do they grow?', w: 660, h: 280, stacked: true, speed: 2600,
+      steps: frames.map((f) => ({ title: f.title, body: `<p>${f.say}</p>`, state: f })),
+      render({ S, draw }, f) {
+        const slow = 'transition: transform 1.1s cubic-bezier(.3,.7,.2,1), opacity .35s;';
+        FS.forEach(([name, fn], k) => {
+          const ops = fn(f.n), y = 26 + k * 48, gone = k === 3 && f.out;
+          const frac = Math.min(ops / f.max, 1), over = ops > f.max;
+          const amber = k === 3;
           draw.text(S, `nm${k}`, 100, y + 20, name, { cls: 'v-title mono', anchor: 'end' });
-          S.put(`bar${k}`, 'rect', { x: 112, y, width: len, height: 28, rx: 5, class: k === 3 ? 'v-fill-amber' : 'v-fill-blue', style: `stroke:${k === 3 ? 'var(--s-front)' : 'var(--s-done)'};stroke-width:1.5` }, 'nodes');
-          const inside = 112 + len + 8 > 470; // long bars carry their label inside
-          draw.text(S, `tm${k}`, inside ? 122 : 112 + len + 8, y + 19, time(ops) + (len >= 380 ? '  →' : ''), { cls: inside ? 'v-title' : 'v-cap', anchor: 'start' });
+          S.put(`bar${k}`, 'rect', {
+            x: 0, y: 0, width: LEN, height: 28, rx: 4, class: amber ? 'v-fill-amber' : 'v-fill-blue', 'vector-effect': 'non-scaling-stroke',
+            style: `${slow}transform-origin: 0 0; transform: translate(${X0}px, ${y}px) scaleX(${Math.max(frac, 0.0001)});` +
+              `stroke:${amber ? 'var(--s-front)' : 'var(--s-done)'};stroke-width:1.5;opacity:${gone ? 0 : 1}`,
+          }, 'nodes');
+          const label = gone ? 'set aside: far off the chart' : `${count(ops)} steps · ${time(ops)}${over ? '  →' : ''}`;
+          const inside = !gone && X0 + frac * LEN + 8 > 450;
+          const lx = gone ? X0 : inside ? X0 + 10 : X0 + frac * LEN + 8;
+          S.put(`tm${k}`, 'text', { pos: [lx, y + 19], text: label, class: inside ? 'v-title' : 'v-cap', style: slow }, 'labels');
         });
+        // The ruler: its right end says how many steps the full width stands for.
+        const ry = 26 + 4 * 48 + 6;
+        S.put('ruler', 'line', { x1: X0, y1: ry, x2: X0 + LEN, y2: ry, style: 'stroke:var(--s-idle);stroke-width:1.5' }, 'bg');
+        S.put('r0', 'line', { x1: X0, y1: ry - 5, x2: X0, y2: ry + 5, style: 'stroke:var(--s-idle);stroke-width:1.5' }, 'bg');
+        S.put('r1', 'line', { x1: X0 + LEN, y1: ry - 5, x2: X0 + LEN, y2: ry + 5, style: 'stroke:var(--s-idle);stroke-width:1.5' }, 'bg');
+        draw.text(S, 'rl', X0, ry + 22, '0', { cls: 'v-cap', anchor: 'middle' });
+        draw.text(S, 'rr', X0 + LEN, ry + 22, `full width = ${count(f.max)} steps`, { cls: f.zoom ? 'v-title' : 'v-cap', anchor: 'end' });
         return '';
       },
     };
