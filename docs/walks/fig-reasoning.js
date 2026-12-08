@@ -72,56 +72,98 @@
       },
     };
   });
-  // Reversed input 8, 7, …, 1: each new number slides past every number before it.
-  // Built row by row, then a flipped copy fills the rest of a 7 × 8 rectangle.
+  // Reversed input 8, 7, …, 1, sorted one comparison at a time. Each comparison drops a square into
+  // the staircase below, so the staircase is literally a record of the sort. Then a flipped copy fills
+  // the rest of a 7 × 8 rectangle to show why the total is half of it.
   Walk.define('fig-triangle', () => {
-    const X0 = 180, Y0 = 30, C = 32, ROWS = 7, COLS = 8;
+    const AX = 150, AY = 74, AW = 46, CELL = 40;       // the array
+    const X0 = 200, Y0 = 150, C = 30, ROWS = 7, COLS = 8; // the staircase
+    const arr = [8, 7, 6, 5, 4, 3, 2, 1];
+    const rows = Array(ROWS + 1).fill(0);
     const steps = [];
-    for (let k = 1; k <= ROWS; k++) {
-      const v = 8 - k, before = Array.from({ length: k }, (_, i) => 8 - i).reverse().join(', ');
-      const total = (k * (k + 1)) / 2;
-      steps.push({
-        title: `Insert ${v}: ${k} comparison${k > 1 ? 's' : ''}`,
-        body: `<p>The sorted part is ${before}. All of it is bigger than ${v}, so ${v} is compared with each of those ${k} number${k > 1 ? 's' : ''} on its way to the front. Running total: <b>${total}</b>.</p>`,
-        state: { rows: k },
-      });
+    let total = 0;
+    const snap = (extra) => ({ pos: Object.fromEntries(arr.map((v, i) => [v, i])), rows: rows.slice(), total, ...extra });
+
+    steps.push({
+      title: 'Sort 8, 7, 6, 5, 4, 3, 2, 1 with insertion sort',
+      body: `<p>This is the worst input for insertion sort: every number has to travel all the way to the front. Watch each comparison drop a square into the chart below the array, one row per number inserted.</p>`,
+      state: snap({}),
+    });
+    for (let j = 1; j < arr.length; j++) {
+      const key = arr[j];
+      for (let i = j - 1; i >= 0; i--) {
+        const other = arr[i];
+        // other > key always holds on reversed input: shift other right, the key moves into its place.
+        arr[i + 1] = other;
+        arr[i] = key;
+        rows[j]++;
+        total++;
+        const last = i === 0;
+        steps.push({
+          title: `Comparison ${total}: is ${other} bigger than ${key}?`,
+          body: `<p>Yes, so ${other} shifts right and ${key} moves one place left. That's comparison ${rows[j]} for ${key}, so one more square goes in ${key}'s row.</p>` +
+            (last ? `<p>${key} has reached the front, past all ${j} number${j > 1 ? 's' : ''} before it. <b>Row done: ${j} square${j > 1 ? 's' : ''}.</b></p>` : ''),
+          state: snap({ key, other, row: j, lifted: !last, rowDone: last }),
+        });
+      }
     }
+    steps.push({
+      title: `Sorted, after ${total} comparisons`,
+      body: `<p>Each row is one number being inserted, and each square is one comparison. Number 2 in line made 1 comparison, number 3 made 2, … number 8 made 7. Together the rows make a staircase of 28 squares.</p>`,
+      state: snap({ sorted: true }),
+    });
     steps.push({
       title: 'Flip a copy and fit it on top',
       body: `<p>Take a second copy of the staircase (amber), turn it upside down, and slot it into the gap. The two copies fill a rectangle <b>7 tall and 8 wide</b> exactly: 56 squares.</p>`,
-      state: { rows: ROWS, flip: true },
+      state: snap({ sorted: true, flip: true }),
     });
     steps.push({
       title: '28 = half of 7 × 8',
       body: `<p>The rectangle is two staircases, so one staircase is half of it: 7 × 8 ÷ 2 = <b>28</b>.</p>
         <p>The same picture works for any n: the staircase is half of an (n − 1)-by-n rectangle, so reversed input costs (n − 1) × n ÷ 2 comparisons. That grows like n².</p>`,
-      state: { rows: ROWS, flip: true, done: true },
+      state: snap({ sorted: true, flip: true, done: true }),
     });
+
     return {
-      title: 'Comparisons on reversed input', w: 620, h: 300, stacked: true, speed: 1400, steps,
-      render({ S, draw }, st) {
+      title: 'Comparisons on reversed input', w: 620, h: 400, stacked: true, speed: 900, steps,
+      render({ S }, st) {
         const d = D();
-        for (let k = 1; k <= st.rows; k++) {
-          const y = Y0 + (k - 1) * C;
-          d.label(S, `r${k}`, X0 - 14, y + 21, `insert ${8 - k}: ${k}`, k === st.rows && !st.flip ? 'v-txt-red' : '', 'end');
+        // The array.
+        Object.entries(st.pos).forEach(([v, i]) => {
+          v = +v;
+          const isKey = v === st.key, isOther = v === st.other;
+          const fill = st.sorted ? 'v-fill-green' : isKey ? 'v-fill-red' : isOther ? 'v-fill-amber' : 'v-fill-blue';
+          const stroke = st.sorted ? 'var(--s-ans)' : isKey ? 'var(--s-cur)' : isOther ? 'var(--s-front)' : 'var(--s-done)';
+          const y = AY - (isKey && st.lifted ? 50 : 0);
+          S.put(`a${v}`, 'g', { pos: [AX + i * AW, y] }, 'nodes');
+          S.put(`a${v}:r`, 'rect', { parent: `a${v}`, width: CELL, height: 36, rx: 7, class: fill, style: `stroke:${stroke};stroke-width:2` });
+          S.put(`a${v}:t`, 'text', { parent: `a${v}`, x: CELL / 2, y: 24, 'text-anchor': 'middle', class: 'v-title', text: v });
+        });
+        d.label(S, 'cmp', 590, 30, `comparisons: ${st.total}`, 'v-txt-blue', 'end');
+
+        // The staircase: one row per inserted number, one square per comparison.
+        for (let k = 1; k <= ROWS; k++) {
+          const y = Y0 + (k - 1) * C, n = st.rows[k];
+          if (n === 0 && !st.flip) continue;
+          const active = k === st.row && !st.sorted;
+          d.label(S, `r${k}`, X0 - 14, y + 20, `insert ${8 - k}: ${n}`, active ? 'v-txt-red' : '', 'end');
           for (let j = 0; j < COLS; j++) {
-            const mine = j < k;
+            const mine = j < n;
             if (!mine && !st.flip) continue;
-            const now = mine && k === st.rows && !st.flip;
+            const newest = active && j === n - 1;
             S.put(`c${k}:${j}`, 'rect', {
               x: X0 + j * C + 3, y: y + 3, width: C - 6, height: C - 6, rx: 6,
-              class: mine ? (now ? 'v-fill-red' : 'v-fill-blue') : 'v-fill-amber',
-              style: `stroke:${mine ? (now ? 'var(--s-cur)' : 'var(--s-done)') : 'var(--s-front)'};stroke-width:1.5`,
+              class: mine ? (newest ? 'v-fill-amber' : 'v-fill-blue') : 'v-fill-amber',
+              style: `stroke:${mine && !newest ? 'var(--s-done)' : 'var(--s-front)'};stroke-width:${newest ? 2.5 : 1.5}`,
             }, 'nodes');
           }
         }
         if (st.flip) {
           S.put('rect', 'rect', { x: X0 - 3, y: Y0 - 3, width: COLS * C + 6, height: ROWS * C + 6, rx: 8, style: `fill:none;stroke:${st.done ? 'var(--s-ans)' : 'var(--s-idle)'};stroke-width:2.5` }, 'top');
-          d.label(S, 'w', X0 + (COLS * C) / 2, Y0 + ROWS * C + 26, '8 wide', '');
+          d.label(S, 'w', X0 + (COLS * C) / 2, Y0 + ROWS * C + 24, '8 wide', '');
           d.label(S, 'h', X0 + COLS * C + 14, Y0 + (ROWS * C) / 2 + 5, '7 tall', '', 'start');
         }
         if (st.done) d.label(S, 'tot', X0 + COLS * C + 14, Y0 + (ROWS * C) / 2 + 30, 'blue: 56 ÷ 2 = 28', 'v-txt-green', 'start');
-        else if (!st.flip) d.label(S, 'run', X0 + COLS * C + 14, Y0 + (ROWS * C) / 2 + 5, `total: ${(st.rows * (st.rows + 1)) / 2}`, 'v-txt-blue', 'start');
         return '';
       },
     };
