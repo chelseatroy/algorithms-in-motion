@@ -1,0 +1,307 @@
+<h1>Randomized Algorithms</h1>
+<p class="lede">Some of the fastest algorithms flip coins. Choosing at random takes the bad inputs away: no particular input can make the algorithm slow every time, and its average running time is something you can calculate exactly.</p>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Partition a list around a pivot, and explain why quicksort's speed depends on where its pivots land.</li>
+    <li>Say why a random pivot protects against bad inputs, and what "expected running time" promises.</li>
+    <li>Read, and say out loud, the notation for averages over random choices: \(E[X]\), \(\Pr[\ldots]\), \(\Sigma\) and indicator variables.</li>
+    <li>Count quicksort's expected comparisons by adding up one chance per pair of values.</li>
+    <li>Find the median, or any k-th smallest item, in linear expected time with quickselect.</li>
+  </ul>
+</div>
+
+<h2>Quicksort: partition, then recurse</h2>
+<p>Merge sort does its careful work on the way back up: it splits without looking, then merges carefully. Quicksort does the opposite. It works on the way <i>down</i>: one pass puts a single item, the <b>pivot</b>, exactly where it belongs, with everything smaller on its left and everything bigger on its right. Then it sorts each side on its own. When the sides are sorted, the whole list is sorted, and nothing needs merging.</p>
+
+<div data-walk="partition"></div>
+
+<p>Partitioning n items costs n − 1 comparisons: every item except the pivot is compared with the pivot once. So quicksort's speed comes down to <b>how big the two sides are</b>. If the pivot lands near the middle, each side is about half, and quicksort does merge sort's n log n work. If the pivot lands at one end, one side is empty and the other has n − 1 items: a whole pass, spent removing one number.</p>
+
+<div class="predict" data-key="sorted-first-pivot">
+  <p>The simplest pivot rule is "use the first item." Give quicksort the list 1, 2, 3, …, 2,000, already sorted. How many comparisons does it make? Thousands? Tens of thousands? Millions? Commit to a guess, then run the cell below.</p>
+  <div class="reveal"><p><b>1,999,000.</b> Every pivot is the smallest item left, so every pass removes just one number: 1,999 comparisons, then 1,998, then 1,997, and so on down to 1. That adds up to n × (n − 1) ÷ 2.</p>
+    <p>That's as slow as insertion sort at its worst, on the input you'd expect to be easiest: a list that's already in order.</p></div>
+</div>
+
+<div class="py" data-title="Two pivot rules, two inputs">
+<textarea class="src">import random
+
+def quicksort_comparisons(a, choose_pivot):
+    """Sort a the quicksort way, and return how many comparisons it took."""
+    comparisons = 0
+    todo = [a]                      # lists still waiting to be sorted
+    while todo:
+        part = todo.pop()
+        if len(part) &lt;= 1:
+            continue                # 0 or 1 items: already sorted
+        pivot = choose_pivot(part)
+        comparisons += len(part) - 1    # partitioning compares every other item with the pivot
+        todo.append([x for x in part if x &lt; pivot])
+        todo.append([x for x in part if x &gt; pivot])
+    return comparisons
+
+n = 2000
+in_order = list(range(1, n + 1))
+shuffled = random.sample(in_order, n)
+
+first = lambda part: part[0]
+at_random = lambda part: random.choice(part)
+
+print(f"{'':22}{'shuffled':>12}{'already sorted':>16}")
+for name, rule in [("first item as pivot", first), ("random pivot", at_random)]:
+    print(f"{name:22}{quicksort_comparisons(shuffled, rule):>12,}{quicksort_comparisons(in_order, rule):>16,}")</textarea>
+</div>
+
+<p>A shuffled list is fine either way. The sorted list is a disaster for the first-item rule, and makes no difference at all to the random rule.</p>
+
+<h2>Why choose at random?</h2>
+<p>Every fixed pivot rule has some input that defeats it. "First item" fails on sorted lists. "Middle item" fails on stranger lists, but someone who has read your code can build one on purpose, and so can an unlucky pattern in real data. A <b>random</b> pivot has no bad input. Every list gets the same treatment: a fresh roll of the dice at every step.</p>
+<p>What's promised changes too. Instead of "this input is fast," the promise is: <b>on every input, the running time averaged over the dice rolls is fast</b>. That average is called the <b>expected running time</b>. The sorted answer is always correct; only the time varies from run to run, and a slow run is both very unlikely and impossible to cause on purpose.</p>
+
+<div class="quiz">
+  <div class="q"><p>Someone who has read the code for randomized quicksort picks the input. Which is true?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="The pivots are chosen while the algorithm runs, after the input is fixed. Whatever list they pick, the dice are rolled fresh, so they can't arrange for bad pivots.">They can choose a list that makes it slow every time.</button>
+    <button class="opt" data-right data-why="Every input gets the same expected running time: fewer than \(1.39 \times n \log_2 n\) comparisons. Unlucky rolls can make one run slow, but no input makes slow runs likely, and the output is correct every time.">The result is always correctly sorted, and on every input the expected time is n log n.</button>
+    <button class="opt" data-why="The randomness only decides which pivot goes first. Partitioning is still exact, so the result is always sorted. Only the running time depends on the rolls.">Unlucky rolls can occasionally leave the list unsorted.</button>
+  </div>
+</div>
+
+<h2>Counting the expected comparisons</h2>
+<p>To find the average number of comparisons, you might try to list every possible run with its chance and its count. There are far too many runs for that. The trick is to stop counting runs and count <b>pairs</b> instead: for each pair of values, ask how likely it is that quicksort ever compares them.</p>
+<p>Name the values by their place in sorted order: 1 is the smallest, n is the largest. That makes "the values between i and j" easy to talk about.</p>
+
+<div data-walk="quicksort-pairs"></div>
+
+<p>That's the whole argument. Here it is again the way textbooks and papers write it, one piece at a time, with how to say each piece out loud.</p>
+
+<div class="note">
+<p><b>How to read the notation.</b> Probability has its own symbols, but each one is something you'd write in a few lines of code.</p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(X\)</td><td>"X"</td><td>A <b>random variable</b>: a number that depends on the dice rolls. Here, how many comparisons one run of quicksort makes. Think of a variable set by code that calls <code>random()</code>.</td></tr>
+    <tr><td>\(E[X]\)</td><td>"the expected value of X," or "E of X"</td><td>The average of X over many, many runs. In the walkthrough, that's averaging the 2,000 runs. In code: <code>mean(run() for _ in range(huge))</code>.</td></tr>
+    <tr><td>\(\Pr[\ldots]\)</td><td>"the probability that …"</td><td>How often the thing in the brackets happens, as a fraction from 0 (never) to 1 (every time). 25% is 0.25.</td></tr>
+    <tr><td>\(X_{ij}\)</td><td>"X i j" (or "X sub i j")</td><td>One number per pair of values: 1 if i and j get compared, 0 if they don't. The small i and j are part of the name, like <code>X[i][j]</code> in code. A counter that's always 0 or 1 is called an <b>indicator variable</b>: it indicates whether something happened.</td></tr>
+    <tr><td>\(\sum_{i&lt;j}\)</td><td>"the sum over all i less than j"</td><td>Add up what comes after it, once for every pair with i smaller than j. It's a loop with <code>total +=</code> inside. Σ is the capital Greek letter sigma: S, for sum.</td></tr>
+    <tr><td>\(\frac{2}{j-i+1}\)</td><td>"two over j minus i plus one"</td><td>2 ÷ (j − i + 1). A fraction bar means divide, and everything under the bar is the divisor: <code>2 / (j - i + 1)</code>.</td></tr>
+    <tr><td>\(\cdots\) or \(\ldots\)</td><td>"and so on" (or "dot dot dot")</td><td>Keep going in the same pattern.</td></tr>
+    <tr><td>\(\ln n\)</td><td>"the natural log of n"</td><td>A logarithm with base e, a constant about 2.718. It's the log that turns up naturally in sums like the one below. It's a fixed multiple of the base-2 log: \(\ln n\) is about 0.69 × \(\log_2 n\). In code: <code>math.log(n)</code>.</td></tr>
+    <tr><td>\(\approx\)</td><td>"is about"</td><td>Approximately equal.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>First, the total number of comparisons is the number of lit squares. Each lit square counts 1 and each dark one counts 0, so adding up every square's counter gives the total:</p>
+\[ X = \sum_{i&lt;j} X_{ij} \]
+<p class="say-it"><b>Say it:</b> "X equals the sum, over all i less than j, of X i j." In English: the number of comparisons is the number of pairs that got compared.</p>
+<pre class="code">X = 0
+for i in range(1, n + 1):
+    for j in range(i + 1, n + 1):
+        X += X_ij[i][j]      # 1 if values i and j were compared, 0 if not</pre>
+
+<p>Next, <b>averages add</b>. The average of a total is the total of the averages, even when the parts depend on each other, as the squares do here. This rule is called <b>linearity of expectation</b>, and it's why this argument is short. In the walkthrough, it's the last step: adding up every square's percentage.</p>
+\[ E[X] = \sum_{i&lt;j} E[X_{ij}] \]
+<p class="say-it"><b>Say it:</b> "The expected value of X equals the sum, over all i less than j, of the expected value of X i j." In English: the average number of comparisons is the sum of each square's average.</p>
+
+<p>A counter that's always 0 or 1 averages out to how often it's 1. So each square's average is its chance of lighting up, \(\Pr[i \text{ and } j \text{ are compared}]\), and the walkthrough found that chance is 2 ÷ (j − i + 1). Putting those together:</p>
+\[ E[X] = \sum_{i&lt;j} \frac{2}{j-i+1} \]
+<p class="say-it"><b>Say it:</b> "E of X equals the sum, over all i less than j, of two over j minus i plus one." In English: add up every square's chance in the grid.</p>
+<pre class="code">expected = sum(2 / (j - i + 1) for i in range(1, n + 1) for j in range(i + 1, n + 1))</pre>
+
+<h3>How big is that sum?</h3>
+<p>Look at the grid again. Squares on the same diagonal have the same chance, because their pairs are the same distance apart. Next-door pairs are compared every time, since 2 ÷ 2 = 1. Pairs two apart: 2 ÷ 3. Three apart: 2 ÷ 4. Each diagonal has fewer than n squares, so the whole sum is less than n times one square from each diagonal:</p>
+\[ E[X] &lt; n \times \left( \frac{2}{2} + \frac{2}{3} + \frac{2}{4} + \cdots + \frac{2}{n} \right) \]
+<p class="say-it"><b>Say it:</b> "E of X is less than n times the quantity two over two, plus two over three, plus two over four, and so on up to two over n." In English: fewer than n squares per diagonal, times the chance on each diagonal, added up.</p>
+<p>The sum \(\frac{1}{2} + \frac{1}{3} + \cdots + \frac{1}{n}\) grows like the natural log of n. Each new term is tiny, but they never stop coming. (For n = 1,000, it's about 6.5, and \(\ln 1000\) is about 6.9.) So quicksort makes fewer than \(2n \ln n\) comparisons on average, and \(2n \ln n\) is about \(1.39 \times n \log_2 n\). That's at most 39% more than it would make if every pivot landed exactly in the middle.</p>
+<p class="say-it"><b>Say it:</b> "two n natural log of n," and "one point three nine times n log base two of n."</p>
+
+<div class="py" data-title="Average comparisons against the formula">
+<textarea class="src">import math, random
+
+def random_quicksort_comparisons(a):
+    comparisons, todo = 0, [a]
+    while todo:
+        part = todo.pop()
+        if len(part) &lt;= 1:
+            continue
+        pivot = random.choice(part)
+        comparisons += len(part) - 1
+        todo.append([x for x in part if x &lt; pivot])
+        todo.append([x for x in part if x &gt; pivot])
+    return comparisons
+
+n, runs = 1000, 300
+values = list(range(1, n + 1))
+average = sum(random_quicksort_comparisons(values) for _ in range(runs)) / runs
+
+# the sum over all pairs i &lt; j of 2 / (j - i + 1)
+exact = sum(2 / (j - i + 1) for i in range(1, n + 1) for j in range(i + 1, n + 1))
+
+print(f"average of {runs} runs:       {average:,.0f}")
+print(f"sum of 2 / (j - i + 1):     {exact:,.0f}")
+print(f"2 n ln n (the estimate):     {2 * n * math.log(n):,.0f}")
+print(f"perfect middles, n log2 n:   {n * math.log2(n):,.0f}")
+print()
+print(f"1/2 + 1/3 + ... + 1/n = {sum(1 / k for k in range(2, n + 1)):.2f}, and ln n = {math.log(n):.2f}")</textarea>
+</div>
+
+<p>The real average is closer still to the perfect-middle count, because the estimate \(2n \ln n\) rounds every diagonal up to n squares, and each diagonal really has fewer. But the estimate has the right shape, and the shape is what the Big-O cares about: randomized quicksort makes \(\Theta(n \log n)\) comparisons on average, on every input.</p>
+
+<h2>Quickselect: when you need only one answer</h2>
+<p>Often you don't need the whole list in order. You need the median, or the 90th percentile, or the smallest ten. Sorting gets you there, but it puts everything in order to answer one question. <b>Quickselect</b> partitions the way quicksort does. Then, because it knows where the pivot landed, it knows which side holds the answer, and it never looks at the other side again.</p>
+
+<div data-walk="quickselect"></div>
+
+<p>Why is that linear on average? Half the time, a random pivot lands in the middle half of the range. When it does, at most three quarters of the range survive. So, roughly every other round, the range shrinks to three quarters of its size or less. Quickselect's work is the sum of the range sizes. Pretend for a moment that every round shrinks by a quarter:</p>
+
+<div data-walk="fig-shrink" data-caption="Each round is three quarters as long as the one before. Laid end to end, each new piece covers only a quarter of the distance still left to 4n, so the pieces never reach it. However many rounds there are, the total stays under 4n."></div>
+
+\[ n + \tfrac{3}{4} n + \left(\tfrac{3}{4}\right)^2 n + \cdots &lt; 4n \]
+<p class="say-it"><b>Say it:</b> "n, plus three quarters n, plus three quarters squared n, and so on, is less than four n." In English: when each round is three quarters as long as the last, all of them together add up to less than 4 times the first.</p>
+<pre class="code">total, size = 0, n
+while size &gt;= 1:
+    total += size
+    size = size * 3 / 4
+# total ends up just under 4 * n</pre>
+<p>Rounds shrink like that only about every other time, which at most doubles the total to 8n. The real average is lower still: finding the median takes about 3.4n comparisons. Either way, it's <b>linear</b>, \(\Theta(n)\) on average, and that beats sorting's \(\Theta(n \log n)\).</p>
+
+<div class="quiz">
+  <div class="q"><p>Can randomized quickselect ever make about n² ÷ 2 comparisons?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="Random pivots make bad runs unlikely, not impossible. If every roll happens to pick the largest item left, every round removes just one number.">No. Random pivots rule that out.</button>
+    <button class="opt" data-right data-why="That's the worst case: every pivot happens to be the smallest or largest item left. For a list of 1,000, the chance of that is smaller than 1 in 10<sup>500</sup>. Expected time is what you'll actually see.">Yes, if every random pivot happens to be the smallest or largest item left. On a big list, that's astronomically unlikely.</button>
+    <button class="opt" data-why="The randomness is in the pivots, not the input. A sorted list gets the same fresh rolls as any other list, so it's no slower on average.">Yes: whenever the input is already sorted.</button>
+  </div>
+</div>
+
+<p class="aside">Algorithms like randomized quicksort and quickselect, which are always right and almost always fast, are called <b>Las Vegas</b> algorithms. Their opposites, always fast and almost always right, are called <b>Monte Carlo</b> algorithms. Rabin–Karp, in String Algorithms, comes in both kinds: check every hash match letter by letter and it's Las Vegas; skip the check, accepting a tiny chance of a false match, and it's Monte Carlo.</p>
+
+<h2>Your turn: quickselect</h2>
+<p>Write <code>quickselect(a, k)</code>: return the k-th smallest item of <code>a</code>, counting from 0, without sorting. The tests check your answers on hundreds of lists, including lists with repeated values. They also count comparisons, to check that your code doesn't sort and that no input can make it slow.</p>
+
+<div class="py exercise" data-title="Your turn: quickselect">
+<textarea class="src">import random
+
+def quickselect(a, k):
+    """Return the k-th smallest item of a, counting from 0 (so k = 0 is the smallest).
+    Don't sort. Pick a random pivot, split a around it, and keep only the side the answer is on."""
+    # Your code here
+</textarea>
+<pre class="tests">import builtins, random
+from booktest import expect, fail
+
+class Num:
+    """A number that counts how often it gets compared."""
+    count = 0
+    def __init__(self, v): self.v = v
+    def __lt__(self, o): Num.count += 1; return self.v &lt; o.v
+    def __le__(self, o): Num.count += 1; return self.v &lt;= o.v
+    def __gt__(self, o): Num.count += 1; return self.v &gt; o.v
+    def __ge__(self, o): Num.count += 1; return self.v &gt;= o.v
+    def __eq__(self, o): Num.count += 1; return isinstance(o, Num) and self.v == o.v
+    def __ne__(self, o): return not self == o
+    __hash__ = None
+    def __repr__(self): return repr(self.v)
+
+class Sortless(list):
+    sorted_it = False
+    def sort(self, *args, **kw):
+        Sortless.sorted_it = True
+        return list.sort(self, *args, **kw)
+
+DUPES = ("When several items equal the pivot, they all land in their final place together, side by side. "
+         "Keep all of them (in their own group, or as a count), and check whether k lands among them.")
+
+def check(a, k, want, hint=None):
+    call = f"quickselect({a}, {k})"
+    try:
+        got = quickselect(list(a), k)
+    except Exception as e:
+        fail(f"{call} should return {want!r}, but your code stopped with an error: {type(e).__name__}: {e}"
+             + (f"\n\n{hint}" if hint else ""))
+    expect(got, want, call, hint)
+
+check([7, 3, 9, 1, 6], 0, 1, "k counts from 0, so k = 0 asks for the smallest item.")
+check([7, 3, 9, 1, 6], 2, 6, "In sorted order the list is 1, 3, 6, 7, 9, and position 2 (counting from 0) is the 6.")
+check([7, 3, 9, 1, 6], 4, 9)
+for k in range(5):
+    check([5, 5, 2, 5, 8], k, [2, 5, 5, 5, 8][k], "Sorted, that's 2, 5, 5, 5, 8. " + DUPES)
+rnd = random.Random(8)
+for _ in range(200):
+    n = rnd.randint(1, 25)
+    a = [rnd.randint(0, 9) for _ in range(n)]
+    k = rnd.randrange(n)
+    check(a, k, sorted(a)[k], DUPES if len(set(a)) &lt; len(a) else None)
+
+real_sorted = builtins.sorted
+used_sorted = False
+def watching_sorted(*args, **kw):
+    global used_sorted
+    used_sorted = True
+    return real_sorted(*args, **kw)
+
+def measure(values, k):
+    global used_sorted
+    a = Sortless(Num(v) for v in values)
+    Sortless.sorted_it = used_sorted = False
+    Num.count = 0
+    builtins.sorted = watching_sorted
+    try:
+        got = quickselect(a, k)
+    except RecursionError:
+        fail("On an already-sorted list of 1,000 numbers, your code went too deep in recursion and Python stopped it. "
+             "That happens when every pivot is the smallest or largest item, so each round removes only one. "
+             "Pick the pivot at random, for example with random.choice, so no input can do that to you every time.")
+    finally:
+        builtins.sorted = real_sorted
+    if used_sorted or Sortless.sorted_it:
+        fail("Your answers are right, but your code sorts the list, which does more work than one answer needs. "
+             "Quickselect never sorts: partition around a random pivot, then keep only the side the answer is on.")
+    return got, Num.count
+
+n = 1000
+got, comps = measure(range(n), n // 2)
+expect(getattr(got, 'v', got), n // 2, f"quickselect(list(range({n})), {n // 2})")
+if comps &gt; 40 * n:
+    fail(f"Your answers are right, but finding the median of an already-sorted list of {n:,} numbers took "
+         f"{comps:,} comparisons. Quickselect should need only a small multiple of {n:,}, about {7 * n:,}. "
+         "Is your pivot always the first or last item? On sorted input that pivot is always the smallest or "
+         "largest, so each round removes just one number. Pick it at random instead.")
+
+got, comps = measure([4] * n, n // 2)
+expect(getattr(got, 'v', got), 4, f"quickselect([4] * {n}, {n // 2})")
+if comps &gt; 40 * n:
+    fail(f"Your answers are right, but on a list of {n:,} copies of the same number your code made {comps:,} "
+         "comparisons. When many items equal the pivot, they all belong in the middle together. Put them in "
+         "their own group (or count them), so a round can end with the answer instead of removing one item.")
+
+values = list(range(20_000)); random.shuffle(values)
+got, comps = measure(values, 10_000)
+expect(getattr(got, 'v', got), 10_000, "the median of 20,000 shuffled numbers")
+print(f"All tests passed: your quickselect found the median of 20,000 numbers with {comps:,} comparisons, "
+      f"about {comps / 20_000:.1f} per number. Sorting them takes about 260,000.")
+</pre>
+<pre class="solution">
+import random
+
+def quickselect(a, k):
+    """Return the k-th smallest item of a, counting from 0 (so k = 0 is the smallest).
+    Don't sort. Pick a random pivot, split a around it, and keep only the side the answer is on."""
+    while True:
+        pivot = random.choice(a)
+        smaller = [x for x in a if x &lt; pivot]
+        bigger = [x for x in a if x &gt; pivot]
+        same = len(a) - len(smaller) - len(bigger)    # the pivot, and any copies of it
+        if k &lt; len(smaller):
+            a = smaller                                # the answer is on the small side
+        elif k &lt; len(smaller) + same:
+            return pivot                               # the answer is the pivot (or a copy of it)
+        else:
+            k -= len(smaller) + same                   # skip past the small side and the copies
+            a = bigger
+</pre>
+</div>

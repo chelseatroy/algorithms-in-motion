@@ -192,6 +192,7 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 .v-ptr path { fill: var(--s-cur); }
 .v-ptr.alt text { fill: var(--s-front); } .v-ptr.alt path { fill: var(--s-front); }
 .v-ptr.blue text { fill: var(--s-done); } .v-ptr.blue path { fill: var(--s-done); }
+.v-ptr.green text { fill: var(--s-ans); } .v-ptr.green path { fill: var(--s-ans); }
 .v-dep { stroke: var(--s-front); stroke-width: 2.2; fill: none; marker-end: url(#v-arrow-front); }
 .v-cap { font-size: 13px; fill: var(--muted); }
 .v-deplab { font: 700 10px var(--mono); fill: var(--s-front); paint-order: stroke; stroke: var(--s-front-fill); stroke-width: 3px; }
