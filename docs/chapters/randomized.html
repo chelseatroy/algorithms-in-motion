@@ -279,11 +279,16 @@ if comps &gt; 40 * n:
          "comparisons. When many items equal the pivot, they all belong in the middle together. Put them in "
          "their own group (or count them), so a round can end with the answer instead of removing one item.")
 
-values = list(range(20_000)); random.shuffle(values)
-got, comps = measure(values, 10_000)
-expect(getattr(got, 'v', got), 10_000, "the median of 20,000 shuffled numbers")
-print(f"All tests passed: your quickselect found the median of 20,000 numbers with {comps:,} comparisons, "
-      f"about {comps / 20_000:.1f} per number. Sorting them takes about 260,000.")
+counts = []
+for _ in range(3):
+    values = list(range(20_000)); random.shuffle(values)
+    got, comps = measure(values, 10_000)
+    expect(getattr(got, 'v', got), 10_000, "the median of 20,000 shuffled numbers")
+    counts.append(comps)
+average = sum(counts) // 3
+print(f"All tests passed: your quickselect found the median of 20,000 numbers with {average:,} comparisons on "
+      f"average over 3 runs, about {average / 20_000:.1f} per number. (Each run differs, because the pivots are "
+      f"random: {', '.join(f'{c:,}' for c in counts)}.) Sorting 20,000 numbers takes about 260,000.")
 </pre>
 <pre class="solution">
 import random
