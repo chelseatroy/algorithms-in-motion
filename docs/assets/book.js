@@ -265,6 +265,49 @@
     });
   }
 
+  // ------------------------------------------------------------ Python syntax colours
+
+  const KEYWORDS = new Set(('and as assert async await break class continue def del elif else except finally for from global if ' +
+    'import in is lambda nonlocal not or pass raise return try while with yield match case').split(' '));
+  const CONSTANTS = new Set(['True', 'False', 'None']);
+  const BUILTINS = new Set(('abs all any bin bool bytes chr dict divmod enumerate filter float format frozenset getattr hasattr hash ' +
+    'hex id input int isinstance iter len list map max min next object ord pow print range repr reversed round set slice sorted ' +
+    'str sum super tuple type zip self cls ValueError TypeError KeyError IndexError Exception AssertionError').split(' '));
+  const TQ = '"""', TS = "'''";
+  const TOKEN = new RegExp([
+    '(#[^\\n]*)',                                                                         // 1 comment
+    `([rRbBfFuU]{0,2}(?:${TQ}[\\s\\S]*?(?:${TQ}|$)|${TS}[\\s\\S]*?(?:${TS}|$)))`,          // 2 triple-quoted string
+    `([rRbBfFuU]{0,2}(?:"(?:\\\\.|[^"\\\\\\n])*"?|'(?:\\\\.|[^'\\\\\\n])*'?))`,              // 3 string
+    '(@[A-Za-z_][\\w.]*)',                                                                // 4 decorator
+    '\\b(\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)\\b',                                    // 5 number
+    '\\b([A-Za-z_]\\w*)\\b',                                                              // 6 name
+  ].join('|'), 'g');
+
+  function highlight(code) {
+    let out = '', last = 0, prevWord = '';
+    const span = (cls, text) => `<span class="${cls}">${esc(text)}</span>`;
+    for (const m of code.matchAll(TOKEN)) {
+      out += esc(code.slice(last, m.index));
+      last = m.index + m[0].length;
+      if (m[1]) out += span('tk-c', m[1]);
+      else if (m[2] || m[3]) out += span('tk-s', m[0]);
+      else if (m[4]) out += span('tk-d', m[4]);
+      else if (m[5]) out += span('tk-n', m[5]);
+      else {
+        const w = m[6];
+        if (prevWord === 'def' || prevWord === 'class') out += span('tk-f', w);
+        else if (KEYWORDS.has(w)) out += span('tk-k', w);
+        else if (CONSTANTS.has(w)) out += span('tk-n', w);
+        else if (BUILTINS.has(w)) out += span('tk-b', w);
+        else out += esc(w);
+        prevWord = w;
+        continue;
+      }
+      prevWord = '';
+    }
+    return out + esc(code.slice(last));
+  }
+
   // ------------------------------------------------------------ runnable Python
 
   const Py = {
@@ -307,7 +350,18 @@
         out.className = 'out';
         cell.appendChild(out);
         const state = bar.querySelector('.state');
-        const fit = () => { src.style.height = 'auto'; src.style.height = Math.min(src.scrollHeight + 4, 640) + 'px'; };
+        // Colours: a highlighted copy of the code sits under a transparent textarea and follows its scrolling.
+        const ed = document.createElement('div');
+        ed.className = 'ed';
+        const hl = document.createElement('pre');
+        hl.className = 'hl';
+        hl.setAttribute('aria-hidden', 'true');
+        src.before(ed);
+        ed.append(hl, src);
+        const sync = () => { hl.scrollTop = src.scrollTop; hl.scrollLeft = src.scrollLeft; };
+        const paint = () => { hl.innerHTML = highlight(src.value) + '\n'; sync(); };
+        src.addEventListener('scroll', sync);
+        const fit = () => { src.style.height = 'auto'; src.style.height = Math.min(src.scrollHeight + 4, 640) + 'px'; paint(); };
         fit();
         src.spellcheck = false;
         src.addEventListener('input', fit);
@@ -347,7 +401,7 @@
 
   // ------------------------------------------------------------ start
 
-  window.Book = { math, CHAPTERS, ready: (slugs) => { READY = new Set(slugs); } };
+  window.Book = { math, highlight, CHAPTERS, ready: (slugs) => { READY = new Set(slugs); } };
   document.querySelector('.toc-toggle').addEventListener('click', () => {
     document.body.classList.toggle('toc-open');
   });

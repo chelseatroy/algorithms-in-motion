@@ -230,7 +230,28 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 .py-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; background: var(--zone2); border-bottom: 1px solid var(--line); }
 .py-bar .ttl { font: 600 14.5px var(--display); margin-right: auto; padding-left: 4px; }
 .py-bar .btn { min-height: 36px; padding: 4px 12px; font-size: 14px; }
-.py textarea.src { display: block; width: 100%; border: 0; margin: 0; padding: 12px 16px; font: 13.5px/1.55 var(--mono); background: var(--code-bg); color: var(--ink); resize: vertical; tab-size: 4; white-space: pre; overflow-x: auto; }
+.py .ed { position: relative; background: var(--code-bg); }
+.py textarea.src, .py pre.hl { display: block; width: 100%; border: 0; margin: 0; padding: 12px 16px; font: 13.5px/1.55 var(--mono); letter-spacing: 0; tab-size: 4; white-space: pre; word-wrap: normal; }
+.py textarea.src { position: relative; z-index: 1; background: transparent; color: transparent; caret-color: var(--ink); resize: vertical; overflow: auto; }
+.py textarea.src::selection { background: var(--tk-sel); color: transparent; }
+.py pre.hl { position: absolute; inset: 0; overflow: hidden; color: var(--ink); pointer-events: none; }
+/* Code colours, the same everywhere in the book: soft magenta, lavender, aqua splash, sunflower.
+   Deeper shades in light mode so they read on a pale ground. No bold or italic: the caret must line up. */
+:root {
+  --tk-k: light-dark(#b8338a, #f39bd6);
+  --tk-f: light-dark(#6a3fc4, #cdb9ff);
+  --tk-b: light-dark(#7a5cc9, #b9a4ff);
+  --tk-s: light-dark(#0b7f86, #63e3dc);
+  --tk-n: light-dark(#9a6a00, #ffd45e);
+  --tk-c: light-dark(#767c94, #8a93b3);
+  --tk-sel: light-dark(rgba(18, 64, 224, 0.18), rgba(123, 149, 255, 0.3));
+}
+.tk-k, .tk-d { color: var(--tk-k); }
+.tk-f { color: var(--tk-f); }
+.tk-b { color: var(--tk-b); }
+.tk-s { color: var(--tk-s); }
+.tk-n { color: var(--tk-n); }
+.tk-c { color: var(--tk-c); }
 .py .out { margin: 0; padding: 10px 16px; font: 13px/1.5 var(--mono); white-space: pre-wrap; border-top: 1px solid var(--line); max-height: 28em; overflow: auto; }
 .py .out:empty { display: none; }
 .py .out .err { color: var(--error); }

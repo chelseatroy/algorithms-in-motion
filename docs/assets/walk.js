@@ -224,7 +224,10 @@
       count.textContent = `Step ${i + 1} of ${steps.length}`;
       h5.textContent = s.title;
       body.innerHTML = s.body;
-      if (window.Book) window.Book.math(body);
+      if (window.Book) {
+        window.Book.math(body);
+        body.querySelectorAll('code').forEach((c) => { c.innerHTML = window.Book.highlight(c.textContent); });
+      }
       range.value = i;
       prev.disabled = i === 0;
       next.disabled = i === steps.length - 1;
