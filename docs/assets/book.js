@@ -15,7 +15,7 @@
     { slug: 'divide-and-conquer', vol: 'I', title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
       plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
     { slug: 'randomized', vol: 'I', title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
-    { slug: 'data-structures', vol: 'I', title: 'Data Structures for Speed', blurb: 'Hashing, heaps and union–find: the parts inside fast algorithms.', walks: ['hash-chain', 'heap', 'union-find', 'fig-ds'] },
+    { slug: 'data-structures', vol: 'I', title: 'Data Structures for Speed', blurb: 'Hashing, heaps and union–find: the parts inside fast algorithms.', walks: ['hash-ring', 'heap', 'union-find', 'fig-ds'] },
     { slug: 'dynamic-programming', vol: 'I', title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
     { slug: 'graph-search', vol: 'I', title: 'Graph Search', blurb: 'BFS, DFS, topological order and strongly connected components.', walks: ['bfs-dfs', 'toposort'],
       plan: ['BFS and DFS side by side on the same graph', 'DFS discovery/finish times and edge types', 'Topological sort from finish times', 'Kosaraju’s strongly connected components'] },
@@ -165,13 +165,13 @@
       if (token !== routeToken) return;
       const hero = document.getElementById('hero');
       if (hero && window.Walk && Walk.has('dijkstra-hero')) {
-        if (window.__heroTimer) clearInterval(window.__heroTimer);
+        if (window.__heroTimer) window.__heroTimer.stop();
         window.__heroTimer = Walk.loop(hero, Walk.def('dijkstra-hero'), 1300);
       }
       window.scrollTo(0, 0);
       return;
     }
-    if (window.__heroTimer) { clearInterval(window.__heroTimer); window.__heroTimer = null; }
+    if (window.__heroTimer) { window.__heroTimer.stop(); window.__heroTimer = null; }
     document.title = `${c.title} · Algorithms in Motion`;
     if (!READY.has(c.slug)) {
       main.innerHTML = plannedPage(c) + pager(c);

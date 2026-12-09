@@ -319,40 +319,54 @@
   }
 
 
-  // A reel: a short animation that plays by itself, for a chapter's opening case. No steps to click
-  // through, just one pause button. It plays while on screen, holds its last frame, then starts over.
-  // With reduced motion it shows the last frame and waits for the button.
-  function reel(host, def) {
-    host.classList.add('vfig', 'reel');
-    host.innerHTML = `<svg viewBox="0 0 ${def.w} ${def.h}" role="img"></svg><div class="reel-bar"><button type="button">❚❚ Pause</button></div>`;
+  // A player for frames without narration: a chapter's opening reel, or the cover. Back / Play / Next and a
+  // frame counter, steady like a walkthrough's. It starts playing when it comes on screen, holds the last
+  // frame, then starts over; once the reader steps or pauses, it waits for them. With reduced motion it
+  // shows the last frame and waits.
+  function player(host, def, o = {}) {
+    const frames = def.frames, last = frames.length - 1;
+    host.classList.add(o.cls || 'vfig', 'reel');
+    host.tabIndex = 0;
+    host.setAttribute('role', 'group');
+    host.setAttribute('aria-label', (def.title || 'Animation') + '. Use the left and right arrow keys to step.');
+    host.innerHTML = `<svg viewBox="0 0 ${def.w} ${def.h}" role="img"></svg>
+      <div class="reel-bar"><button type="button" data-a="prev">← Back</button><button type="button" data-a="play" class="primary">❚❚ Pause</button><button type="button" data-a="next">Next →</button><span class="count"></span></div>`;
     const svg = host.querySelector('svg');
     svg.setAttribute('aria-label', def.title || 'Animation');
     if (def.maxw) svg.style.maxWidth = def.maxw + 'px';
-    const btn = host.querySelector('button');
+    const [prev, play, next] = ['prev', 'play', 'next'].map((a) => host.querySelector(`[data-a=${a}]`));
+    const count = host.querySelector('.count');
     const S = new Stage(svg);
-    const frames = def.frames, last = frames.length - 1;
-    let i = 0, timer = null, visible = false, paused = false;
-    const show = (k) => { i = k; S.begin(); def.render({ S, draw, svg }, frames[k], k); S.end(); };
-    const tick = () => {
-      if (!host.isConnected) return stop();
-      if (i === last) { show(0); return schedule(def.ms || 160); }
-      show(i + 1);
-      schedule(i === last ? def.hold || 3500 : def.ms || 160);
-    };
-    const schedule = (ms) => { clearTimeout(timer); timer = setTimeout(tick, ms); };
-    const stop = () => { clearTimeout(timer); timer = null; };
-    const label = () => { btn.textContent = paused ? (i === last ? '↻ Play again' : '▶ Play') : '❚❚ Pause'; };
-    const run = () => { if (!paused && visible && !timer) schedule(i === last ? 600 : def.ms || 160); };
-    btn.onclick = () => {
-      paused = !paused;
-      if (paused) stop(); else { if (i === last) show(0); run(); }
+    const ms = def.ms || 160, hold = def.hold || 3500;
+    let i = 0, timer = null, visible = false, auto = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function show(k) {
+      i = Math.max(0, Math.min(last, k));
+      S.begin(); def.render({ S, draw, svg }, frames[i], i); S.end();
+      count.textContent = `Frame ${i + 1} of ${frames.length}`;
+      prev.disabled = i === 0;
+      next.disabled = i === last;
       label();
+    }
+    const label = () => { play.textContent = timer ? '❚❚ Pause' : i === last ? '↻ Play again' : '▶ Play'; };
+    function stop() { clearTimeout(timer); timer = null; label(); }
+    function tick() {
+      if (!host.isConnected) return stop();
+      if (i === last) show(0); else show(i + 1);
+      timer = setTimeout(tick, i === last ? hold : ms);
+      label();
+    }
+    function start() { if (timer) return; timer = setTimeout(tick, i === last ? 400 : ms); label(); }
+    prev.onclick = () => { auto = false; stop(); show(i - 1); };
+    next.onclick = () => { auto = false; stop(); show(i + 1); };
+    play.onclick = () => { if (timer) { auto = false; stop(); } else { if (i === last) show(0); start(); } };
+    host.onkeydown = (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); next.onclick(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); prev.onclick(); }
     };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { paused = true; show(last); label(); }
-    else show(0);
+    show(auto ? 0 : last);
     new IntersectionObserver((es) => {
       visible = es.some((e) => e.isIntersecting);
-      if (visible) run(); else stop();
+      if (visible && auto) start(); else if (!visible && timer) { clearTimeout(timer); timer = null; label(); }
     }, { threshold: 0.4 }).observe(host);
     if (host.dataset.caption) {
       const cap = document.createElement('div');
@@ -361,19 +375,13 @@
       host.appendChild(cap);
       if (window.Book) window.Book.math(cap);
     }
+    return { stop: () => { auto = false; stop(); } };
   }
+  const reel = (host, def) => player(host, def);
 
-  // A non-interactive looping version for the cover.
+  // The cover: a walkthrough's steps played as frames, with the same controls.
   function loop(host, def, ms = 1400) {
-    host.innerHTML = `<svg viewBox="0 0 ${def.w} ${def.h}" role="img" aria-label="${esc(def.title)} running"></svg>`;
-    const S = new Stage(host.querySelector('svg'));
-    let i = 0;
-    const tick = () => {
-      S.begin(); def.render({ S, draw }, def.steps[i].state, i); S.end();
-      i = (i + 1) % def.steps.length;
-    };
-    tick();
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) return setInterval(tick, ms);
+    return player(host, { ...def, frames: def.steps.map((s) => s.state), ms, hold: ms * 2.5, render: (c, st, k) => def.render(c, st, k) }, { cls: 'cover-reel' });
   }
 
   window.Walk = {

@@ -155,11 +155,39 @@
             S.put(`${key}:${k}`, 'rect', { x: x0 + b * (CW + CG), y: BASE - (i + 1) * (BH + VG), width: CW, height: BH, rx: 2, cls: `v-fill-${cls}`, style: `stroke:var(${stroke});stroke-width:1.2` }, 'nodes');
           }));
           S.put(`${key}base`, 'line', { x1: x0 - 4, y1: BASE + 1, x2: x0 + M * (CW + CG) - CG + 4, y2: BASE + 1, style: 'stroke:var(--muted);stroke-width:1.5' }, 'edges');
-          d.label(S, `${key}c`, x0 + (M * (CW + CG)) / 2, BASE + 28, `${st.comps} comparisons`, f.end ? (key === 'r' ? 'v-txt-red' : 'v-txt-green') : '');
+          d.label(S, `${key}c`, x0 + (M * (CW + CG)) / 2, BASE + 28, `${st.comps} comparison${st.comps === 1 ? '' : 's'}`, f.end ? (key === 'r' ? 'v-txt-red' : 'v-txt-green') : '');
         };
         panel('l', 24, f.l, '16 ordinary words');
         panel('r', 340, f.r, '16 keys made of Aa and BB');
       },
     };
   });
+
+  // Open addressing at load factor α = 2/3: the first check always happens; a second with chance α, a third
+  // with chance α², and so on. Laid end to end the checks add up to 1 ÷ (1 − α) = 3.
+  Walk.define('fig-probes', () => ({
+    figure: true, title: 'Expected checks at 2/3 full', w: 640, h: 250, maxw: 640,
+    render({ S }) {
+      const d = D();
+      const A = 2 / 3, X0 = 40, X1 = 600, U = (X1 - X0) / 3; // U pixels = one check
+      const names = ['1st check: always', '2nd: chance α = 2/3', '3rd: chance α² = 4/9', '4th: chance α³ = 8/27'];
+      let x = X0, k = 0, p = 1;
+      const pieces = [];
+      while (p * U >= 1.5 && k < 30) { pieces.push({ x, p, k }); x += p * U; p *= A; k++; }
+      pieces.slice(0, 4).forEach((r, i) => {
+        const y = 24 + i * 30;
+        S.put(`r${i}`, 'rect', { x: X0, y, width: r.p * U, height: 20, rx: 4, cls: `v-region ${i % 2 ? 'blue' : 'amber'}` }, 'nodes');
+        d.label(S, `rl${i}`, X0 + r.p * U + 8, y + 15, names[i], '', 'start');
+      });
+      const Y = 170;
+      pieces.forEach((r, i) => S.put(`s${i}`, 'rect', { x: r.x, y: Y, width: Math.max(1, r.p * U - 1), height: 24, rx: 3, cls: `v-region ${i % 2 ? 'blue' : 'amber'}` }, 'nodes'));
+      S.put('ruler', 'path', { d: `M${X0},${Y + 34} L${X1},${Y + 34}`, style: 'fill:none;stroke:var(--muted);stroke-width:1.5' }, 'edges');
+      for (let t = 0; t <= 3; t++) {
+        S.put(`t${t}`, 'line', { x1: X0 + t * U, y1: Y + 30, x2: X0 + t * U, y2: Y + 38, style: 'stroke:var(--muted);stroke-width:1.5' }, 'edges');
+        d.label(S, `tl${t}`, X0 + t * U, Y + 56, t === 3 ? '3 checks' : String(t), t === 3 ? 'v-txt-green' : '');
+      }
+      S.put('end', 'line', { x1: X1, y1: Y - 10, x2: X1, y2: Y + 34, style: 'stroke:var(--s-ans);stroke-width:2;stroke-dasharray:5 4' }, 'edges');
+      d.label(S, 'all', X0, Y - 12, 'all the checks, end to end:', '', 'start');
+    },
+  }));
 })();

@@ -47,7 +47,7 @@ print(f"2,048 flood keys:    {insert_all(flood):>10,} comparisons")</textarea>
 <div class="objectives">
   <h4>After this chapter you can</h4>
   <ul>
-    <li>Explain how a hash table finds a key in about one step, and what its load factor says about speed.</li>
+    <li>Explain how a hash table finds a key in about one step, the two ways it handles a collision, and what its load factor says about speed.</li>
     <li>Say why chosen keys can slow a hash table to a crawl, and how picking the hash function at random stops them.</li>
     <li>Push and pop on a heap in O(log n) time, sifting up and sifting down.</li>
     <li>Track groups with union–find, and say what union by rank and path compression each contribute.</li>
@@ -55,19 +55,45 @@ print(f"2,048 flood keys:    {insert_all(flood):>10,} comparisons")</textarea>
   </ul>
 </div>
 
-<h2>Hash tables: one short chain</h2>
-<p>Now the details behind the mail slots. A hash function turns a key into a number, which can be huge, and the table uses the remainder: the key goes in bucket number <i>hash mod m</i>, where m is the number of buckets.</p>
-<p>Two different keys can land in the same bucket. That's a <b>collision</b>, and it's normal: with more keys than buckets, it's certain. The simplest fix is <b>chaining</b>: each bucket holds a short list, its chain, of every key that landed there. A lookup checks only the keys in one chain.</p>
+<h2>Hash tables: round and round the ring</h2>
+<p>Under every Python <code>dict</code> is a plain, fixed-size array. Each slot is a bucket. So how does <code>d["greeting"]</code> find the right bucket right away, without searching? It hashes the key, and the hash says where to look. For that to work, a good hash function is:</p>
+<ol class="props">
+  <li><b>Deterministic.</b> Same input, same output. Every time. Python salts string hashes freshly for each run of Python, so <code>hash('greeting')</code> changes from one run to the next. Within one run the hash never changes, and that's all a dict needs. (Why salt it at all? That's the opening's story, and the next section.)</li>
+  <li><b>Fast.</b> Every <code>d[key]</code> starts by hashing <code>key</code>. Hashing is part of every lookup, so it has to be cheap. Password hashes like bcrypt are slow on purpose, around 0.1 s each, so attackers can't guess quickly. A dict that used one would need about 2 minutes to look up 1,000 keys.</li>
+  <li><b>Uniform.</b> Keys spread evenly over the buckets. Nobody gets crowded.</li>
+</ol>
+<p>The hash is a big number, and there are only a few buckets. Bend the array into a ring. The number counts its way around the ring, lap after lap, and wherever it stops, the remainder <code>hash % size</code>, is the bucket. Step through it, then try each of the other tables in the menu:</p>
 
-<div data-walk="hash-chain"></div>
+<div data-walk="hash-ring"></div>
 
-<p>Now switch the walkthrough to the flood. Each new key has to be compared with every key in the chain, to make sure it isn't already there. The chain grows by one with each key, so the comparisons go 0, 1, 2, 3, …, and add up the way insertion sort's do at its worst: n × (n − 1) ÷ 2. Doubling the table does nothing, because the keys share their whole hash, not just a bucket.</p>
+<p class="aside">The ring and most of the explanations in this section come from Chelsea Troy's <a href="https://chelseatroy.github.io/python-exercises/s2_hash_ring/s2_hash_ring.html">The Hash Ring</a>, where you can type in your own keys. It uses a small stand-in hash (0–999) for strings, as this walkthrough does, so you can count the laps. Python's real hashes are about 19 digits long.</p>
+
+<h3>Two ways to handle a collision</h3>
+<p>Two keys that want the same bucket are a <b>collision</b>, and collisions are normal. Languages split between two ways of handling them:</p>
+<table class="say">
+  <thead><tr><th>Separate chaining</th><th>Open addressing</th></tr></thead>
+  <tbody>
+    <tr><td>Colliding keys form a list hanging off the bucket. Finding one means walking the list.</td><td>Every key lives in the array itself. If its bucket is taken, it probes other buckets by a fixed rule until one is empty. Finding it later means following the same trail.</td></tr>
+    <tr><td>Java <code>HashMap</code> (long chains turn into trees), C++ <code>std::unordered_map</code>, C# <code>Dictionary</code>, JavaScript <code>Map</code> in V8, PHP arrays, Go before 1.24</td><td>Python <code>dict</code> and <code>set</code>, Rust <code>HashMap</code>, Ruby <code>Hash</code> since 2.4, Swift <code>Dictionary</code>, Abseil's <code>flat_hash_map</code>, Go since 1.24</td></tr>
+  </tbody>
+</table>
+<p>Why doesn't Python just try the next bucket, +1? With +1, colliding keys pile up in a run of full neighboring buckets, called a <b>cluster</b>. Any key that lands anywhere in a cluster has to walk to the end of it, and the cluster grows. Python's jump mixes in more of the hash every step, so the trail scatters around the ring:</p>
+<pre class="code">perturb = hash                          # keep a copy of the full hash to mix in later
+i = hash % size                         # start at the home bucket, the remainder
+while bucket i is taken:                # collision: try somewhere else
+    perturb &gt;&gt;= 5                       # shift 5 bits off, so each try uses new bits of the hash
+    i = (5 * i + 1 + perturb) % size    # jump: scramble i, add those bits, wrap around the ring</pre>
+<p>Open addressing has one more catch, in the menu's “Deleting”: emptying a bucket can break the trail to a key further along. So a deleted key leaves a <b>tombstone</b>, a mark that says “something used to be here, keep going.” Tombstone is a general programming word: mark it deleted instead of deleting it, so everything else keeps working. Databases do it too.</p>
+
+<h3>A flood on the ring</h3>
+<p>Now pick “A flood, and a resize” in the menu. Every key hangs off one bucket, and each new key has to be checked against every key before it, so the checks go 0, 1, 2, 3, …, and add up the way insertion sort's do at its worst: n × (n − 1) ÷ 2. Resizing does nothing, because the keys share their whole hash, not just a bucket.</p>
 
 <div class="predict" data-key="flood-4096">
   <p>The opening cell's 2,048 flood keys took about 2.1 million comparisons. Twelve pieces of "Aa" or "BB" make 4,096 flood keys. How many comparisons would those take?</p>
   <div class="reveal"><p><b>About 8.4 million: four times as many.</b> It's 4,096 × 4,095 ÷ 2 = 8,386,560. Double the keys and the work goes up four times, so an attacker gets a lot of damage from a little more data.</p></div>
 </div>
 
+<h3>Load factor: how full before it grows?</h3>
 <div class="note">
 <p><b>How to read the notation.</b> Hashing has a few symbols of its own. Each is a line of code.</p>
 <table class="say">
@@ -75,26 +101,43 @@ print(f"2,048 flood keys:    {insert_all(flood):>10,} comparisons")</textarea>
   <tbody>
     <tr><td>\(n\), \(m\)</td><td>"n," "m"</td><td>By custom, n is the number of keys stored and m is the number of buckets.</td></tr>
     <tr><td>\(h(k)\)</td><td>"h of k"</td><td>The hash function h applied to the key k: a function call, <code>h(k)</code>.</td></tr>
-    <tr><td>\(x \bmod m\)</td><td>"x mod m"</td><td>The remainder when x is divided by m, always from 0 to m − 1. In code: <code>x % m</code>.</td></tr>
+    <tr><td>\(x \bmod m\)</td><td>"x mod m"</td><td>The remainder when x is divided by m, always from 0 to m − 1: the steps left over after the whole laps. In code: <code>x % m</code>.</td></tr>
     <tr><td>\(\alpha\)</td><td>"alpha"</td><td>The <b>load factor</b>: keys per bucket. α is the Greek letter a. (Union–find uses the same letter for something else. See below.)</td></tr>
     <tr><td>\(\frac{n}{m}\) or \(n/m\)</td><td>"n over m"</td><td>n ÷ m. In code: <code>n / m</code>.</td></tr>
+    <tr><td>\(\alpha^2\)</td><td>"alpha squared"</td><td>α × α. In code: <code>alpha ** 2</code>.</td></tr>
     <tr><td>\(\Pr[\ldots]\)</td><td>"the probability that …"</td><td>How often the thing in the brackets happens, from 0 (never) to 1 (every time). See Randomized Algorithms.</td></tr>
     <tr><td>\(\le\)</td><td>"is at most"</td><td>Less than or equal to. In code: <code>&lt;=</code>.</td></tr>
   </tbody>
 </table>
 </div>
 
-<p>How long are the chains? On average, the number of keys divided by the number of buckets. That ratio is called the <b>load factor</b>:</p>
+<p>A fuller array wastes less space but gets more collisions. The <b>load factor</b> measures how full it is: keys ÷ buckets.</p>
 \[ \alpha = \frac{n}{m} \]
 <p class="say-it"><b>Say it:</b> "alpha equals n over m." In English: the load factor is the number of keys per bucket.</p>
-<pre class="code">load_factor = n / m      # keys per bucket: the average chain length</pre>
+<pre class="code">load_factor = n / m      # keys per bucket</pre>
 
-<p>Here are two tables with the same load factor, 64 keys in 16 buckets, drawn to the same scale: one block per key, stacked in its bucket.</p>
+<p>With chaining, α is the average length of a chain. Here are two chained tables with the same load factor, 64 keys in 16 buckets, drawn to the same scale: one block per key, stacked in its bucket.</p>
 
 <div data-walk="fig-towers" data-caption="Both tables hold 64 keys in 16 buckets, so both have α = 4: the dashed line. With ordinary keys, the stacks are ragged but short, and every chain stays close to the average. With the flood, the average is still 4, but it's meaningless: one chain holds all 64 keys. Drawing the two tables side by side on the same scale is Edward Tufte's “small multiples.”"></div>
 
-<p>The average is the same, but the experience is not. A hash table's speed depends on the keys being <b>spread out</b>. If the hash function sends keys to buckets as if at random, a lookup checks about \(1 + \alpha\) keys: its own bucket, plus that bucket's share of the others. Keep α small by doubling the buckets whenever the keys outnumber them, as the walkthrough did, and a lookup takes <b>O(1)</b> time on average. Doubling costs a pass over every key, but it happens only after the number of keys has doubled, so each insert pays a constant share of it.</p>
-<p>Everything rests on that "as if at random." Ordinary keys behave that way with almost any hash function. Chosen keys don't have to.</p>
+<p>With open addressing, α is the fraction of buckets in use, and it says how likely a collision is. When a new key arrives, its hash picks a bucket at random (that's the “uniform” in a good hash function). If the table is a fraction α full, the chance that bucket is already taken is simply α. At 2/3 full, a new key collides 2 times out of 3. If it collides, it probes another bucket, which is also taken with chance about α. So the chance of needing a third check is about α × α, a fourth α³, and so on:</p>
+
+<div data-walk="fig-probes" data-caption="At 2/3 full, every search makes a first check, makes a second 2/3 of the time, a third 4/9 of the time, and so on. Each piece is 2/3 as long as the one before, so laid end to end they never reach 3."></div>
+
+\[ 1 + \alpha + \alpha^2 + \alpha^3 + \cdots = \frac{1}{1 - \alpha} \]
+<p class="say-it"><b>Say it:</b> "One plus alpha plus alpha squared plus alpha cubed, and so on, equals one over one minus alpha." In English: the expected number of checks to find an empty bucket. At α = 2/3 that's 1 ÷ (1/3) = 3.</p>
+<pre class="code">checks, chance = 0, 1
+while chance &gt; 1e-12:
+    checks += chance          # this check happens with this chance
+    chance *= alpha           # the next one happens only if this bucket was taken too
+# checks ends up at 1 / (1 - alpha): 3.0 for alpha = 2/3</pre>
+<p>The collision chance grows in a straight line, but the cost multiplies, which is why a table that's 9/10 full needs 10 checks and one that's 99/100 full needs 100. A Python <code>dict</code> grows when it's 2/3 full: the next power of 2 that's at least 3 × the keys, and every key is re-hashed into the new array.</p>
+<p>Lowering the load factor doesn't prevent collisions. A table fills one key at a time, and the chance that <i>some</i> key has collided by now climbs much faster than α. It's the birthday problem: with 23 people, two probably share a birthday, even though there are 365 days. What the load factor controls is how long the trail is when a collision happens.</p>
+
+<h3>Why it's O(1)</h3>
+<p><b>Expected O(1): lookups.</b> A lookup never resizes, so there's no expensive step to spread out. Its cost depends on where keys happened to land. Averaged over that luck, it's at most 3 checks at any size. That's expected (or average-case) O(1). It's only true if the hash spreads keys evenly: with every key on the same hash, it's O(n).</p>
+<p><b>Amortized O(1): inserts.</b> Most inserts are cheap, and every so often one is very expensive. Each resize copies every key, but it also doubles the room, so the next resize waits twice as long. Spread over all the inserts, the copying adds up to about 2 extra moves per key at most. That's amortized O(1): an average over a whole run of operations, the same trick as Python's <code>list.append</code>.</p>
+<p>Everything rests on “if the hash spreads keys evenly.” Ordinary keys behave that way with almost any hash function. Chosen keys don't have to.</p>
 
 <h2>The defense: pick the hash function at random</h2>
 <p>To build the flood, an attacker needs to know the hash function. Java's is in its documentation: multiply by 31, add the next character. The defense is the one randomized quicksort used against bad inputs in the last chapter: <b>make a choice the attacker can't predict</b>. Choose the hash function at random each time the program starts.</p>
@@ -142,7 +185,8 @@ print(f'random_hash("BB") = {random_hash("BB"):,}')
 print(f"2,048 flood keys, random hash: {insert_all(flood, random_hash):,} comparisons")</textarea>
 </div>
 
-<p>Run it again and both hashes change, but the comparison count stays small. That's the answer to the opening's second question, and it's what the languages did. Python switched hash randomization on by default in <a href="https://docs.python.org/3/whatsnew/3.3.html">version 3.3</a>, in 2012: every time Python starts, string hashes get a fresh random ingredient, so the same word hashes differently from one run to the next. Python 3.4 then <a href="https://peps.python.org/pep-0456/">replaced its hash function</a> with <b>SipHash</b>, because researchers had shown that the random ingredient in the old one could be worked out from the outside. A random choice protects you only while it stays secret.</p>
+<p>Run it again and both hashes change, but the comparison count stays small. That's the answer to the opening's second question, and it's what the languages did. Python switched hash randomization on by default in <a href="https://docs.python.org/3/whatsnew/3.3.html">version 3.3</a>, in 2012: every time Python starts, string hashes get a fresh random ingredient. Python 3.4 then <a href="https://peps.python.org/pep-0456/">replaced its hash function</a> with <b>SipHash</b>, because researchers had shown that the random ingredient in the old one could be worked out from the outside. A random choice protects you only while it stays secret.</p>
+<p>Today CPython hashes a string's bytes with SipHash-1-3 (SipHash-2-4 from 3.4 to 3.10), mixed with a 128-bit secret key it picks at random every time Python starts. A good hash like this changes about half its bits when the input changes even a little. That's called the <b>avalanche effect</b>, and it's why <code>'user_1'</code> and <code>'user_2'</code> don't end up in neighboring buckets. You can check your own Python: <code>import sys; sys.hash_info.algorithm</code>.</p>
 
 <div class="quiz">
   <div class="q"><p>A server picks a random hash function when it starts, and keeps it for months. An attacker can send requests and time the responses. What's the risk?</p></div>
@@ -153,7 +197,171 @@ print(f"2,048 flood keys, random hash: {insert_all(flood, random_hash):,} compar
   </div>
 </div>
 
-<p class="aside">Python's <code>dict</code> doesn't use chains. It uses <b>open addressing</b>: a key whose bucket is taken tries other buckets in a fixed order, and every key lives in one big list. The flood hurts it the same way, and the same random hash protects it.</p>
+<p class="aside">Not every key gets the secret. An <code>int</code>'s hash is its remainder after dividing by the prime 2<sup>61</sup> − 1, with no key at all: <code>hash(42) == 42</code> in every Python process, and every multiple of 2<sup>61</sup> − 1 hashes to 0. So a dict whose int keys come from strangers can still be flooded. For more on how Python hashes each type, see Chelsea Troy's <a href="https://chelseatroy.github.io/python-exercises/s2_python_hash/s2_python_hash.html">What Hash Does Python Use?</a>; for the load-factor trade-off with sliders, see <a href="https://chelseatroy.github.io/python-exercises/s2_load_factor/s2_load_factor.html">Choosing a Load Factor</a>.</p>
+
+<h2>Your turn: open addressing</h2>
+<p>Write the three operations of an open-addressing table with +1 probing: <code>find</code>, <code>insert</code> and <code>delete</code>. The table is a plain list. An empty bucket holds <code>EMPTY</code>, and a deleted key leaves <code>TOMBSTONE</code>. The tests use integer keys, which hash to themselves, so you can work out every trail by hand. They check your answers against a Python <code>set</code> over hundreds of random operations, and count how many buckets your <code>find</code> reads.</p>
+
+<div class="py exercise" data-title="Your turn: open addressing">
+<textarea class="src">EMPTY = None
+TOMBSTONE = object()     # a unique marker: "something used to be here, keep going"
+
+def find(table, key):
+    """Return the index of the bucket holding key, or None if key isn't in the table.
+    Start at hash(key) % len(table) and try the next bucket (+1, wrapping around) until you
+    find key or reach an EMPTY bucket. Walk past tombstones."""
+    # Your code here
+
+
+def insert(table, key):
+    """Put key in the table, unless it's already there. Search its whole trail first;
+    store it in the first tombstone you passed, or else in the EMPTY bucket that ended the trail."""
+    # Your code here
+
+
+def delete(table, key):
+    """If key is in the table, replace it with TOMBSTONE."""
+    # Your code here
+</textarea>
+<pre class="tests">import random
+from booktest import expect, fail, WatchedList
+
+def show(t):
+    return "[" + ", ".join("†" if x is TOMBSTONE else repr(x) for x in t) + "]"
+
+def call(what, f, *args):
+    try:
+        return f(*args)
+    except IndexError:
+        fail(f"{what} stopped with an IndexError. When the trail reaches the end of the list, it should wrap "
+             "around to bucket 0: use (i + 1) % len(table).")
+    except Exception as e:
+        fail(f"{what} stopped with an error: {type(e).__name__}: {e}")
+
+# 1. Three keys with the same home, bucket 1, in a table of 8.
+t = [EMPTY] * 8
+for k in (1, 9, 17):
+    call(f"insert(table, {k})", insert, t, k)
+expect(show(t), show([EMPTY, 1, 9, 17, EMPTY, EMPTY, EMPTY, EMPTY]), "the table after inserting 1, 9, 17",
+       "All three hash to bucket 1 (1 % 8, 9 % 8 and 17 % 8 are all 1). The first takes bucket 1; each later "
+       "one tries the next bucket until it finds an empty one.")
+expect(call("find(table, 17)", find, t, 17), 3, "find(table, 17)")
+expect(call("find(table, 25)", find, t, 25), None, "find(table, 25)",
+       "25 also starts at bucket 1. Follow the trail: 1, 9, 17, then bucket 4 is EMPTY, so 25 isn't there.")
+
+# 2. Wrapping around the end.
+t = [EMPTY] * 8
+for k in (7, 15):
+    call(f"insert(table, {k})", insert, t, k)
+expect(show(t), show([15, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, 7]), "the table after inserting 7, 15",
+       "15 starts at bucket 7, which 7 already holds. The next bucket after the last one is bucket 0.")
+
+# 3. Delete leaves a tombstone, and find walks past it.
+t = [EMPTY] * 8
+for k in (1, 9, 17):
+    insert(t, k)
+call("delete(table, 9)", delete, t, 9)
+if t[2] is EMPTY:
+    fail("After delete(table, 9), bucket 2 is EMPTY. But 17's trail runs through bucket 2: find(table, 17) "
+         "would now stop there and say 17 isn't in the table. Leave TOMBSTONE instead.")
+expect(t[2] is TOMBSTONE, True, "table[2] is TOMBSTONE, after delete(table, 9)")
+expect(call("find(table, 17)", find, t, 17), 3, "find(table, 17), after deleting 9",
+       "Bucket 2 holds a tombstone now. A tombstone means 'something used to be here, keep going': walk past it.")
+expect(find(t, 9), None, "find(table, 9), after deleting 9", "A tombstone isn't the key: don't stop and report it as found.")
+
+# 4. Insert searches the whole trail before reusing a tombstone.
+call("insert(table, 17)", insert, t, 17)
+if sum(1 for x in t if x == 17 and x is not TOMBSTONE) &gt; 1:
+    fail(f"After inserting 17 again, the table is {show(t)}: 17 is in it twice. Before using a tombstone, "
+         "search the whole trail: the key might already be further along.")
+call("insert(table, 25)", insert, t, 25)
+expect(show(t), show([EMPTY, 1, 25, 17, EMPTY, EMPTY, EMPTY, EMPTY]), "the table after inserting 17 again, then 25",
+       "17 is already in bucket 3, so nothing changes. 25 isn't anywhere on the trail, so it goes in the first "
+       "tombstone it passed: bucket 2.")
+call("delete(table, 99)", delete, t, 99)
+expect(show(t), show([EMPTY, 1, 25, 17, EMPTY, EMPTY, EMPTY, EMPTY]), "the table after delete(table, 99)",
+       "99 isn't in the table, so delete should change nothing.")
+
+# 5. Hundreds of random operations, checked against a set.
+rnd = random.Random(3)
+for trial in range(150):
+    size = rnd.choice([8, 16])
+    t, ref = [EMPTY] * size, set()
+    for step in range(25):
+        k = rnd.randrange(3 * size)
+        op = rnd.choice(["insert", "insert", "delete", "find"])
+        if op == "insert" and sum(x is not EMPTY for x in t) &lt; size - 2:
+            call(f"insert(table, {k})", insert, t, k); ref.add(k)
+        elif op == "delete":
+            call(f"delete(table, {k})", delete, t, k); ref.discard(k)
+        live = [x for x in t if x is not EMPTY and x is not TOMBSTONE]
+        if sorted(live) != sorted(ref):
+            fail(f"After a run of inserts and deletes, the table holds {sorted(live)}, but it should hold exactly "
+                 f"{sorted(ref)}. The table is {show(t)}.")
+        for q in range(3 * size):
+            i = call(f"find(table, {q})", find, t, q)
+            if (i is not None) != (q in ref) or (i is not None and t[i] != q):
+                fail(f"In the table {show(t)}, find(table, {q}) returned {i!r}, but {q} is "
+                     f"{'in' if q in ref else 'not in'} the table.")
+
+# 6. The approach: find stops at the first EMPTY bucket.
+t = WatchedList([EMPTY] * 64)
+for k in (3, 67, 131):
+    insert(t, k)
+t.reads = 0
+find(t, 195)
+if t.reads &gt; 20:
+    fail(f"find(table, 195) is right, but it read {t.reads} buckets in a table of 64. 195 starts at bucket 3; "
+         "the trail is 3, 4, 5, then bucket 6 is EMPTY. An EMPTY bucket ends every trail, so find can stop there.")
+print("All tests passed: your table finds, inserts and deletes correctly, walks past tombstones, and never "
+      "stores a key twice.")
+</pre>
+<pre class="solution">
+EMPTY = None
+TOMBSTONE = object()     # a unique marker: "something used to be here, keep going"
+
+def find(table, key):
+    """Return the index of the bucket holding key, or None if key isn't in the table."""
+    size = len(table)
+    i = hash(key) % size
+    for _ in range(size):
+        slot = table[i]
+        if slot is EMPTY:
+            return None                      # an empty bucket ends the trail
+        if slot is not TOMBSTONE and slot == key:
+            return i
+        i = (i + 1) % size                   # next bucket, wrapping around
+    return None
+
+
+def insert(table, key):
+    """Put key in the table, unless it's already there."""
+    size = len(table)
+    i = hash(key) % size
+    first_tomb = None
+    for _ in range(size):
+        slot = table[i]
+        if slot is EMPTY:
+            break                            # end of the trail: key isn't here
+        if slot is TOMBSTONE:
+            if first_tomb is None:
+                first_tomb = i               # remember it, but keep searching
+        elif slot == key:
+            return                           # already in the table
+        i = (i + 1) % size
+    else:
+        if first_tomb is None:
+            raise RuntimeError("the table is full")
+    table[first_tomb if first_tomb is not None else i] = key
+
+
+def delete(table, key):
+    """If key is in the table, replace it with TOMBSTONE."""
+    i = find(table, key)
+    if i is not None:
+        table[i] = TOMBSTONE
+</pre>
+</div>
 
 <h2>Heaps: the smallest, always on top</h2>
 <p>Lots of algorithms need a to-do list where the most urgent item always comes next: the closest unfinished vertex in Dijkstra's algorithm, the cheapest edge in Prim's, the next event in a simulation. That's a <b>priority queue</b>. It needs two operations: <b>push</b> an item, and <b>pop</b> the smallest.</p>

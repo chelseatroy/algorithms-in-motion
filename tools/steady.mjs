@@ -17,7 +17,7 @@ for (const width of [1280, 700]) {
       if (ta) { await ta.fill('x'); await (await card.$('.lock')).click(); }
     }
     await page.waitForTimeout(400);
-    const walks = await page.$$('.walk');
+    const walks = await page.$$('.walk, .reel');
     for (const w of walks) {
       const name = await w.evaluate((e) => e.dataset.walk);
       const next = await w.$('[data-a=next]');
