@@ -104,6 +104,81 @@
       draw.chips('Settled:', [...st.settled].map((n) => ({ t: `${n} · ${st.dist[n]}`, cls: 'st-done' })));
   }
 
+
+  // The same run, redrawn by distance (after Lima's radial forms): s at the centre, every node at a radius
+  // equal to its true distance from s. Settling nodes in Dijkstra's order is a ripple spreading outward:
+  // the settled region is always a disc, and the shortest-path tree grows as branches from the centre.
+  (function ripples() {
+    const names = Object.keys(G.nodes);
+    const dist = {}, par = {}, order = [];
+    names.forEach((n) => { dist[n] = Infinity; par[n] = null; });
+    dist[SRC] = 0;
+    const done = new Set();
+    for (;;) {
+      const u = names.filter((n) => !done.has(n) && dist[n] < Infinity).sort((x, y) => dist[x] - dist[y])[0];
+      if (!u) break;
+      done.add(u); order.push(u);
+      for (const e of G.edges.filter((x) => x.u === u)) if (!done.has(e.v) && dist[u] + e.w < dist[e.v]) { dist[e.v] = dist[u] + e.w; par[e.v] = u; }
+    }
+    const CX = 230, CY = 225, U = 18;                         // U pixels per unit of distance
+    const ANG = { s: 0, b: 205, a: 150, c: 95, d: 40, e: 128, t: 345 };  // degrees, chosen so branches don't cross
+    const pos = (n) => {
+      const r = dist[n] * U, th = ((ANG[n] - 90) * Math.PI) / 180;
+      return [CX + r * Math.cos(th), CY + r * Math.sin(th)];
+    };
+    const maxD = Math.max(...names.map((n) => dist[n]));
+
+    const steps = [{
+      title: 'The same graph, redrawn by distance',
+      body: `<p>Same nodes, same roads, same run of Dijkstra. Only the layout changes: <b>s is at the centre, and every node sits at its true distance from s</b>. The faint circles are distances 2, 4, 6, and so on.</p>
+        <p>Dijkstra doesn't know these distances yet. Watch what its order of settling looks like in this picture.</p>`,
+      state: { k: 0 },
+    }];
+    order.forEach((u, k) => {
+      steps.push({
+        title: k === 0 ? 'Settle s: the ripple starts' : `Settle ${u}, at distance ${dist[u]}`,
+        body: k === 0
+          ? `<p>The settled region (blue) starts as a single point.</p>`
+          : `<p>Dijkstra always settles the <b>nearest</b> unsettled node, so the settled region grows outward like a ripple in a pond, and is always a disc. It now reaches distance ${dist[u]}, and ${u} joins it.</p>
+             <p>${u}'s route comes from ${par[u]}: a new branch of the tree.</p>`,
+        state: { k: k + 1 },
+      });
+    });
+    steps.push({
+      title: 'A tree of shortest routes, growing outward',
+      body: `<p>The branches are the shortest-path tree: every node's best route back to s. Dijkstra grows it from the centre outward, one ring of distance at a time, and <b>never needs to revisit a node inside the ripple</b>. That's why settling is safe: nothing outside the disc can lead back in with a shorter route, because roads never have negative length.</p>`,
+      state: { k: order.length, final: true },
+    });
+
+    function render({ S, draw }, st) {
+      const settled = new Set(order.slice(0, st.k));
+      const radius = st.k ? dist[order[st.k - 1]] * U : 0;
+      for (let d = 2; d <= maxD + 1; d += 2) {
+        S.put(`rr:${d}`, 'circle', { cx: CX, cy: CY, r: d * U, style: 'fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 4' }, 'bg');
+        const th = (-150 * Math.PI) / 180;  // labels up and to the left, where no node sits
+        draw.text(S, `rl:${d}`, CX + d * U * Math.cos(th), CY + d * U * Math.sin(th) + 4, String(d), { cls: 'v-axis mono', anchor: 'middle' });
+      }
+      S.put('ripple', 'circle', { cx: CX, cy: CY, r: radius + (st.k ? 10 : 0),
+        style: 'fill:var(--s-done-fill);stroke:var(--s-done);stroke-width:2;opacity:0.8;transition:r .9s ease-out' }, 'bg');
+      // Every road, faint (the layer underneath); the tree's branches, strong.
+      G.edges.forEach((e) => {
+        const [x1, y1] = pos(e.u), [x2, y2] = pos(e.v);
+        const branch = par[e.v] === e.u && settled.has(e.v);
+        S.put(`re:${e.u}${e.v}`, 'line', { x1, y1, x2, y2,
+          style: branch ? `stroke:var(--s-${st.final ? 'ans' : 'done'});stroke-width:3.5` : 'stroke:var(--s-idle);stroke-width:1;opacity:0.5' }, 'edges');
+      });
+      names.forEach((n) => {
+        const [x, y] = pos(n);
+        const cls = st.final ? 'st-ans' : n === order[st.k - 1] ? 'st-cur' : settled.has(n) ? 'st-done' : '';
+        S.put(`rn:${n}`, 'g', { cls: `v-node ${cls}`, pos: [x, y] }, 'nodes');
+        S.put(`rn:${n}:c`, 'circle', { parent: `rn:${n}`, r: 13 });
+        S.put(`rn:${n}:t`, 'text', { parent: `rn:${n}`, y: 5, 'text-anchor': 'middle', text: n });
+      });
+      return '';
+    }
+    Walk.define('dijkstra-ripples', () => ({ title: 'Dijkstra as a ripple', w: 460, h: 460, steps, render, speed: 1700 }));
+  })();
+
   Walk.define('dijkstra', () => ({ title: 'Dijkstra’s algorithm', w: 660, h: 380, steps: trace(), render }));
   Walk.define('dijkstra-hero', () => ({ title: 'Dijkstra’s algorithm', w: 660, h: 380, steps: trace(), render: (c, s) => { render(c, s); } }));
 })();

@@ -49,6 +49,10 @@
 
 <div data-walk="dijkstra"></div>
 
+<p>The order Dijkstra settles nodes in has a shape, but it's hard to see when the nodes are laid out like a map. Here's the same run again, with each node moved to its true distance from s:</p>
+
+<div data-walk="dijkstra-ripples"></div>
+
 <h3>Why settling is safe</h3>
 <div data-walk="fig-dijkstra-proof" data-caption="In pictures: suppose some route P to u (red) were shorter than u's estimate. P starts inside the settled region, so it has to leave it somewhere, along an edge x→y. y is on the frontier, and u was picked because it had the smallest estimate on the frontier, so y's estimate is at least u's. The rest of P, from y on to u, can only add length, because no edge is negative. So P can't be shorter after all."></div>
 <p>The same argument, written out. The key claim: when \(u\) is chosen as the frontier node with the smallest \(d[u]\), then \(d[u]=\delta(s,u)\).</p>
