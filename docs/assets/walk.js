@@ -318,6 +318,51 @@
     }
   }
 
+
+  // A reel: a short animation that plays by itself, for a chapter's opening case. No steps to click
+  // through, just one pause button. It plays while on screen, holds its last frame, then starts over.
+  // With reduced motion it shows the last frame and waits for the button.
+  function reel(host, def) {
+    host.classList.add('vfig', 'reel');
+    host.innerHTML = `<svg viewBox="0 0 ${def.w} ${def.h}" role="img"></svg><div class="reel-bar"><button type="button">❚❚ Pause</button></div>`;
+    const svg = host.querySelector('svg');
+    svg.setAttribute('aria-label', def.title || 'Animation');
+    if (def.maxw) svg.style.maxWidth = def.maxw + 'px';
+    const btn = host.querySelector('button');
+    const S = new Stage(svg);
+    const frames = def.frames, last = frames.length - 1;
+    let i = 0, timer = null, visible = false, paused = false;
+    const show = (k) => { i = k; S.begin(); def.render({ S, draw, svg }, frames[k], k); S.end(); };
+    const tick = () => {
+      if (!host.isConnected) return stop();
+      if (i === last) { show(0); return schedule(def.ms || 160); }
+      show(i + 1);
+      schedule(i === last ? def.hold || 3500 : def.ms || 160);
+    };
+    const schedule = (ms) => { clearTimeout(timer); timer = setTimeout(tick, ms); };
+    const stop = () => { clearTimeout(timer); timer = null; };
+    const label = () => { btn.textContent = paused ? (i === last ? '↻ Play again' : '▶ Play') : '❚❚ Pause'; };
+    const run = () => { if (!paused && visible && !timer) schedule(i === last ? 600 : def.ms || 160); };
+    btn.onclick = () => {
+      paused = !paused;
+      if (paused) stop(); else { if (i === last) show(0); run(); }
+      label();
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { paused = true; show(last); label(); }
+    else show(0);
+    new IntersectionObserver((es) => {
+      visible = es.some((e) => e.isIntersecting);
+      if (visible) run(); else stop();
+    }, { threshold: 0.4 }).observe(host);
+    if (host.dataset.caption) {
+      const cap = document.createElement('div');
+      cap.className = 'cap';
+      cap.innerHTML = host.dataset.caption;
+      host.appendChild(cap);
+      if (window.Book) window.Book.math(cap);
+    }
+  }
+
   // A non-interactive looping version for the cover.
   function loop(host, def, ms = 1400) {
     host.innerHTML = `<svg viewBox="0 0 ${def.w} ${def.h}" role="img" aria-label="${esc(def.title)} running"></svg>`;
@@ -337,6 +382,7 @@
     build(name, host) {
       const def = defs[name]();
       if (def.mount) return def.mount(host, mount);
+      if (def.reel) return reel(host, def);
       if (def.figure) return figure(host, def);
       return mount(host, def);
     },

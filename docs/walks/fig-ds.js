@@ -120,4 +120,46 @@
       d.label(S, 'h7', tx, 258, 'about 1 in 8: 12 or 13 of 100.', '', 'start');
     },
   }));
+
+  // The opening case: 16 ordinary words and 16 keys glued from "Aa" and "BB", poured into two hash tables
+  // of 8 buckets at the same pace. Each new key (red) is compared with every key already in its bucket
+  // (amber), to rule out a duplicate.
+  Walk.define('reel-flood', () => {
+    const M = 8;
+    const ordinary = 'plum,kiwi,fig,lime,pear,date,yam,leek,okra,kale,corn,bean,taro,sage,mint,dill'.split(',');
+    const flood = Array.from({ length: 16 }, (_, k) => Array.from({ length: 4 }, (_, b) => ((k >> (3 - b)) & 1 ? 'BB' : 'Aa')).join(''));
+    const fill = (keys) => {
+      const buckets = Array.from({ length: M }, () => []), out = [{ buckets: buckets.map((c) => [...c]), comps: 0 }];
+      let comps = 0;
+      for (const k of keys) {
+        const b = javaHash(k) % M, checked = [...buckets[b]];
+        comps += checked.length;
+        buckets[b].push(k);
+        out.push({ buckets: buckets.map((c) => [...c]), comps, cur: k, checked, line: `+ "${k}" → bucket ${b}` });
+      }
+      out.push({ ...out[out.length - 1], cur: null, checked: [], line: '' });
+      return out;
+    };
+    const L = fill(ordinary), R = fill(flood);
+    const frames = L.map((l, k) => ({ l, r: R[k], end: k === L.length - 1 }));
+    return {
+      reel: true, title: 'Two hash tables filling up', w: 640, h: 300, maxw: 640, frames, ms: 520, hold: 4500,
+      render({ S }, f) {
+        const d = D(), CW = 30, CG = 6, BH = 10, VG = 2, BASE = 250;
+        const panel = (key, x0, st, name) => {
+          d.label(S, `${key}n`, x0 + (M * (CW + CG)) / 2, 18, name, '');
+          d.label(S, `${key}k`, x0 + (M * (CW + CG)) / 2, 40, st.line || ' ', 'v-axis mono');
+          st.buckets.forEach((chain, b) => chain.forEach((k, i) => {
+            const cls = k === st.cur ? 'red' : st.checked && st.checked.includes(k) ? 'amber' : 'blue';
+            const stroke = { red: '--s-cur', amber: '--s-front', blue: '--s-done' }[cls];
+            S.put(`${key}:${k}`, 'rect', { x: x0 + b * (CW + CG), y: BASE - (i + 1) * (BH + VG), width: CW, height: BH, rx: 2, cls: `v-fill-${cls}`, style: `stroke:var(${stroke});stroke-width:1.2` }, 'nodes');
+          }));
+          S.put(`${key}base`, 'line', { x1: x0 - 4, y1: BASE + 1, x2: x0 + M * (CW + CG) - CG + 4, y2: BASE + 1, style: 'stroke:var(--muted);stroke-width:1.5' }, 'edges');
+          d.label(S, `${key}c`, x0 + (M * (CW + CG)) / 2, BASE + 28, `${st.comps} comparisons`, f.end ? (key === 'r' ? 'v-txt-red' : 'v-txt-green') : '');
+        };
+        panel('l', 24, f.l, '16 ordinary words');
+        panel('r', 340, f.r, '16 keys made of Aa and BB');
+      },
+    };
+  });
 })();

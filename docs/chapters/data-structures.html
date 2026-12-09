@@ -5,7 +5,9 @@
 <p>In August 2003, at a security conference in Washington, D.C., Scott Crosby and Dan Wallach of Rice University described how they had knocked out a network's burglar alarm with a trickle of data. The alarm was Bro, an <b>intrusion detection system</b>: a program that watches every packet on a network for signs of attack. Using less bandwidth than a dial-up modem, they sent it carefully chosen packets. After six minutes, Bro was using all of its processor and dropping as much as 71% of the traffic it was supposed to be watching.</p>
 <p>They didn't exploit a bug. Their weapon was Bro's <b>hash table</b>, the structure behind every Python <code>dict</code> and <code>set</code>, which finds a key in about one step. They showed the same attack on Perl and on the Squid web proxy.</p>
 <p>Eight years later, on 28 December 2011, Alexander Klink and Julian Wälde showed that it still worked, almost everywhere. A web server puts the fields of a submitted form into a hash table, and Java, PHP, Python and Ruby were all vulnerable. One request full of chosen field names could hold a processor at 100% for up to several hours. The advisory called the attack "practically identical" to the one from 2003.</p>
-<p>Here's how the keys get chosen. Java's documentation gives its string hash exactly: start at 0, and for each character, multiply by 31 and add the character's code. "A" is 65 and "a" is 97, so "Aa" hashes to 65 × 31 + 97 = 2112. "B" is 66, so "BB" hashes to 66 × 31 + 66 = 2112. Glue "Aa" and "BB" together in any order and every key of the same length hashes the same way. Eleven pieces make 2,048 keys with one hash. Try them on a simple hash table:</p>
+<p>Here's what that looks like, on a small scale. Two hash tables with 8 buckets each get 16 keys apiece, one at a time. Every new key (red) has to be compared with each key already in its bucket (amber), to make sure it isn't a duplicate:</p>
+<div data-walk="reel-flood" data-caption="Left, 16 ordinary words spread across the buckets: 12 comparisons in all. Right, 16 keys made of “Aa” and “BB” all land in one bucket, and each one is compared with every key before it: 0 + 1 + 2 + … + 15 = 120 comparisons."></div>
+<p>Here's how the keys get chosen. <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html#hashCode()">Java's documentation</a> gives its string hash exactly: start at 0, and for each character, multiply by 31 and add the character's code. "A" is 65 and "a" is 97, so "Aa" hashes to 65 × 31 + 97 = 2112. "B" is 66, so "BB" hashes to 66 × 31 + 66 = 2112. Glue "Aa" and "BB" together in any order and every key of the same length hashes the same way. Eleven pieces make 2,048 keys with one hash. Try them on the same kind of hash table:</p>
 <div class="py" data-title="A hash table, flooded">
 <textarea class="src">import itertools, random, string
 
@@ -38,7 +40,7 @@ print(f"2,048 ordinary keys: {insert_all(ordinary):>10,} comparisons")
 print(f"2,048 flood keys:    {insert_all(flood):>10,} comparisons")</textarea>
 </div>
 <p>Same table, same number of keys, a thousand times the work. Two questions, then. <b>Why does a shared hash cost so much?</b> And <b>how can a hash table protect itself</b> from keys chosen by someone who has read its source code?</p>
-<p class="source">Sources: Scott A. Crosby and Dan S. Wallach, “Denial of Service via Algorithmic Complexity Attacks,” 12th USENIX Security Symposium, 2003; oCERT advisory 2011-003, “Multiple implementations denial-of-service via hash algorithm collision,” 28 December 2011.</p>
+<p class="source">Sources: Scott A. Crosby and Dan S. Wallach, “<a href="https://www.usenix.org/legacy/events/sec03/tech/full_papers/crosby/crosby.pdf">Denial of Service via Algorithmic Complexity Attacks</a>,” 12th USENIX Security Symposium, 2003; oCERT advisory 2011-003, “<a href="https://ocert.org/advisories/ocert-2011-003.html">Multiple implementations denial-of-service via hash algorithm collision</a>,” 28 December 2011.</p>
 </div>
 
 <div class="objectives">
@@ -99,7 +101,7 @@ print(f"2,048 flood keys:    {insert_all(flood):>10,} comparisons")</textarea>
 
 <div data-walk="fig-random-hash" data-caption="One hundred hash functions, each with its own random base r, each sending keys to 8 buckets. A red square is a function that puts “Aa” and “BB” in the same bucket. It happens about one time in eight: exactly as often as it would for two keys dropped into 8 buckets at random. No pair of keys does better."></div>
 
-<p>A family of hash functions with that property is called <b>universal</b>. J. Lawrence Carter and Mark Wegman defined it in 1977: pick a function from the family at random, and any two different keys land in the same bucket with probability at most 1 in m.</p>
+<p>A family of hash functions with that property is called <b>universal</b>. J. Lawrence Carter and Mark Wegman <a href="https://doi.org/10.1145/800105.803400">defined it in 1977</a>: pick a function from the family at random, and any two different keys land in the same bucket with probability at most 1 in m.</p>
 \[ \Pr[\,h(x) = h(y)\,] \le \frac{1}{m} \quad \text{for any two different keys } x \text{ and } y \]
 <p class="say-it"><b>Say it:</b> "The probability that h of x equals h of y is at most one over m, for any two different keys x and y." In English: whichever two keys you pick, they share a bucket no more often than chance would allow.</p>
 <pre class="code">h = random.choice(family)              # picked once, after the keys are already decided
@@ -139,7 +141,7 @@ print(f'random_hash("BB") = {random_hash("BB"):,}')
 print(f"2,048 flood keys, random hash: {insert_all(flood, random_hash):,} comparisons")</textarea>
 </div>
 
-<p>Run it again and both hashes change, but the comparison count stays small. That's the answer to the opening's second question, and it's what the languages did. Python switched hash randomization on by default in version 3.3, in 2012: every time Python starts, string hashes get a fresh random ingredient, so the same word hashes differently from one run to the next. Python 3.4 then replaced its hash function with <b>SipHash</b>, because researchers had shown that the random ingredient in the old one could be worked out from the outside. A random choice protects you only while it stays secret.</p>
+<p>Run it again and both hashes change, but the comparison count stays small. That's the answer to the opening's second question, and it's what the languages did. Python switched hash randomization on by default in <a href="https://docs.python.org/3/whatsnew/3.3.html">version 3.3</a>, in 2012: every time Python starts, string hashes get a fresh random ingredient, so the same word hashes differently from one run to the next. Python 3.4 then <a href="https://peps.python.org/pep-0456/">replaced its hash function</a> with <b>SipHash</b>, because researchers had shown that the random ingredient in the old one could be worked out from the outside. A random choice protects you only while it stays secret.</p>
 
 <div class="quiz">
   <div class="q"><p>A server picks a random hash function when it starts, and keeps it for months. An attacker can send requests and time the responses. What's the risk?</p></div>
@@ -214,7 +216,7 @@ print("popped in order:", [heapq.heappop(heap) for _ in range(8)])</textarea>
 <pre class="code">assert size[root] &gt;= 2 ** rank[root]       # always true with union by rank
 # so rank[root] &lt;= log2(n), and a find takes at most about log2(n) steps</pre>
 
-<p><b>Path compression</b> then flattens whatever a find walks through, so each long path is walked only once. Together, the two tricks make a long run of operations cost so close to one step each that the difference doesn't matter. Robert Tarjan proved in 1975 that the cost per operation grows like the <b>inverse Ackermann function</b>, written \(\alpha(n)\). It's a different α from the load factor, and it grows so slowly that it stays at most 4 for any n that could fit in a computer.</p>
+<p><b>Path compression</b> then flattens whatever a find walks through, so each long path is walked only once. Together, the two tricks make a long run of operations cost so close to one step each that the difference doesn't matter. Robert Tarjan <a href="https://doi.org/10.1145/321879.321884">proved in 1975</a> that the cost per operation grows like the <b>inverse Ackermann function</b>, written \(\alpha(n)\). It's a different α from the load factor, and it grows so slowly that it stays at most 4 for any n that could fit in a computer.</p>
 
 <div class="quiz">
   <div class="q"><p>Your union–find uses path compression but not union by rank. What can go wrong?</p></div>

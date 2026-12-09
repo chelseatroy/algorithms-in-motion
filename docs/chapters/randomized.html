@@ -5,7 +5,9 @@
 <p>In the summer of 1991, at Bell Labs in New Jersey, Allan Wilks and Rick Becker started a sort that should have taken a few minutes. Hours later it was still running. Had they not stopped it, it would have gone on for weeks.</p>
 <p>The sort wasn't new, and it wasn't careless. It was <code>qsort</code>, the standard sort in the C library, a quicksort that Lee McMahon had written almost twenty years earlier. It shipped with the Seventh Edition of Unix, became the model for many other systems' sorts, and had worked faithfully the whole time. What was new was the input: a list that rises and then falls, 1, 2, 3, …, n, n, …, 3, 2, 1. It's called an <b>organ-pipe</b> list, after the shape of a row of organ pipes.</p>
 <p>Their colleagues Jon Bentley and Doug McIlroy went looking for a better sort. They checked a dozen versions of Unix and found that every one had a <code>qsort</code> that could easily be driven to the same kind of slowdown.</p>
-<p>Here's a simple quicksort that always uses the middle item of the list as its pivot. It isn't the Bell Labs code, but it trips over the same input. Try it on a shuffled list, then on an organ-pipe list of the same numbers:</p>
+<p>Here's the same thing in miniature: one quicksort, always pivoting on the middle item, run on two lists of the same 80 numbers. Both get the same number of comparisons per frame. A bar turns green once it's in its final place.</p>
+<div data-walk="reel-organ" data-caption="Left, the numbers shuffled: sorted after 444 comparisons. Right, the same numbers as an organ pipe: 1,600 comparisons, more than three times as many, and the gap grows with the list."></div>
+<p>Here's that quicksort in code. It isn't the Bell Labs code, but it trips over the same input. Try it at full size, on 4,000 numbers:</p>
 <div class="py" data-title="A sort that should have taken minutes">
 <textarea class="src">import random
 
@@ -33,7 +35,7 @@ print(f"organ pipe: {quicksort_comparisons(organ_pipe):>10,} comparisons")</text
 </div>
 <p>Same numbers, same code, and about 80 times the work. Bentley and McIlroy reported the same count: n² comparisons for an organ-pipe list of 2n numbers. Double the list and it gets four times worse. A run of minutes becomes a run of weeks.</p>
 <p>Two questions, then. <b>What is it about that shape?</b> And <b>how could a sort protect itself from every input</b>, including inputs no one has thought of yet?</p>
-<p class="source">Source: Jon Bentley and M. Douglas McIlroy, “Engineering a Sort Function,” <i>Software: Practice and Experience</i> 23(11), 1993.</p>
+<p class="source">Source: Jon Bentley and M. Douglas McIlroy, “<a href="https://doi.org/10.1002/spe.4380231105">Engineering a Sort Function</a>,” <i>Software: Practice and Experience</i> 23(11), 1993.</p>
 </div>
 
 <div class="objectives">
@@ -104,7 +106,7 @@ for name, rule in rules.items():
 <p>The random rule doesn't care which list it gets.</p>
 
 <h2>Why choose at random?</h2>
-<p>Every fixed pivot rule has some input that defeats it. Someone who has read your code can build that input on purpose, and real data can stumble into it by accident, as an organ-pipe list did in 1991. A <b>random</b> pivot has no bad input. Hoare suggested it himself, in his original paper on quicksort. Every list gets the same treatment: a fresh roll of the dice at every step.</p>
+<p>Every fixed pivot rule has some input that defeats it. Someone who has read your code can build that input on purpose, and real data can stumble into it by accident, as an organ-pipe list did in 1991. A <b>random</b> pivot has no bad input. Hoare suggested it himself, in his <a href="https://doi.org/10.1093/comjnl/5.1.10">original paper on quicksort</a>. Every list gets the same treatment: a fresh roll of the dice at every step.</p>
 <p>What's promised changes too. Instead of "this input is fast," the promise is: <b>on every input, the running time averaged over the dice rolls is fast</b>. That average is called the <b>expected running time</b>. The sorted answer is always correct; only the time varies from run to run, and a slow run is both very unlikely and impossible to cause on purpose.</p>
 
 <div class="quiz">
@@ -225,7 +227,7 @@ while size &gt;= 1:
   </div>
 </div>
 
-<p class="aside">Can anything beat a random pivot? In 1999 Doug McIlroy showed that something can, if it's allowed to cheat. His "killer adversary" doesn't hand quicksort a list. Instead it decides what the values are while the sort runs, watching which items get compared and answering each comparison so that every pivot turns out to be bad. Library sorts compare items through a function you supply, which makes that possible. A real list, fixed before the sort starts, can't do it.</p>
+<p class="aside">Can anything beat a random pivot? In 1999 Doug McIlroy <a href="https://doi.org/10.1002/(SICI)1097-024X(19990410)29:4%3C341::AID-SPE237%3E3.0.CO;2-R">showed</a> that something can, if it's allowed to cheat. His "killer adversary" doesn't hand quicksort a list. Instead it decides what the values are while the sort runs, watching which items get compared and answering each comparison so that every pivot turns out to be bad. Library sorts compare items through a function you supply, which makes that possible. A real list, fixed before the sort starts, can't do it.</p>
 
 <p class="aside">Algorithms like randomized quicksort and quickselect, which are always right and almost always fast, are called <b>Las Vegas</b> algorithms. Their opposites, always fast and almost always right, are called <b>Monte Carlo</b> algorithms. Rabin–Karp, in String Algorithms, comes in both kinds: check every hash match letter by letter and it's Las Vegas; skip the check, accepting a tiny chance of a false match, and it's Monte Carlo.</p>
 

@@ -310,6 +310,8 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 .v-arrow { stroke: var(--muted); stroke-width: 2; fill: none; marker-end: url(#v-arrow-idle); }
 .v-arrow.blue { stroke: var(--s-done); marker-end: url(#v-arrow-done); } .v-arrow.amber { stroke: var(--s-front); marker-end: url(#v-arrow-front); }
 .v-arrow.green { stroke: var(--s-ans); marker-end: url(#v-arrow-ans); } .v-arrow.red { stroke: var(--s-cur); marker-end: url(#v-arrow-cur); }
+.reel-bar { display: flex; justify-content: flex-end; padding: 0 12px 8px; }
+.reel-bar button { font: 500 13px var(--body); padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
 .vfig svg *, .walk svg .v-box { transition: fill .35s, stroke .35s, opacity .35s, transform .5s cubic-bezier(.3,.7,.2,1); }
 
 .v-region { stroke-width: 2; stroke-dasharray: 7 5; }
