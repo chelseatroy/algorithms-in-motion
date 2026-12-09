@@ -30,7 +30,7 @@
     { slug: 'np-completeness', vol: 'I', title: 'NP-Completeness', blurb: 'P, NP, certificates and polynomial-time reductions.', walks: ['certificate'],
       plan: ['Checking a certificate vs. finding one', 'What a reduction promises, in both directions', 'A first reduction: Independent Set ≤ Vertex Cover', 'The NP-complete family tree'] },
 
-    { slug: 'reductions', vol: 'II', title: 'Intractability and Reductions', blurb: 'Building hard instances out of gadgets: 3SAT to Vertex Cover and friends.', walks: ['fig-red', 'three-sat-vc', 'is-vc-clique'] },
+    { slug: 'reductions', vol: 'II', title: 'Intractability and Reductions', blurb: 'Building hard instances out of gadgets: 3SAT to Vertex Cover and friends.', walks: ['fig-red', 'three-sat-vc', 'is-vc-clique', 'karp-tree'] },
     { slug: 'approximation', vol: 'II', title: 'Approximation Algorithms', blurb: 'Provably-close answers: k-center, metric TSP and set cover.', walks: ['k-center', 'tsp-mst'],
       plan: ['Greedy k-center and its factor-2 proof', 'Metric TSP by doubling an MST', 'Greedy set cover and the H(n) bound'] },
     { slug: 'streaming', vol: 'II', title: 'Online and Streaming Algorithms', blurb: 'Counting, heavy hitters and sketches with tiny memory; potential functions.', walks: ['misra-gries', 'count-min'],

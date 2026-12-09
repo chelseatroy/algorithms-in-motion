@@ -265,6 +265,11 @@ print(f"agreed on {agree[True]} satisfiable and {agree[False]} unsatisfiable ran
   <p>Each arrow is one gadget construction. Once a problem is in the tree, it can serve as the starting point for the next reduction.</p>
 </div>
 
+<p>The tree is much bigger than this chapter. In 1972, a year after Cook's theorem, Richard Karp published a single paper, "Reducibility Among Combinatorial Problems," that showed 21 well-known problems are NP-complete, each by a reduction from one already in the tree:</p>
+
+<div data-walk="karp-tree"></div>
+<p class="aside">The radial layout follows Manuel Lima's <i>The Book of Trees</i> (2014), a history of tree diagrams. The tree's shape follows the order of Karp's reductions, as listed on Wikipedia's page for Karp's 21 NP-complete problems. Some names are modern: Karp wrote "node cover" for vertex cover, and "Hamilton circuit" for Hamiltonian cycle.</p>
+
 <div class="quiz">
   <div class="q"><p>A classmate proves "if the formula is satisfiable, the graph has a vertex cover of size \(k\)" and stops. What is missing?</p></div>
   <div class="opts">
