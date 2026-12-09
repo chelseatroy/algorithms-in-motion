@@ -96,6 +96,10 @@ for name, rule in rules.items():
     print(f"{name:14}" + "".join(f"{c:>12,}" for c in counts))</textarea>
 </div>
 
+<p>Here are the same nine sorts drawn as pictures of the list itself, so you can watch each one happen:</p>
+
+<div data-walk="sort-multiples"></div>
+
 <p>Each fixed rule has its own disaster. The first-item rule fails on sorted lists (and on the organ pipe too). The middle-item rule fails on the organ pipe, and now you can see why: <b>the middle of an organ-pipe list is its peak</b>, the largest number. Take the peak away and what's left is a slightly smaller organ pipe, with its peak in the middle again. Every pivot is the largest item left, every pass removes almost nothing, and a sort of minutes becomes a sort of weeks. That's what happened at Bell Labs.</p>
 <p>The random rule doesn't care which list it gets.</p>
 

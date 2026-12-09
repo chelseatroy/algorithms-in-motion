@@ -14,7 +14,7 @@
       plan: ['Insertion sort, traced with its loop invariant', 'Big-O, Ω and Θ as "eventually, up to a constant"', 'Watching n log n, n² and 2ⁿ race'] },
     { slug: 'divide-and-conquer', vol: 'I', title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
       plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
-    { slug: 'randomized', vol: 'I', title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', walks: ['partition', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
+    { slug: 'randomized', vol: 'I', title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
     { slug: 'data-structures', vol: 'I', title: 'Data Structures for Speed', blurb: 'Heaps, union–find and hashing: the parts inside fast algorithms.', walks: ['heap', 'union-find'],
       plan: ['Binary heap sift-up and sift-down', 'Union–find with union by rank and path compression', 'Hashing with chaining and load factor'] },
     { slug: 'dynamic-programming', vol: 'I', title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
