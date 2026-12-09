@@ -43,7 +43,7 @@
     { slug: 'graph-search', part: 3, title: 'Graph Search', blurb: 'BFS, DFS, topological order and strongly connected components.', walks: ['fig-graph-search', 'bfs-dfs', 'toposort'],
       plan: ['BFS and DFS side by side on the same graph', 'DFS discovery/finish times and edge types', 'Topological sort from finish times', 'Kosaraju’s strongly connected components'] },
     { slug: 'shortest-paths', part: 3, title: 'Shortest Paths', blurb: 'Dijkstra’s growing frontier, Bellman–Ford’s rounds, and negative cycles.', walks: ['fig-sp', 'dijkstra', 'bellman-ford'] },
-    { slug: 'mst', part: 3, title: 'Minimum Spanning Trees', blurb: 'The cut property, Kruskal and Prim.', walks: ['kruskal', 'prim'],
+    { slug: 'mst', part: 3, title: 'Minimum Spanning Trees', blurb: 'The cut property, Kruskal and Prim.', walks: ['fig-mst'],
       plan: ['The cut property, as a draggable cut', 'Kruskal with union–find', 'Prim with a priority queue', 'Kruskal and Prim on the same graph'] },
     { slug: 'network-flow', part: 3, title: 'Network Flow', blurb: 'Residual graphs, augmenting paths, and max-flow = min-cut.', walks: ['fig-network-flow'],
       plan: ['Ford–Fulkerson: augmenting paths in the residual graph', 'Why undoing flow is necessary', 'The min cut that certifies the max flow', 'Bipartite matching as flow'] },
@@ -67,7 +67,7 @@
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'network-flow', 'dynamic-programming', 'shortest-paths', 'reductions', 'strings']);
+  let READY = new Set(['reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {

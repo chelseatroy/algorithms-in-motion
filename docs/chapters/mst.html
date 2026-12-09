@@ -1,0 +1,244 @@
+<h1>Minimum Spanning Trees</h1>
+<p class="lede">Connect every point in a network using the least total length of links. There are astronomically many ways to do it, and yet the simplest greedy rule, “take the shortest link that still helps,” always finds the best one. This chapter is about why.</p>
+
+<div class="opener">
+<p>In November 1957, R. C. Prim published a paper in the <i>Bell System Technical Journal</i> about a problem that, he wrote, came up in planning “large-scale communication, distribution and transportation networks,” and also in connection with the rate structure for Bell System leased-line services. He stated it simply: given a set of points, connect them “by a network of direct terminal-to-terminal links having the smallest possible total length.” His example joined Washington and the 48 state capitals.</p>
+<p>A network that connects every point with no loops is a <b>spanning tree</b>. With n points it always has exactly n − 1 links. The obvious way to find the shortest is to try them all. Here it is on six towns, where there are 1,296 different spanning trees:</p>
+<div data-walk="reel-many-trees" data-caption="Every spanning tree of six towns, 1,296 in all (a sample of them is shown), each with its total length. The shortest, in green at the end, is 67 miles."></div>
+<p>Six towns is easy. But the number of spanning trees that join n points, when any two can be linked, is \(n^{n-2}\) (“n to the n minus 2,” a result known as Cayley's formula). Here's what trying them all costs as the towns go up:</p>
+<div class="py" data-title="Trying every network">
+<textarea class="src">import math, random, time
+
+def all_trees(n):
+    """Every spanning tree of n points, one per Prüfer sequence (a list of n - 2 numbers, each 0 to n - 1)."""
+    for code in range(n ** (n - 2)):
+        seq = [(code // n ** k) % n for k in range(n - 2)]
+        degree = [1] * n
+        for x in seq:
+            degree[x] += 1
+        tree = []
+        for x in seq:
+            leaf = degree.index(1)
+            tree.append((leaf, x))
+            degree[leaf] -= 1
+            degree[x] -= 1
+        tree.append(tuple(i for i in range(n) if degree[i] == 1))
+        yield tree
+
+rnd = random.Random(1)
+for n in [6, 7, 8]:
+    points = [(rnd.random(), rnd.random()) for _ in range(n)]
+    start = time.perf_counter()
+    best = min(sum(math.dist(points[u], points[v]) for u, v in tree) for tree in all_trees(n))
+    seconds = time.perf_counter() - start
+    print(f"{n} points: {n ** (n - 2):>9,} trees, {seconds:.2f} s")
+
+per_tree = seconds / 8 ** 6
+print(f"49 points: {49 ** 47:.1e} trees, about {per_tree * 49 ** 47 / 3.15e7:.0e} years")</textarea>
+</div>
+<p>Prim's 49 cities have about \(2.7 \times 10^{79}\) spanning trees, roughly the number of atoms in the observable universe. Yet his paper solved the problem with two short rules, and noted that it was “something of a surprise,” because problems that look just as simple, like the traveling salesman's shortest round trip, had no efficient method at all.</p>
+<p class="source">Source: R. C. Prim, “<a href="https://doi.org/10.1002/j.1538-7305.1957.tb01515.x">Shortest connection networks and some generalizations</a>,” <i>Bell System Technical Journal</i> 36(6), 1957 (<a href="https://archive.org/details/bstj36-6-1389">free copy</a>).</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say what a spanning tree is, and why it has exactly n − 1 edges.</li>
+    <li>State the cut property, and prove it with an exchange argument.</li>
+    <li>Run Kruskal's algorithm with union–find, and Prim's algorithm with a heap, and give their running times.</li>
+    <li>Explain why the greedy choice is safe here, when it isn't for the traveling salesman.</li>
+    <li>Read, and say out loud, the notation: \(w(u,v)\), \(T\), \(w(T)\) and \((S, V \setminus S)\).</li>
+  </ul>
+</div>
+
+<h2>Spanning trees</h2>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(w(u,v)\)</td><td>"w of u, v"</td><td>The <b>weight</b> of the edge between u and v: its length or cost. <code>w[(u, v)]</code>.</td></tr>
+    <tr><td>\(T\)</td><td>"T"</td><td>A tree: a set of edges, like a Python <code>set</code> of pairs.</td></tr>
+    <tr><td>\(w(T)\)</td><td>"w of T"</td><td>The tree's total weight: <code>sum(w[e] for e in T)</code>.</td></tr>
+    <tr><td>\((S, V \setminus S)\)</td><td>"S and V minus S"</td><td>A <b>cut</b>: the points split into a set S and everything else. The backslash means "minus": the points of V not in S. An edge <b>crosses</b> the cut if it has one end on each side.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The graph is undirected and connected, and every edge has a weight. A <b>spanning tree</b> is a set of edges that connects every point and has no cycle. Start with n points and no edges: n separate pieces. Each edge of a tree joins two pieces into one, since joining a piece to itself would close a cycle. Going from n pieces to 1 takes exactly n − 1 edges. A <b>minimum spanning tree</b>, or MST, is a spanning tree whose total weight \(w(T)\) is as small as possible.</p>
+
+<h2>The cut property</h2>
+<p>Split the points into two sides, any way you like. Some edges cross from one side to the other, and any spanning tree has to use at least one of them, or the two sides wouldn't be connected.</p>
+<div data-walk="fig-cut" data-caption="A cut: a, b and d on one side, everything else on the other. Three edges cross it (amber). The lightest of them, b–e with weight 2 (green), belongs to a minimum spanning tree."></div>
+<p><b>The cut property:</b> for any cut, the lightest edge crossing it belongs to some minimum spanning tree. The proof is an <b>exchange argument</b>. Take any MST T that doesn't use the lightest crossing edge e. Add e to T: now there's exactly one cycle, and it crosses the cut once on e, so it must cross back somewhere else, on another edge f. Take f out. The result is a spanning tree again, and since e is no heavier than f,</p>
+\[ w(T + e - f) = w(T) + w(e) - w(f) \le w(T) \]
+<p class="say-it"><b>Say it:</b> "The weight of T plus e minus f equals the weight of T, plus the weight of e, minus the weight of f, which is at most the weight of T." So swapping f for e never makes the tree heavier, and the new tree is an MST that uses e.</p>
+<p>Both algorithms below are this property, applied over and over. Each one only ever adds the lightest edge across some cut, so every edge it adds is safe.</p>
+
+<h2>Kruskal's algorithm: shortest links first</h2>
+<p>Joseph Kruskal published his version in 1956: go through the edges from lightest to heaviest, and take each one unless it closes a cycle. When it takes an edge between two separate pieces, that edge is the lightest one crossing the cut around either piece, since every lighter edge was already considered. “Does this edge close a cycle?” is exactly the question <a href="#union-find">union–find</a> answers.</p>
+<div data-walk="kruskal"></div>
+<pre class="code">def kruskal(n, edges):                   # edges: (weight, u, v), points 0 .. n-1
+    parent, rank = list(range(n)), [0] * n
+    tree = []
+    for w, u, v in sorted(edges):         # lightest first: O(E log E)
+        if find(parent, u) != find(parent, v):
+            union(parent, rank, u, v)
+            tree.append((u, v, w))
+    return tree</pre>
+
+<h2>Prim's algorithm: grow one tree</h2>
+<p>Prim's rules grow a single fragment: start anywhere, and keep adding the shortest link from the tree to a point outside it. That link is the lightest edge across the cut between the tree and everything else, so the cut property says it's safe. Keeping the crossing edges in a <a href="#heaps">heap</a> makes each step O(log V).</p>
+<div data-walk="prim"></div>
+
+<h3>Back to the 49 capitals</h3>
+<p>Here's Prim's algorithm with Python's <code>heapq</code>, on 49 random points standing in for the capitals. Every pair of points can be linked, so there are 1,176 possible links, and \(2.7 \times 10^{79}\) spanning trees:</p>
+<div class="py" data-title="Prim's algorithm, 49 points">
+<textarea class="src">import heapq, math, random, time
+
+def prim(points):
+    """Return the total length of a minimum spanning tree joining all the points."""
+    n = len(points)
+    in_tree = [False] * n
+    heap = [(0.0, 0)]                          # (length of the link that would add it, point)
+    total = 0.0
+    while heap:
+        length, u = heapq.heappop(heap)
+        if in_tree[u]:
+            continue                           # an old, longer link to a point already in the tree
+        in_tree[u] = True
+        total += length
+        for v in range(n):
+            if not in_tree[v]:
+                heapq.heappush(heap, (math.dist(points[u], points[v]), v))
+    return total
+
+rnd = random.Random(1)
+points = [(rnd.random() * 2800, rnd.random() * 1600) for _ in range(49)]   # miles, roughly a continent
+start = time.perf_counter()
+print(f"shortest network: {prim(points):,.0f} miles, found in {time.perf_counter() - start:.4f} s")</textarea>
+</div>
+<p>Thousandths of a second, instead of more years than the universe has existed.</p>
+<p>Prim's paper cites Kruskal, and through him a 1926 Czech paper by Otakar Borůvka, “On a minimal problem.” Prim reports that Kruskal called it “an obscure Czech paper” whose construction was inferior to his own.</p>
+
+<div class="quiz">
+  <div class="q"><p>Every edge in a graph has a different weight. How many minimum spanning trees can it have?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="With ties, there can be several. But with all weights different, the lightest edge across any cut is a single edge, and the exchange argument then says every MST must contain it.">Several, depending on where you start Prim's algorithm.</button>
+    <button class="opt" data-right data-why="Suppose two different MSTs existed. Take the lightest edge e that's in one but not the other. Adding e to the other tree makes a cycle, and that cycle has an edge f not in the first tree; with all weights distinct, f is heavier than e. Swapping them gives a lighter tree, which is impossible. So there's exactly one.">Exactly one.</button>
+    <button class="opt" data-why="A connected graph always has at least one spanning tree, so it has at least one minimum spanning tree.">It might have none.</button>
+  </div>
+</div>
+
+<h2>Your turn: Kruskal's algorithm</h2>
+<p>Write <code>kruskal(n, edges)</code>. The points are numbered 0 to n − 1, the graph is connected, and <code>edges</code> is a list of <code>(weight, u, v)</code> tuples. Return the tree as a list of <code>(weight, u, v)</code> tuples from <code>edges</code>. The tests check that your tree spans every point, has no cycle, and is as light as any tree can be, checked against every possible tree on small graphs. Use your union–find from that chapter, or the short one below.</p>
+<div class="py exercise" data-title="Your turn: Kruskal's algorithm">
+<textarea class="src">def find(parent, x):
+    while parent[x] != x:
+        parent[x] = parent[parent[x]]     # halve the path as we go
+        x = parent[x]
+    return x
+
+
+def kruskal(n, edges):
+    """Return a minimum spanning tree as a list of (weight, u, v) tuples taken from edges."""
+    # Your code here
+</textarea>
+<pre class="tests">import random, itertools
+from booktest import expect, fail
+
+def check_tree(n, edges, tree, what):
+    if tree is None or len(tree) != n - 1:
+        fail(f"kruskal on {what} should return {n - 1} edges for {n} points (a spanning tree of n points has n - 1 edges), "
+             f"but it returned {None if tree is None else len(tree)}." +
+             ("\n\nTake an edge only if its two ends are in different groups, and union the groups when you do." if tree and len(tree) &gt; n - 1 else ""))
+    pool = list(edges)
+    for e in tree:
+        if e not in pool:
+            fail(f"kruskal on {what} returned {e!r}, which isn't one of the edges given (or is used twice). Return the (weight, u, v) tuples themselves.")
+        pool.remove(e)
+    parent = list(range(n))
+    def f(x):
+        while parent[x] != x:
+            x = parent[x]
+        return x
+    for w, u, v in tree:
+        if f(u) == f(v):
+            fail(f"kruskal on {what} returned a tree with a cycle: {(w, u, v)!r} joins two points that were already connected.\n\n"
+                 "Before taking an edge, check that find(u) != find(v).")
+        parent[f(u)] = f(v)
+
+def lightest(n, edges):
+    best = None
+    for combo in itertools.combinations(edges, n - 1):
+        parent = list(range(n))
+        def f(x):
+            while parent[x] != x:
+                x = parent[x]
+            return x
+        ok = True
+        for w, u, v in combo:
+            if f(u) == f(v):
+                ok = False; break
+            parent[f(u)] = f(v)
+        if ok:
+            s = sum(w for w, _, _ in combo)
+            best = s if best is None else min(best, s)
+    return best
+
+# 1. The walkthrough's graph (a..g as 0..6).
+E = [(4, 0, 1), (3, 0, 3), (6, 1, 2), (5, 1, 3), (2, 1, 4), (7, 2, 4), (3, 2, 6), (8, 3, 4), (4, 4, 5), (5, 2, 5), (6, 5, 6)]
+tree = kruskal(7, E)
+check_tree(7, E, tree, "the walkthrough's graph")
+expect(sum(w for w, _, _ in tree), 21, "the total weight of kruskal(7, edges) on the walkthrough's graph",
+       "Go through the edges from lightest to heaviest: sorted(edges) sorts the tuples by weight first.")
+
+# 2. Random small graphs, against every possible tree.
+rnd = random.Random(4)
+for trial in range(40):
+    n = rnd.randint(2, 6)
+    pts = list(range(n))
+    rnd.shuffle(pts)
+    E = [(rnd.randint(1, 9), pts[i], pts[rnd.randrange(i)]) for i in range(1, n)]     # connected
+    for u, v in itertools.combinations(range(n), 2):
+        if rnd.random() &lt; 0.5:
+            E.append((rnd.randint(1, 9), u, v))
+    rnd.shuffle(E)
+    tree = kruskal(n, list(E))
+    what = f"the graph {E}"
+    check_tree(n, E, tree, what)
+    want = lightest(n, E)
+    got = sum(w for w, _, _ in tree)
+    if got != want:
+        fail(f"kruskal on {what} returned a tree of weight {got}, but the lightest spanning tree weighs {want}.\n\n"
+             "Consider the edges in order of weight, lightest first.")
+
+# 3. A bigger graph, in reasonable time.
+n = 2000
+E = [(rnd.randint(1, 10**6), i, rnd.randrange(i)) for i in range(1, n)] + \
+    [(rnd.randint(1, 10**6), rnd.randrange(n), rnd.randrange(n)) for _ in range(20000)]
+tree = kruskal(n, E)
+check_tree(n, E, tree, "a graph of 2,000 points")
+print(f"All tests passed: a spanning tree of 2,000 points, weight {sum(w for w, _, _ in tree):,}.")
+</pre>
+<pre class="solution">
+def find(parent, x):
+    while parent[x] != x:
+        parent[x] = parent[parent[x]]     # halve the path as we go
+        x = parent[x]
+    return x
+
+
+def kruskal(n, edges):
+    """Return a minimum spanning tree as a list of (weight, u, v) tuples taken from edges."""
+    parent = list(range(n))
+    tree = []
+    for edge in sorted(edges):              # lightest first
+        w, u, v = edge
+        ru, rv = find(parent, u), find(parent, v)
+        if ru != rv:                        # different groups: no cycle
+            parent[ru] = rv
+            tree.append(edge)
+    return tree
+</pre>
+</div>
+<p class="source">Sources: J. B. Kruskal, Jr., “<a href="https://doi.org/10.1090/S0002-9939-1956-0078686-7">On the shortest spanning subtree of a graph and the traveling salesman problem</a>,” <i>Proceedings of the American Mathematical Society</i> 7(1), 1956; R. C. Prim (above), whose references give Borůvka's paper as “On a Minimal Problem,” <i>Práce Moravské Přírodovědecké Společnosti</i> 3, 1926.</p>
