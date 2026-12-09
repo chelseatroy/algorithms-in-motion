@@ -40,7 +40,7 @@
     { slug: 'advanced-data-structures', part: 2, adv: true, title: 'Advanced Data Structures', blurb: 'Skip lists, segment trees, tries and advanced hashing.', walks: ['skip-list', 'segment-tree'],
       plan: ['Skip list search, lane by lane', 'Segment tree range queries and updates', 'Tries for prefix search', 'Cuckoo hashing'] },
 
-    { slug: 'graph-search', part: 3, title: 'Graph Search', blurb: 'BFS, DFS, topological order and strongly connected components.', walks: ['bfs-dfs', 'toposort'],
+    { slug: 'graph-search', part: 3, title: 'Graph Search', blurb: 'BFS, DFS, topological order and strongly connected components.', walks: ['fig-graph-search', 'bfs-dfs', 'toposort'],
       plan: ['BFS and DFS side by side on the same graph', 'DFS discovery/finish times and edge types', 'Topological sort from finish times', 'Kosaraju’s strongly connected components'] },
     { slug: 'shortest-paths', part: 3, title: 'Shortest Paths', blurb: 'Dijkstra’s growing frontier, Bellman–Ford’s rounds, and negative cycles.', walks: ['fig-sp', 'dijkstra', 'bellman-ford'] },
     { slug: 'mst', part: 3, title: 'Minimum Spanning Trees', blurb: 'The cut property, Kruskal and Prim.', walks: ['kruskal', 'prim'],
@@ -67,7 +67,7 @@
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'dynamic-programming', 'shortest-paths', 'reductions', 'strings']);
+  let READY = new Set(['reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'dynamic-programming', 'shortest-paths', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {

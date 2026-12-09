@@ -1,0 +1,412 @@
+<h1>Graph Search</h1>
+<p class="lede">A graph is a set of things and the links between them: people and the papers they wrote together, web pages and links, tasks and what each one waits on. Searching one, link by link, answers questions like "how far apart are these two?" and "what order can these be done in?" The order of the search decides which question it answers.</p>
+
+<div class="opener">
+<p>Paul Erdős, who died in Warsaw in 1996 at 83, wrote more mathematics papers with more people than anyone else: 1,416 papers in the records of <i>Mathematical Reviews</i>, with 509 coauthors. Mathematicians honor him with a number. Erdős's own <b>Erdős number</b> is 0. Anyone who wrote a paper with him has Erdős number 1. Anyone who wrote a paper with one of them, but not with Erdős himself, has Erdős number 2, and so on: your Erdős number is the fewest links in a chain of coauthors from Erdős to you.</p>
+<p>The Erdős Number Project at Oakland University works out these numbers for real. Its collaboration graph has about 401,000 authors, and about 268,000 of them are connected to Erdős by some chain. Finding <i>a</i> chain is easy. Finding the <i>shortest</i> one, for everyone at once, is the problem.</p>
+<p>Here are two ways to search for chains on a small made-up graph, where e is Erdős and y is you. Each circle is drawn at its true distance from e, so the dashed rings are the answers. The left search finishes everyone at one distance before moving out to the next ring. The right search plunges ahead, from one coauthor to the next, and backs up only at a dead end:</p>
+<div data-walk="reel-two-searches" data-caption="Left, ring by ring: by the time it reaches y, every chain it has found is a shortest one, and y’s is 4 links. Right, plunging ahead: it reaches everyone too, but its chain to y winds through 9 links, more than twice as long as it needs to be."></div>
+<p>Plunging ahead is the obvious way to search: it's what you do in a maze, and it's what a simple recursive function does. Here it is on a made-up collaboration graph of 2,000 people, where each person wrote papers with two others picked at random:</p>
+<div class="py" data-title="Plunging ahead">
+<textarea class="src">import random
+
+def make_graph(people=2000, seed=4):
+    """A made-up collaboration graph: each person writes a paper with 2 others picked at random."""
+    rnd = random.Random(seed)
+    graph = {p: [] for p in range(people)}
+    for p in range(people):
+        for q in rnd.sample(range(people), 2):
+            if q != p and q not in graph[p]:
+                graph[p].append(q)
+                graph[q].append(p)
+    return graph
+
+def plunge(graph, source):
+    """Follow one coauthor after another as far as possible, backing up only at a dead end.
+    Return, for everyone reached, how many links the chain from source to them has."""
+    links = {source: 0}
+    path, todo = [source], [iter(graph[source])]
+    while todo:
+        for v in todo[-1]:
+            if v not in links:               # someone new: go to them right away
+                links[v] = len(path)
+                path.append(v)
+                todo.append(iter(graph[v]))
+                break
+        else:                                # nobody new here: back up one step
+            todo.pop()
+            path.pop()
+    return links
+
+graph = make_graph()
+links = plunge(graph, 0)                     # person 0 plays Erdős
+print(f"reached {len(links):,} people")
+print(f"average chain: {sum(links.values()) / len(links):.0f} links, longest: {max(links.values()):,} links")</textarea>
+</div>
+<p>Average chains of hundreds of links, between people who in fact are a handful of links apart. In the real collaboration graph, the Erdős Number Project reports that half of everyone connected to Erdős has an Erdős number of 5 or less, and the largest is 13.</p>
+<p class="source">Sources: the Erdős Number Project, Oakland University: “<a href="https://sites.google.com/oakland.edu/grossman/home/the-erdoes-number-project/facts-about-erdoes-numbers-and-the-collaboration-graph">Facts about Erdős numbers and the collaboration graph</a>” and “<a href="https://sites.google.com/oakland.edu/grossman/home/the-erdoes-number-project/information-about-paul-erdoes-1913-1996">Information about Paul Erdős</a>.” Its counts come from <i>Mathematical Reviews</i> data.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Store a graph as adjacency lists, and say why a search through it costs O(V + E).</li>
+    <li>Run breadth-first search with a queue, and explain why it finds the fewest links to every node.</li>
+    <li>Run depth-first search, and read its discovery and finish times.</li>
+    <li>Put tasks in an order that respects every "this first," or show that no such order exists.</li>
+    <li>Say what a strongly connected component is, and find them with two depth-first searches.</li>
+    <li>Read, and say out loud, the notation: \(G = (V, E)\), \((u, v)\), \(O(V + E)\) and \(\delta(s, v)\).</li>
+  </ul>
+</div>
+
+<h2>Graphs in code</h2>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b> Graph algorithms use a lot of one-letter names. Here's how to say them and what they stand for.</p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(G=(V,E)\)</td><td>"G equals V, E"</td><td>A graph G is made of two collections: V, its nodes (also called vertices, hence V), and E, its edges, the links between them.</td></tr>
+    <tr><td>\((u,v)\)</td><td>"u, v" or "the edge from u to v"</td><td>An edge, written as a pair of nodes, like the tuple <code>(u, v)</code>. In an <b>undirected</b> graph, like coauthorship, it goes both ways. In a <b>directed</b> graph, like "read this first," it has an arrow.</td></tr>
+    <tr><td>\(O(V+E)\)</td><td>"big O of V plus E"</td><td>Inside a running time, V and E mean <i>how many</i> nodes and edges there are: <code>len(graph)</code> and the total length of all the lists. O(V + E) means "a constant amount of work per node and per edge."</td></tr>
+    <tr><td>\(\delta(s,v)\)</td><td>"delta of s, v"</td><td>The <b>distance</b> from s to v: the fewest edges on any path from s to v. δ is the lowercase Greek letter delta. An Erdős number is δ(Erdős, you).</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The usual way to store a graph is a dictionary of <b>adjacency lists</b>: each node maps to the list of its neighbors. In an undirected graph, each edge appears twice, once in each endpoint's list.</p>
+<pre class="code">graph = {
+    "s": ["a", "b"],
+    "a": ["s", "c", "d"],
+    "b": ["s", "c", "e"],
+    # ...
+}
+for v in graph["a"]:    # a's neighbors, in the order they're stored
+    ...</pre>
+<p>A search that looks at each node's list once reads every edge's two entries once each, and does a little work per node: O(V + E) in all. That's as fast as a search can be, since it has to look at the graph at least once.</p>
+
+<h2>Breadth-first search: ring by ring</h2>
+<p>The left-hand search in the opening is <b>breadth-first search</b>, or BFS. It keeps the nodes it has seen but not yet explored in a <b>queue</b>, first in, first out. Depth-first search, the right-hand one, comes later in this chapter; the select box shows it on the same graph.</p>
+<div data-walk="bfs-dfs"></div>
+<p>Why does BFS find the fewest links? Because the queue never mixes up distances. It starts with s alone, at distance 0. Taking a node at distance d off the front only ever adds nodes at distance d + 1 to the back. So the queue always holds some nodes at one distance followed by some at the next, and the nodes come off it in order of distance: all of ring 1, then all of ring 2, and so on. When a node is first seen, it's reached from the nearest possible ring, so the distance it gets is the true one, \(\delta(s, v)\). Seeing it again later can only come from a ring as far out or farther, which is why BFS skips it.</p>
+<p>Here's the opening's ring picture again, with BFS's own words: the circles are the queue's distances.</p>
+<pre class="code">from collections import deque
+
+def bfs(graph, source):
+    distance = {source: 0}
+    queue = deque([source])
+    while queue:
+        u = queue.popleft()                 # the front: the nearest node not yet explored
+        for v in graph[u]:
+            if v not in distance:           # first time seen: by a shortest chain
+                distance[v] = distance[u] + 1
+                queue.append(v)             # the back: one ring farther out
+    return distance</pre>
+
+<div class="predict" data-key="bfs-queue">
+  <p>Halfway through a breadth-first search, the queue holds nodes at distance 3 and distance 4. Could a node at distance 5 be in it, too?</p>
+  <div class="reveal"><p><b>No.</b> A node at distance 5 is added only when a node at distance 4 comes off the front, and that can't happen while nodes at distance 3 are still ahead of it. The queue holds at most two distances at a time, next to each other.</p></div>
+</div>
+
+<h3>Back to Erdős</h3>
+<p>Now the opening's made-up graph, searched ring by ring. The same 2,000 people, the same random coauthors:</p>
+<div class="py" data-title="Ring by ring">
+<textarea class="src">import random
+from collections import deque
+
+def make_graph(people=2000, seed=4):
+    """The opening's made-up collaboration graph, built the same way."""
+    rnd = random.Random(seed)
+    graph = {p: [] for p in range(people)}
+    for p in range(people):
+        for q in rnd.sample(range(people), 2):
+            if q != p and q not in graph[p]:
+                graph[p].append(q)
+                graph[q].append(p)
+    return graph
+
+def bfs(graph, source):
+    distance = {source: 0}
+    queue = deque([source])
+    while queue:
+        u = queue.popleft()
+        for v in graph[u]:
+            if v not in distance:
+                distance[v] = distance[u] + 1
+                queue.append(v)
+    return distance
+
+distance = bfs(make_graph(), 0)
+print(f"reached {len(distance):,} people")
+print(f"average distance: {sum(distance.values()) / len(distance):.1f} links, largest: {max(distance.values())} links")
+for d in range(max(distance.values()) + 1):
+    count = sum(1 for x in distance.values() if x == d)
+    print(f"  {d} links: {count:,} {'person' if count == 1 else 'people'}")</textarea>
+</div>
+<p>Plunging ahead reported chains averaging 821 links. The true average is 6, and nobody is more than 9 links away. The same idea, on the real collaboration graph, gives the Erdős Number Project's counts. Here they are as rings, drawn so that each ring's <b>area</b> is the number of people at that distance:</p>
+<div data-walk="fig-erdos-rings" data-caption="Erdős is the red dot at the center. Each ring holds the people at one more link from him, and its area is how many there are. The rings at 4 and 5 links hold more than half of everyone. Past 7, the rings are too thin to see: 1,159 people in all, out to 13 links. Data: the Erdős Number Project’s table of Erdős numbers."></div>
+
+<h2>Your turn: Erdős numbers</h2>
+<p>Write <code>erdos_numbers(graph, source)</code>. It returns a dictionary giving every person connected to <code>source</code> their distance from it, and leaves out anyone who isn't connected. The tests check your distances against a correct answer, and count how many times your code reads an entry of a neighbor list: each list should be read once.</p>
+<div class="py exercise" data-title="Your turn: Erdős numbers">
+<textarea class="src">from collections import deque
+
+def erdos_numbers(graph, source):
+    """Return {person: fewest links from source} for everyone connected to source."""
+    # Your code here
+</textarea>
+<pre class="tests">import random
+from booktest import expect, fail, WatchedList
+
+def truth(graph, source):
+    dist, frontier = {source: 0}, [source]
+    while frontier:
+        nxt = []
+        for u in frontier:
+            for v in list.__iter__(graph[u]):
+                if v not in dist:
+                    dist[v] = dist[u] + 1
+                    nxt.append(v)
+        frontier = nxt
+    return dist
+
+def watched(graph):
+    return {u: WatchedList(vs) for u, vs in graph.items()}
+
+# 1. Small, by hand.
+g = {"erdos": ["ann", "bo"], "ann": ["erdos", "cy"], "bo": ["erdos", "cy"], "cy": ["ann", "bo", "di"], "di": ["cy"], "eve": []}
+got = erdos_numbers(g, "erdos")
+want = {"erdos": 0, "ann": 1, "bo": 1, "cy": 2, "di": 3}
+if got is not None and "eve" in got:
+    fail(f'erdos_numbers(g, "erdos") returned {got}, which gives eve a number. eve wrote no papers with anyone '
+         "connected to Erdős, so she has no Erdős number: leave her out.")
+expect(got, want, 'erdos_numbers(g, "erdos")',
+       "Both ann and bo wrote with Erdős directly, so both are 1 link away. Explore everyone at distance 1 before "
+       "anyone at distance 2: take people from the FRONT of a queue (popleft) and add new ones at the back.")
+
+# 2. A graph where plunging ahead gives the wrong answers.
+g = {0: [1, 5], 1: [0, 2], 2: [1, 3], 3: [2, 4], 4: [3, 5], 5: [4, 0]}
+got = erdos_numbers(g, 0)
+expect(got, {0: 0, 1: 1, 2: 2, 3: 3, 4: 2, 5: 1}, "erdos_numbers on a ring of 6 people, from person 0",
+       "Going around the ring one way, 5 is 5 links from 0, but going the other way it's 1. Explore everyone at "
+       "distance 1 before anyone at distance 2: take people from the FRONT of a queue (popleft) and add new ones at the back.")
+
+# 3. Random graphs, checked against a correct answer.
+rnd = random.Random(3)
+for trial in range(40):
+    n = rnd.randint(1, 40)
+    g = {p: [] for p in range(n)}
+    for _ in range(rnd.randint(0, 2 * n)):
+        p, q = rnd.randrange(n), rnd.randrange(n)
+        if p != q and q not in g[p]:
+            g[p].append(q); g[q].append(p)
+    want = truth(g, 0)
+    got = erdos_numbers(g, 0)
+    if got != want:
+        wrong = [p for p in sorted(set(want) | set(got)) if want.get(p) != got.get(p)]
+        p = wrong[0]
+        fail(f"On a random graph of {n} people, person {p} should get {want.get(p, 'no number (not connected)')}, "
+             f"but your code gave {got.get(p, 'no number')}. The graph: {g}")
+
+# 4. The approach: each neighbor list read once.
+n = 3000
+g = {p: [] for p in range(n)}
+for p in range(n):
+    for q in rnd.sample(range(n), 3):
+        if p != q and q not in g[p]:
+            g[p].append(q); g[q].append(p)
+w = watched(g)
+got = erdos_numbers(w, 0)
+if got != truth(g, 0):
+    fail("On a graph of 3,000 people, some of your distances are wrong.")
+reads = sum(x.reads for x in w.values())
+entries = sum(len(x) for x in g.values())
+if reads &gt; entries:
+    fail(f"Your answers are right, but your code read {reads:,} entries of the neighbor lists, which hold "
+         f"{entries:,} entries in all. Each person's list only needs to be read once: when they come off the queue. "
+         "Check that nobody is added to the queue twice: give them their distance as soon as you first see them.")
+print(f"All tests passed: {len(got):,} people, {entries:,} list entries, each read once.")
+</pre>
+<pre class="solution">
+from collections import deque
+
+def erdos_numbers(graph, source):
+    """Return {person: fewest links from source} for everyone connected to source."""
+    distance = {source: 0}
+    queue = deque([source])
+    while queue:
+        u = queue.popleft()                 # the nearest person not yet explored
+        for v in graph[u]:
+            if v not in distance:           # first time seen: by a shortest chain
+                distance[v] = distance[u] + 1
+                queue.append(v)
+    return distance
+</pre>
+</div>
+
+<h2>Depth-first search: as far as it goes</h2>
+<p>The opening's right-hand search is <b>depth-first search</b>, or DFS. It's bad at distances, but it's the right tool for other questions. Pick "Depth-first search" in the walkthrough above to watch it on the same graph. Where BFS's queue serves the oldest node first, DFS serves the newest: it's the same search with a <b>stack</b>, or, more simply, with recursion.</p>
+<pre class="code">def dfs(graph, u, seen):
+    seen.add(u)                    # discovery
+    for v in graph[u]:
+        if v not in seen:
+            dfs(graph, v, seen)    # go deeper right away
+    # finish: everything reachable from u is done</pre>
+<p>Each node gets a <b>discovery time</b> when DFS first reaches it, and a <b>finish time</b> when every node reachable from it has been dealt with. The times nest like parentheses. If DFS discovers v while u is still open, then v finishes before u does: v's interval sits inside u's. That nesting is what the next two sections use. The idea goes back a long way, as a way of escaping mazes, and Robert Tarjan's 1972 paper “<a href="https://doi.org/10.1137/0201010">Depth-first search and linear graph algorithms</a>” showed how much it could do in O(V + E) time.</p>
+
+<div class="quiz">
+  <div class="q"><p>DFS discovers node u at time 4 and finishes it at time 11. Node v is discovered at time 6. What can you say about v's finish time?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="v was discovered while u was still open, at time 6, between 4 and 11. DFS finishes the newest open node first, so v must finish before u can.">It's after 11: v was discovered later, so it finishes later.</button>
+    <button class="opt" data-right data-why="v was discovered while u was open, so v is somewhere below u in the DFS tree. DFS finishes everything below u before finishing u, so v's interval sits inside u's: 6 &lt; v's finish &lt; 11.">It's between 6 and 11.</button>
+    <button class="opt" data-why="The times aren't arbitrary: they nest like parentheses. v was discovered inside u's interval, so it finishes inside it too.">It could be anything after 6.</button>
+  </div>
+</div>
+
+<h2>Topological order: what to do first</h2>
+<p>In 1962, A. B. Kahn of the Westinghouse Electric Corporation in Baltimore published a way to put the tasks of a big project in order. Projects were planned as networks: each task, and arrows saying which tasks must be done before which. Kahn's procedure, he wrote, could order “a PERT network of 30,000 activities” in less than an hour on an IBM 7090.</p>
+<p>An order that puts every task after everything it waits on is a <b>topological order</b>. Kahn's idea: count each task's unfinished prerequisites. A task with none left is ready. Do a ready task, cross it off everywhere, and see what becomes ready next. Here it is on a few of this book's chapters, where an arrow means "read this first":</p>
+<div data-walk="toposort" data-caption="Kahn’s algorithm on nine chapters of this book. A chapter is ready (amber) when every chapter it leans on has been read."></div>
+<p>If some tasks never become ready, they're waiting on each other around a <b>cycle</b>: a before b before c before a. Then no order exists, and Kahn's algorithm finds that out for free, because its output comes up short.</p>
+<p>DFS gives a topological order too. Run it over every node; a node finishes only after everything reachable from it has finished. So list the nodes in order of <i>decreasing</i> finish time, and every arrow points forward.</p>
+<p class="source">Source: A. B. Kahn, “<a href="https://doi.org/10.1145/368996.369025">Topological sorting of large networks</a>,” <i>Communications of the ACM</i> 5(11), 1962.</p>
+
+<h2>Your turn: a reading order</h2>
+<p>Write <code>reading_order(first)</code>. <code>first</code> maps each chapter to the list of chapters that need it first: <code>first["Heaps"] == ["Shortest Paths"]</code> means Heaps must come before Shortest Paths. Every chapter is a key, even if its list is empty. Return a list of all the chapters in an order that respects every arrow, or <code>None</code> if there's a cycle.</p>
+<div class="py exercise" data-title="Your turn: a reading order">
+<textarea class="src">def reading_order(first):
+    """Return the chapters in an order where each comes before everything in its list, or None if there's a cycle."""
+    # Your code here
+</textarea>
+<pre class="tests">import random
+from booktest import expect, fail, WatchedList
+
+def check(first, got, what):
+    if got is None:
+        fail(f"reading_order({what}) returned None, but there's no cycle here, so an order exists.")
+    if sorted(got) != sorted(first):
+        fail(f"reading_order({what}) should list every chapter exactly once, but it returned {got}.")
+    place = {c: i for i, c in enumerate(got)}
+    for u, vs in first.items():
+        for v in list.__iter__(vs):
+            if place[u] &gt; place[v]:
+                fail(f"reading_order({what}) returned {got}, which puts {v!r} before {u!r}, but {u!r} must come first.\n\n"
+                     "Only output a chapter once everything it waits on has been output: count each chapter's "
+                     "unread prerequisites, and start from the ones with none.")
+
+# 1. Small, by hand.
+first = {"Reasoning": ["Heaps", "Graph Search"], "Heaps": ["Shortest Paths"], "Graph Search": ["Shortest Paths"], "Shortest Paths": []}
+check(first, reading_order(first), "four chapters")
+expect(reading_order({"a": ["b"], "b": ["c"], "c": ["a"]}), None, 'reading_order({"a": ["b"], "b": ["c"], "c": ["a"]})',
+       "a before b before c before a: a cycle, so no order exists. If your order comes out shorter than the "
+       "number of chapters, the rest are stuck waiting on each other: return None.")
+expect(reading_order({"a": ["a"]}), None, 'reading_order({"a": ["a"]})', "A chapter that must come before itself is a cycle too.")
+expect(reading_order({}), [], "reading_order({})")
+
+# 2. Random graphs with no cycle: edges only go from smaller to larger, then the names are shuffled.
+rnd = random.Random(6)
+for trial in range(40):
+    n = rnd.randint(1, 25)
+    names = [f"c{i}" for i in range(n)]
+    rnd.shuffle(names)
+    first = {names[i]: [] for i in range(n)}
+    for _ in range(rnd.randint(0, 3 * n)):
+        i, j = sorted(rnd.sample(range(n), 2)) if n &gt; 1 else (0, 0)
+        if i != j and names[j] not in first[names[i]]:
+            first[names[i]].append(names[j])
+    keys = list(first); rnd.shuffle(keys)
+    first = {k: first[k] for k in keys}
+    check(first, reading_order(first), f"a random graph of {n} chapters")
+    if n &gt; 2:
+        i, j = sorted(rnd.sample(range(n), 2))
+        first2 = {k: list(v) for k, v in first.items()}
+        first2[names[j]].append(names[i])
+        path_exists = False
+        seen, stack = {names[i]}, [names[i]]
+        while stack:
+            u = stack.pop()
+            for v in first2[u]:
+                if v == names[i]: path_exists = True
+                if v not in seen: seen.add(v); stack.append(v)
+        got = reading_order(first2)
+        if path_exists and got is not None:
+            fail(f"This graph has a cycle through {names[i]!r}, so no order exists, but reading_order returned {got}.")
+        if not path_exists:
+            check(first2, got, f"a random graph of {n} chapters")
+
+# 3. The approach: each list read about once.
+n = 3000
+first = {i: WatchedList([j for j in rnd.sample(range(i + 1, n), min(3, n - i - 1))]) for i in range(n)}
+got = reading_order(first)
+check(first, got, "3,000 chapters")
+reads = sum(x.reads for x in first.values())
+entries = sum(len(x) for x in first.values())
+if reads &gt; 2 * entries:
+    fail(f"Your order is right, but your code read {reads:,} entries of the lists, which hold {entries:,} entries "
+         "in all. Read every list once to count prerequisites, and once more as each chapter is output; don't "
+         "search all the chapters again to find the next ready one.")
+print(f"All tests passed: 3,000 chapters ordered, reading {reads:,} list entries ({entries:,} in all).")
+</pre>
+<pre class="solution">
+from collections import deque
+
+def reading_order(first):
+    """Return the chapters in an order where each comes before everything in its list, or None if there's a cycle."""
+    waiting = {c: 0 for c in first}            # unread prerequisites of each chapter
+    for c in first:
+        for d in first[c]:
+            waiting[d] += 1
+    ready = deque(c for c in first if waiting[c] == 0)
+    order = []
+    while ready:
+        c = ready.popleft()
+        order.append(c)
+        for d in first[c]:                      # c is read: one fewer prerequisite for each of these
+            waiting[d] -= 1
+            if waiting[d] == 0:
+                ready.append(d)
+    return order if len(order) == len(first) else None
+</pre>
+</div>
+
+<h2>Strongly connected components</h2>
+<p>In a directed graph, two nodes are <b>strongly connected</b> if each can reach the other. The graph splits into groups where everyone reaches everyone, its <b>strongly connected components</b>. Inside a component there are cycles. Between components there never are: if two components reached each other both ways, they'd be one. So the graph of components always has a topological order.</p>
+<div data-walk="fig-scc" data-caption="A directed graph with three strongly connected components: a, b, c reach each other around a cycle; so do d, e, f; and g and h. On the right, each component becomes one node. Edges between components only go one way, so the graph of components has no cycle."></div>
+<p>Two depth-first searches find them. First, run DFS over the whole graph and note the finish times. Then reverse every edge, and run DFS again, starting each new search from the unvisited node that finished <i>last</i> the first time. Each search in the second pass picks up exactly one component. This is Kosaraju's algorithm, first published by Micha Sharir in 1981; Tarjan's 1972 paper does the same job with one search.</p>
+<div class="py" data-title="Two searches, one component at a time">
+<textarea class="src">def components(graph):
+    """Kosaraju's algorithm: return the strongly connected components, as lists of nodes."""
+    finished, seen = [], set()
+    def first_pass(u):
+        seen.add(u)
+        for v in graph[u]:
+            if v not in seen:
+                first_pass(v)
+        finished.append(u)                          # in order of finish time
+
+    for u in graph:
+        if u not in seen:
+            first_pass(u)
+
+    reverse = {u: [] for u in graph}
+    for u in graph:
+        for v in graph[u]:
+            reverse[v].append(u)
+
+    found, seen = [], set()
+    def second_pass(u, group):
+        seen.add(u)
+        group.append(u)
+        for v in reverse[u]:
+            if v not in seen:
+                second_pass(v, group)
+
+    for u in reversed(finished):                    # latest finish first
+        if u not in seen:
+            group = []
+            second_pass(u, group)
+            found.append(group)
+    return found
+
+graph = {"a": ["b"], "b": ["c", "d"], "c": ["a", "g"], "d": ["e"], "e": ["f"], "f": ["d", "h"], "g": ["h"], "h": ["g"]}
+print(components(graph))</textarea>
+</div>
+<p class="source">Sources: R. Tarjan, “<a href="https://doi.org/10.1137/0201010">Depth-first search and linear graph algorithms</a>,” <i>SIAM Journal on Computing</i> 1(2), 1972; M. Sharir, “<a href="https://doi.org/10.1016/0898-1221(81)90008-0">A strong-connectivity algorithm and its applications in data flow analysis</a>,” <i>Computers &amp; Mathematics with Applications</i> 7(1), 1981.</p>
