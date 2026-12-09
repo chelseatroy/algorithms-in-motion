@@ -324,4 +324,10 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 
 /* No ligatures: <= must look like the two characters you type, not a math symbol. Last in the file, because
    the font shorthand on pre.code and others would reset it. */
+/* Chapter openers: a real problem, posed before the chapter answers it. */
+.opener { border-left: 4px solid var(--s-front); background: var(--s-front-fill); border-radius: 0 12px 12px 0; padding: 4px 22px 10px; margin: 8px 0 28px; }
+.opener .kicker { font: 700 12px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
+.opener .py { background: var(--bg); }
+.opener .source { font-size: 13px; color: var(--muted); margin-top: 6px; }
+/* Must stay last: the font shorthand above resets ligature settings. */
 code, pre, pre.code, .py textarea.src, .py pre.hl, .py pre.out { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

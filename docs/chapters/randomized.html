@@ -1,6 +1,42 @@
 <h1>Randomized Algorithms</h1>
 <p class="lede">Some of the fastest algorithms flip coins. Choosing at random takes the bad inputs away: no particular input can make the algorithm slow every time, and its average running time is something you can calculate exactly.</p>
 
+<div class="opener">
+<p class="kicker">The case · Bell Labs, summer 1991</p>
+<p>Two researchers, Allan Wilks and Rick Becker, started a sort that should have taken a few minutes. Hours later it was still running. Had they not stopped it, it would have gone on for weeks.</p>
+<p>The sort wasn't new, and it wasn't careless. It was <code>qsort</code>, the standard sort in the C library, a quicksort that Lee McMahon had written almost twenty years earlier. It shipped with the Seventh Edition of Unix, became the model for many other systems' sorts, and had worked faithfully the whole time. What was new was the input: a list that rises and then falls, 1, 2, 3, …, n, n, …, 3, 2, 1. It's called an <b>organ-pipe</b> list, after the shape of a row of organ pipes.</p>
+<p>Their colleagues Jon Bentley and Doug McIlroy went looking for a better sort. They checked a dozen versions of Unix and found that every one had a <code>qsort</code> that could easily be driven to the same kind of slowdown.</p>
+<p>Here's a simple quicksort that always uses the middle item of the list as its pivot. It isn't the Bell Labs code, but it trips over the same input. Try it on a shuffled list, then on an organ-pipe list of the same numbers:</p>
+<div class="py" data-title="A sort that should have taken minutes">
+<textarea class="src">import random
+
+def quicksort_comparisons(a):
+    """Quicksort a, pivoting on the middle item. Return the number of comparisons."""
+    comparisons = 0
+    todo = [a]                          # lists still waiting to be sorted
+    while todo:
+        part = todo.pop()
+        if len(part) &lt;= 1:
+            continue                    # 0 or 1 items: already sorted
+        pivot = part[len(part) // 2]
+        comparisons += len(part) - 1    # every other item is compared with the pivot
+        todo.append([x for x in part if x &lt; pivot])
+        todo.append([x for x in part if x &gt; pivot])
+        # (copies of the pivot are already in their final place)
+    return comparisons
+
+n = 2000
+organ_pipe = list(range(1, n + 1)) + list(range(n, 0, -1))     # 1, 2, ..., 2000, 2000, ..., 2, 1
+shuffled = random.sample(organ_pipe, len(organ_pipe))           # the same 4,000 numbers, mixed up
+
+print(f"shuffled:   {quicksort_comparisons(shuffled):>10,} comparisons")
+print(f"organ pipe: {quicksort_comparisons(organ_pipe):>10,} comparisons")</textarea>
+</div>
+<p>Same numbers, same code, and about 80 times the work. Bentley and McIlroy reported the same count: n² comparisons for an organ-pipe list of 2n numbers. Double the list and it gets four times worse. A run of minutes becomes a run of weeks.</p>
+<p>Two questions, then. <b>What is it about that shape?</b> And <b>how could a sort protect itself from every input</b>, including inputs no one has thought of yet?</p>
+<p class="source">Source: Jon Bentley and M. Douglas McIlroy, “Engineering a Sort Function,” <i>Software: Practice and Experience</i> 23(11), 1993.</p>
+</div>
+
 <div class="objectives">
   <h4>After this chapter you can</h4>
   <ul>
@@ -15,17 +51,19 @@
 <h2>Quicksort: partition, then recurse</h2>
 <p>Merge sort does its careful work on the way back up: it splits without looking, then merges carefully. Quicksort does the opposite. It works on the way <i>down</i>: one pass puts a single item, the <b>pivot</b>, exactly where it belongs, with everything smaller on its left and everything bigger on its right. Then it sorts each side on its own. When the sides are sorted, the whole list is sorted, and nothing needs merging.</p>
 
+<p>Tony Hoare thought of quicksort in 1959, as a graduate student in Moscow, working on translating Russian into English by computer. The dictionary was stored on a long magnetic tape in alphabetical order, so it paid to sort a sentence's words alphabetically first, then look all of them up in one pass along the tape. His first idea was the method now called bubble sort, which he rejected as too slow. Quicksort was the second thing he thought of.</p>
+
 <div data-walk="partition"></div>
 
 <p>Partitioning n items costs n − 1 comparisons: every item except the pivot is compared with the pivot once. So quicksort's speed comes down to <b>how big the two sides are</b>. If the pivot lands near the middle, each side is about half, and quicksort does merge sort's n log n work. If the pivot lands at one end, one side is empty and the other has n − 1 items: a whole pass, spent removing one number.</p>
 
 <div class="predict" data-key="sorted-first-pivot">
-  <p>The simplest pivot rule is "use the first item." Give quicksort the list 1, 2, 3, …, 2,000, already sorted. How many comparisons does it make? Thousands? Tens of thousands? Millions? Commit to a guess, then run the cell below.</p>
-  <div class="reveal"><p><b>1,999,000.</b> Every pivot is the smallest item left, so every pass removes just one number: 1,999 comparisons, then 1,998, then 1,997, and so on down to 1. That adds up to n × (n − 1) ÷ 2.</p>
+  <p>The simplest pivot rule is "use the first item." Give quicksort the numbers from the opening, 1 to 2,000 twice, but this time already sorted. How many comparisons does it make? Thousands? Tens of thousands? Millions? Commit to a guess, then run the cell below.</p>
+  <div class="reveal"><p><b>4,000,000.</b> Every pivot is the smallest item left, so every pass removes just that number and its copy: 3,999 comparisons, then 3,997, then 3,995, and so on down. For 4,000 items that adds up to 4,000,000.</p>
     <p>That's as slow as insertion sort at its worst, on the input you'd expect to be easiest: a list that's already in order.</p></div>
 </div>
 
-<div class="py" data-title="Two pivot rules, two inputs">
+<div class="py" data-title="Three pivot rules, three inputs">
 <textarea class="src">import random
 
 def quicksort_comparisons(a, choose_pivot):
@@ -40,24 +78,30 @@ def quicksort_comparisons(a, choose_pivot):
         comparisons += len(part) - 1    # partitioning compares every other item with the pivot
         todo.append([x for x in part if x &lt; pivot])
         todo.append([x for x in part if x &gt; pivot])
+        # (copies of the pivot are already in their final place)
     return comparisons
 
 n = 2000
-in_order = list(range(1, n + 1))
-shuffled = random.sample(in_order, n)
+organ_pipe = list(range(1, n + 1)) + list(range(n, 0, -1))
+shuffled = random.sample(organ_pipe, len(organ_pipe))
+in_order = sorted(organ_pipe)
 
-first = lambda part: part[0]
-at_random = lambda part: random.choice(part)
-
-print(f"{'':22}{'shuffled':>12}{'already sorted':>16}")
-for name, rule in [("first item as pivot", first), ("random pivot", at_random)]:
-    print(f"{name:22}{quicksort_comparisons(shuffled, rule):>12,}{quicksort_comparisons(in_order, rule):>16,}")</textarea>
+rules = {
+    "first item":  lambda part: part[0],
+    "middle item": lambda part: part[len(part) // 2],
+    "random item": lambda part: random.choice(part),
+}
+print(f"{'pivot':14}{'shuffled':>12}{'sorted':>12}{'organ pipe':>12}")
+for name, rule in rules.items():
+    counts = [quicksort_comparisons(a, rule) for a in (shuffled, in_order, organ_pipe)]
+    print(f"{name:14}" + "".join(f"{c:>12,}" for c in counts))</textarea>
 </div>
 
-<p>A shuffled list is fine either way. The sorted list is a disaster for the first-item rule, and makes no difference at all to the random rule.</p>
+<p>Each fixed rule has its own disaster. The first-item rule fails on sorted lists (and on the organ pipe too). The middle-item rule fails on the organ pipe, and now you can see why: <b>the middle of an organ-pipe list is its peak</b>, the largest number. Take the peak away and what's left is a slightly smaller organ pipe, with its peak in the middle again. Every pivot is the largest item left, every pass removes almost nothing, and a sort of minutes becomes a sort of weeks. That's what happened at Bell Labs.</p>
+<p>The random rule doesn't care which list it gets.</p>
 
 <h2>Why choose at random?</h2>
-<p>Every fixed pivot rule has some input that defeats it. "First item" fails on sorted lists. "Middle item" fails on stranger lists, but someone who has read your code can build one on purpose, and so can an unlucky pattern in real data. A <b>random</b> pivot has no bad input. Every list gets the same treatment: a fresh roll of the dice at every step.</p>
+<p>Every fixed pivot rule has some input that defeats it. Someone who has read your code can build that input on purpose, and real data can stumble into it by accident, as an organ-pipe list did in 1991. A <b>random</b> pivot has no bad input. Hoare suggested it himself, in his original paper on quicksort. Every list gets the same treatment: a fresh roll of the dice at every step.</p>
 <p>What's promised changes too. Instead of "this input is fast," the promise is: <b>on every input, the running time averaged over the dice rolls is fast</b>. That average is called the <b>expected running time</b>. The sorted answer is always correct; only the time varies from run to run, and a slow run is both very unlikely and impossible to cause on purpose.</p>
 
 <div class="quiz">
@@ -178,10 +222,13 @@ while size &gt;= 1:
   </div>
 </div>
 
+<p class="aside">Can anything beat a random pivot? In 1999 Doug McIlroy showed that something can, if it's allowed to cheat. His "killer adversary" doesn't hand quicksort a list. Instead it decides what the values are while the sort runs, watching which items get compared and answering each comparison so that every pivot turns out to be bad. Library sorts compare items through a function you supply, which makes that possible. A real list, fixed before the sort starts, can't do it.</p>
+
 <p class="aside">Algorithms like randomized quicksort and quickselect, which are always right and almost always fast, are called <b>Las Vegas</b> algorithms. Their opposites, always fast and almost always right, are called <b>Monte Carlo</b> algorithms. Rabin–Karp, in String Algorithms, comes in both kinds: check every hash match letter by letter and it's Las Vegas; skip the check, accepting a tiny chance of a false match, and it's Monte Carlo.</p>
 
 <h2>Your turn: quickselect</h2>
 <p>Write <code>quickselect(a, k)</code>: return the k-th smallest item of <code>a</code>, counting from 0, without sorting. The tests check your answers on hundreds of lists, including lists with repeated values. They also count comparisons, to check that your code doesn't sort and that no input can make it slow.</p>
+<p>One of those tests is a list in which every item is the same. That isn't a trick question. While looking for a better <code>qsort</code>, Bentley and McIlroy found that one written at Berkeley in 1983 took quadratic time on lists of random zeros and ones, because it handled values equal to the pivot badly.</p>
 
 <div class="py exercise" data-title="Your turn: quickselect">
 <textarea class="src">import random
