@@ -342,3 +342,8 @@ code, pre, pre.code, .py textarea.src, .py pre.hl, .py pre.out { font-variant-li
 /* Pages copied in whole from elsewhere (embeds/): full width of the text column, height set by script. */
 .embed { margin: 20px 0 26px; }
 .embed-frame { display: block; width: 100%; height: 900px; border: 1px solid var(--line); border-radius: 12px; }
+
+/* Chapters from the advanced course: a quiet tag, so a first-course reader knows what to skip. */
+i.adv { font-style: normal; font-family: var(--sans, system-ui, sans-serif); font-size: 0.68em; font-weight: 600; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 0.15em; white-space: nowrap; }
+.adv-note { color: var(--muted); font-size: 15px; margin: 8px 0 0; }

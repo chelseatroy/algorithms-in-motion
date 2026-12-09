@@ -1,0 +1,232 @@
+<h1>Heaps</h1>
+<p class="lede">A heap is a to-do list that always knows its smallest item. Adding an item and taking out the smallest each cost O(log n), and that's what makes Dijkstra's and Prim's algorithms fast on big graphs.</p>
+
+<div class="opener">
+<p>In November 2006, at the DIMACS Center at Rutgers University in New Jersey, researchers gathered to compare programs that find shortest routes. One of the challenge's test maps was the road network of the whole United States: 23,947,347 intersections, joined by 58,333,344 links.</p>
+<p>The classic way to find shortest routes is an algorithm Edsger Dijkstra published in 1959. It grows outward from the start, finishing one place at a time, and every step begins with the same question: of all the places reached so far but not yet finished, which is closest? So Dijkstra's algorithm keeps a <b>to-do list</b> and keeps taking the smallest item off it.</p>
+<p>The obvious to-do list is a plain list, and the obvious way to find its smallest item is to look at every item on it. Here's what that costs, next to a heap, the structure this chapter is about. Both lists start with the same 31 numbers, and each frame takes the smallest one out:</p>
+<div data-walk="reel-todo" data-caption="Left, a plain list: each time, every number left is looked at (amber) to find the smallest (red). 465 comparisons to empty it. Right, a heap: each time, the top comes off and one path is walked from the top down (amber). 164 comparisons. The two take the numbers out in the same order."></div>
+<p>On the map, Dijkstra's algorithm takes an item off its list once for every intersection: almost 24 million times. In the worst case the list is as long as the map, and 24 million looks through 24 million items is about 570 trillion comparisons. At a billion comparisons a second, that's about a week. Here's how a plain to-do list grows, on a smaller scale:</p>
+<div class="py" data-title="A plain to-do list">
+<textarea class="src">import random, time
+
+def empty_plain_list(items):
+    """Take the smallest item out, again and again, by looking at everything left. Count the looks."""
+    todo = list(items)
+    looks = 0
+    while todo:
+        looks += len(todo)
+        todo.remove(min(todo))
+    return looks
+
+for n in [2_000, 4_000, 8_000]:
+    items = [random.random() for _ in range(n)]
+    start = time.perf_counter()
+    looks = empty_plain_list(items)
+    print(f"{n:>6,} items: {looks:>12,} looks, {time.perf_counter() - start:.2f} s")</textarea>
+</div>
+<p>Doubling the list makes it about four times slower. That's the shape of 570 trillion.</p>
+<p class="source">Sources: the <a href="http://web.archive.org/web/2021/http://www.dis.uniroma1.it/challenge9/">9th DIMACS Implementation Challenge: Shortest Paths</a> (workshop 13–14 November 2006), and its <a href="http://web.archive.org/web/2021/http://www.dis.uniroma1.it/challenge9/download.shtml">road networks</a>, where “Full USA” lists 23,947,347 nodes and 58,333,344 arcs (archived copies: the original site no longer answers); E. W. Dijkstra, “<a href="https://doi.org/10.1007/BF01386390">A note on two problems in connexion with graphs</a>,” <i>Numerische Mathematik</i> 1, 1959.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say what a priority queue does, and why a sorted list and an unsorted list each make one of its two operations slow.</li>
+    <li>Push and pop on a heap in O(log n) time, sifting up and sifting down, and find a slot's parent and children in the list.</li>
+    <li>Use Python's <code>heapq</code>, and write a heap yourself.</li>
+    <li>Read, and say out loud, the notation: \(\lfloor x \rfloor\) and \(\log_2 n\).</li>
+  </ul>
+</div>
+
+<h2>The smallest, always on top</h2>
+<p>Dijkstra's algorithm is one of many that need a to-do list where the most urgent item always comes next: the closest unfinished place in Dijkstra's, the cheapest edge in Prim's algorithm for connecting a network, the next event in a simulation. That's a <b>priority queue</b>. It needs two operations: <b>push</b> an item, and <b>pop</b> the smallest.</p>
+<p>A sorted list pops fast but pushes slowly, since every push shifts items to make room. An unsorted list pushes fast but pops slowly, since every pop searches everything. A <b>heap</b> does both in O(log n), by keeping just enough order: every parent is no bigger than its children.</p>
+
+<div data-walk="heap"></div>
+
+<p>The heap is a plain list. The tree is a way of reading it, and the arithmetic that connects them is short:</p>
+
+<div data-walk="fig-heap-index" data-caption="The same ten slots, as a tree and as a list. Slot 1’s children are slots 3 and 4, and its parent is slot 0. Each level of the tree holds twice as many slots as the level above, which is why a tree of n items is only about log₂ n levels tall."></div>
+
+\[ \text{children of } i:\ 2i+1 \text{ and } 2i+2 \qquad \text{parent of } i:\ \left\lfloor \frac{i-1}{2} \right\rfloor \]
+<p class="say-it"><b>Say it:</b> "The children of i are two i plus one and two i plus two. The parent of i is the floor of i minus one over two." The <b>floor</b>, written with brackets that have only bottoms, \(\lfloor x \rfloor\), means "round down to a whole number." In code it's integer division.</p>
+<pre class="code">left, right = 2 * i + 1, 2 * i + 2
+parent = (i - 1) // 2          # // divides and rounds down: the floor</pre>
+
+<p>Because each level doubles, n items need only \(\lfloor \log_2 n \rfloor + 1\) levels, "the floor of log base two of n, plus one." A push or a pop moves along one path from top to bottom, so it does at most a couple of comparisons per level: O(log n).</p>
+
+<div class="predict" data-key="heap-million">
+  <p>A heap holds 1,000,000 items. You push one more, and it happens to be the smallest of all. How many swaps does sifting it up take?</p>
+  <div class="reveal"><p><b>19.</b> The heap has 20 levels: the first 19 hold 2<sup>19</sup> − 1 = 524,287 slots, so the rest spill onto a 20th. The new item starts on the bottom level and swaps once per level on its way to the top. That's 19 swaps, among a million items.</p></div>
+</div>
+
+<h3>Back to the map</h3>
+<p>Now the opening's numbers. The map of the United States has 23,947,347 intersections, and a heap of that many items has 25 levels, because \(2^{24}\) is about 16.8 million and \(2^{25}\) is about 33.6 million. Dijkstra's algorithm pops each intersection once, and a pop does at most 2 comparisons per level: about 50. It pushes at most once per link, and a push does at most 1 comparison per level: about 25. So the whole map costs at most</p>
+\[ 23{,}947{,}347 \times 50 \;+\; 58{,}333{,}344 \times 25 \;\approx\; 2.7 \text{ billion comparisons} \]
+<p class="say-it"><b>Say it:</b> "About 24 million pops at 50 comparisons each, plus about 58 million pushes at 25 each: about two point seven billion." That's seconds of work for a computer, against a week for the plain list. The <a href="#shortest-paths">Shortest Paths</a> chapter runs Dijkstra's algorithm with exactly this heap.</p>
+
+<p>Python's heap is <code>heapq</code>, and it uses exactly this layout: an ordinary list, read as a tree.</p>
+<div class="py" data-title="heapq: the same list">
+<textarea class="src">import heapq
+
+heap = []
+for v in [5, 8, 3, 9, 6, 1, 7, 4]:      # the walkthrough's pushes, in the same order
+    heapq.heappush(heap, v)
+print("the list:", heap)                  # compare with the walkthrough, just before the first pop
+
+i = 1
+print(f"slot {i} holds {heap[i]}; its children hold {heap[2*i + 1]} and {heap[2*i + 2]}; its parent holds {heap[(i - 1) // 2]}")
+
+# Pop everything: the smallest comes out each time, so the items come out sorted.
+print("popped in order:", [heapq.heappop(heap) for _ in range(8)])</textarea>
+</div>
+<p>Popping everything returns the items in sorted order, so a heap is also a sorting algorithm: <b>heapsort</b>, n pops at O(log n) each, O(n log n) in all. The heap was invented for exactly this: J. W. J. Williams published it in 1964 as “<a href="https://doi.org/10.1145/512274.3734138">Algorithm 232: Heapsort</a>.”</p>
+
+<div class="quiz">
+  <div class="q"><p>A min-heap holds 1,000 items in slots 0 to 999. Where can the largest item be?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="The heap rule only says parents are no bigger than their children. Siblings and cousins can be in any order, so the largest item could be in any slot that has no children.">Always in slot 999, the end of the list.</button>
+    <button class="opt" data-right data-why="The largest item can't have a child, because a child would have to be at least as big. Slot i has a child when 2i + 1 ≤ 999, that is, when i ≤ 499. So the largest is in one of the childless slots, 500 to 999: the bottom of the tree.">In any slot from 500 to 999.</button>
+    <button class="opt" data-why="A parent must be no bigger than its children, so if the largest item had a child, that child would have to be at least as large. The largest item can't be anyone's parent.">Anywhere at all.</button>
+  </div>
+</div>
+
+<h2>Your turn: a heap</h2>
+<p>Write <code>push(heap, x)</code> and <code>pop(heap)</code> for a min-heap kept in a plain list, the way the walkthrough does it. The tests check every answer against a sorted list, check the heap rule after every step, and count how many items your code reads or moves, so a heap that quietly sorts the whole list won't pass.</p>
+
+<div class="py exercise" data-title="Your turn: a heap">
+<textarea class="src">def push(heap, x):
+    """Add x to the heap: put it at the end of the list, then sift it up."""
+    # Your code here
+
+
+def pop(heap):
+    """Remove and return the smallest item: take the top, move the last item into its place,
+    then sift that item down."""
+    # Your code here
+</textarea>
+<pre class="tests">import random
+from booktest import expect, fail, WatchedList
+
+def broken_rule(heap):
+    """The first slot whose parent is bigger than it, or None if the heap rule holds."""
+    for i in range(1, len(heap)):
+        if list.__getitem__(heap, (i - 1) // 2) &gt; list.__getitem__(heap, i):
+            return i
+    return None
+
+def check_rule(heap, after):
+    i = broken_rule(heap)
+    if i is not None:
+        p = (i - 1) // 2
+        fail(f"After {after}, the heap is {list(heap)}. Slot {i} holds {list.__getitem__(heap, i)}, but its parent, "
+             f"slot {p}, holds {list.__getitem__(heap, p)}, which is bigger. Every parent must be no bigger than its children.")
+
+# 1. Small, by hand.
+h = []
+push(h, 4)
+expect(h, [4], "push(h, 4) on an empty heap, then h")
+expect(pop(h), 4, "pop(h) when h is [4]")
+expect(h, [], "h after popping its only item",
+       "pop should remove the item it returns. Take the top, then move the LAST item to the top with heap.pop().")
+
+h = []
+for v in [5, 8, 3, 9, 6, 1, 7, 4]:
+    push(h, v)
+    check_rule(h, f"pushing {v}")
+expect(h[0], 1, "h[0] after pushing 5, 8, 3, 9, 6, 1, 7, 4",
+       "After a push, sift the new item up: while it's smaller than its parent, swap the two.")
+got = [pop(h) for _ in range(8)]
+expect(got, [1, 3, 4, 5, 6, 7, 8, 9], "popping all 8 items",
+       "After moving the last item to the top, sift it down: swap it with its SMALLER child until neither child "
+       "is smaller. Swapping with the wrong child breaks the heap rule.")
+
+# 2. Random pushes and pops, checked against a sorted list.
+rnd = random.Random(8)
+for trial in range(40):
+    h, model = [], []
+    for step in range(rnd.randint(1, 60)):
+        if model and rnd.random() &lt; 0.45:
+            want = min(model); model.remove(want)
+            expect(pop(h), want, f"pop(h) when the heap holds {sorted(model + [want])}")
+            check_rule(h, "a pop")
+        else:
+            v = rnd.randint(0, 20)
+            push(h, v); model.append(v)
+            check_rule(h, f"pushing {v}")
+        if sorted(h) != sorted(model):
+            fail(f"The heap should hold {sorted(model)} (in some order), but it holds {list(h)}.")
+
+# 3. The approach: count every item read or moved, and stop counting early if it's slow.
+class Budget(WatchedList):
+    limit = 0
+    def __getitem__(self, i):
+        if self.reads &gt; self.limit:
+            raise TimeoutError
+        return super().__getitem__(i)
+    def charge(self, k):
+        self.reads += k
+        if self.reads &gt; self.limit:
+            raise TimeoutError
+    def insert(self, i, x):
+        self.charge(len(self) - min(max(i, 0), len(self)))   # every item after i moves over
+        super().insert(i, x)
+    def pop(self, i=-1):
+        if i not in (-1, len(self) - 1):
+            self.charge(len(self) - 1 - (i % len(self)))     # every item after i moves back
+        return super().pop(i)
+    def sort(self, *args, **kwargs):
+        self.charge(len(self))
+        super().sort(*args, **kwargs)
+
+n = 4096
+h = Budget([])
+h.limit = 2 * n * 100
+values = list(range(n)); rnd.shuffle(values)
+try:
+    for v in values:
+        push(h, v)
+    out = [pop(h) for _ in range(n)]
+except TimeoutError:
+    fail(f"Your answers are right, but {n:,} pushes and {n:,} pops read or moved items in the list more than "
+         f"{h.limit:,} times, and the tests stopped counting. A heap needs only a few reads per level, and "
+         f"{n:,} items make 13 levels. Check that push and pop each walk one path, up or down, instead of "
+         "searching, sorting, or inserting into the middle of the list.")
+expect(out, list(range(n)), f"popping all {n:,} items")
+print(f"All tests passed: {n:,} pushes and {n:,} pops read or moved {h.reads:,} items, "
+      f"about {h.reads / (2 * n):.0f} per operation.")
+</pre>
+<pre class="solution">
+def push(heap, x):
+    """Add x to the heap: put it at the end of the list, then sift it up."""
+    heap.append(x)
+    i = len(heap) - 1
+    while i &gt; 0:
+        parent = (i - 1) // 2
+        if heap[parent] &lt;= heap[i]:
+            break                        # the rule holds: done
+        heap[parent], heap[i] = heap[i], heap[parent]
+        i = parent
+
+
+def pop(heap):
+    """Remove and return the smallest item: take the top, move the last item into its place,
+    then sift that item down."""
+    top = heap[0]
+    last = heap.pop()
+    if heap:
+        heap[0] = last
+        i = 0
+        while True:
+            smallest = i
+            for child in (2 * i + 1, 2 * i + 2):
+                if child &lt; len(heap) and heap[child] &lt; heap[smallest]:
+                    smallest = child
+            if smallest == i:
+                break                    # neither child is smaller: done
+            heap[smallest], heap[i] = heap[i], heap[smallest]
+            i = smallest
+    return top
+</pre>
+</div>

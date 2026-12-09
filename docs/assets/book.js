@@ -5,46 +5,59 @@
 
   // ------------------------------------------------------------ contents
   // ready: written. Others show their plan, so the whole scope of the book is visible.
-  const VOLUMES = [
-    { id: 'I', name: 'Algorithms', blurb: 'Design, correctness and efficiency: from divide-and-conquer to NP-completeness.' },
-    { id: 'II', name: 'Advanced Algorithms', blurb: 'Intractability and what to do about it, plus the algorithms industry leans on.' },
+  const PARTS = [
+    { name: 'Foundations', blurb: 'How to tell that an algorithm is right, and how fast it is.' },
+    { name: 'Design Techniques', blurb: 'Ways to build an algorithm: split the problem, flip coins, or fill in a table.' },
+    { name: 'Data Structures for Speed', blurb: 'The parts inside fast algorithms, and the promises each one makes about time.' },
+    { name: 'Graphs', blurb: 'Searching, routing, connecting and pushing flow through networks.' },
+    { name: 'Optimization', blurb: 'The best answer under constraints, as a walk around a many-sided shape.' },
+    { name: 'Hard Problems', blurb: 'What no one knows how to solve fast, how to prove it, and what to do instead.' },
+    { name: 'Beyond the Basics', blurb: 'Text, data streams and shapes: algorithms that industry leans on.' },
   ];
+  // part: index into PARTS. adv: from the advanced course, so a reader of the first course can skip it.
   const CHAPTERS = [
-    { slug: 'reasoning', vol: 'I', title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort', 'fig-reasoning'],
+    { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort', 'fig-reasoning'],
       plan: ['Insertion sort, traced with its loop invariant', 'Big-O, Ω and Θ as "eventually, up to a constant"', 'Watching n log n, n² and 2ⁿ race'] },
-    { slug: 'divide-and-conquer', vol: 'I', title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
-      plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
-    { slug: 'randomized', vol: 'I', title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
-    { slug: 'data-structures', vol: 'I', title: 'Data Structures for Speed', blurb: 'Hashing, heaps and union–find: the parts inside fast algorithms.', walks: ['heap', 'union-find', 'fig-ds'] },
-    { slug: 'dynamic-programming', vol: 'I', title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
-    { slug: 'graph-search', vol: 'I', title: 'Graph Search', blurb: 'BFS, DFS, topological order and strongly connected components.', walks: ['bfs-dfs', 'toposort'],
-      plan: ['BFS and DFS side by side on the same graph', 'DFS discovery/finish times and edge types', 'Topological sort from finish times', 'Kosaraju’s strongly connected components'] },
-    { slug: 'shortest-paths', vol: 'I', title: 'Shortest Paths', blurb: 'Dijkstra’s growing frontier, Bellman–Ford’s rounds, and negative cycles.', walks: ['fig-sp', 'dijkstra', 'bellman-ford'] },
-    { slug: 'mst', vol: 'I', title: 'Minimum Spanning Trees', blurb: 'The cut property, Kruskal and Prim.', walks: ['kruskal', 'prim'],
-      plan: ['The cut property, as a draggable cut', 'Kruskal with union–find', 'Prim with a priority queue', 'Kruskal and Prim on the same graph'] },
-    { slug: 'network-flow', vol: 'I', title: 'Network Flow', blurb: 'Residual graphs, augmenting paths, and max-flow = min-cut.', walks: ['ford-fulkerson'],
-      plan: ['Ford–Fulkerson: augmenting paths in the residual graph', 'Why undoing flow is necessary', 'The min cut that certifies the max flow', 'Bipartite matching as flow'] },
-    { slug: 'linear-programming', vol: 'I', title: 'Linear Programming', blurb: 'Feasible regions, vertices, and the simplex method’s walk.', walks: ['lp-2d'],
-      plan: ['A 2-variable LP: sliding the objective line', 'Why the optimum is at a vertex', 'Simplex as a walk along edges', 'Modeling problems as LPs'] },
-    { slug: 'np-completeness', vol: 'I', title: 'NP-Completeness', blurb: 'P, NP, certificates and polynomial-time reductions.', walks: ['certificate'],
-      plan: ['Checking a certificate vs. finding one', 'What a reduction promises, in both directions', 'A first reduction: Independent Set ≤ Vertex Cover', 'The NP-complete family tree'] },
 
-    { slug: 'reductions', vol: 'II', title: 'Intractability and Reductions', blurb: 'Building hard instances out of gadgets: 3SAT to Vertex Cover and friends.', walks: ['fig-red', 'three-sat-vc', 'is-vc-clique', 'karp-tree'] },
-    { slug: 'approximation', vol: 'II', title: 'Approximation Algorithms', blurb: 'Provably-close answers: k-center, metric TSP and set cover.', walks: ['k-center', 'tsp-mst'],
-      plan: ['Greedy k-center and its factor-2 proof', 'Metric TSP by doubling an MST', 'Greedy set cover and the H(n) bound'] },
-    { slug: 'streaming', vol: 'II', title: 'Online and Streaming Algorithms', blurb: 'Counting, heavy hitters and sketches with tiny memory; potential functions.', walks: ['misra-gries', 'count-min'],
-      plan: ['Morris’s approximate counter', 'Potential functions: the doubling array', 'Misra–Gries heavy hitters', 'Count–Min sketch', 'Multiplicative weights'] },
-    { slug: 'advanced-data-structures', vol: 'II', title: 'Advanced Data Structures', blurb: 'Skip lists, segment trees, tries and advanced hashing.', walks: ['skip-list', 'segment-tree'],
-      plan: ['Skip list search, lane by lane', 'Segment tree range queries and updates', 'Tries for prefix search', 'Cuckoo hashing'] },
-    { slug: 'strings', vol: 'II', title: 'String Algorithms', blurb: 'KMP’s failure function, Rabin–Karp fingerprints, and Aho–Corasick.', walks: ['fig-str', 'kmp', 'rabin-karp', 'kmp-arcs'] },
-    { slug: 'advanced-lp', vol: 'II', title: 'Advanced Linear Programming', blurb: 'Duality, integer programs, and rounding.', walks: ['lp-rounding'],
-      plan: ['Primal and dual side by side', 'Weak and strong duality', 'Integer programs and the integrality gap', 'Vertex cover by LP rounding'] },
-    { slug: 'advanced-dp', vol: 'II', title: 'Advanced Dynamic Programming', blurb: 'Knuth’s optimization and divide-and-conquer optimization.', walks: ['dc-opt'],
+    { slug: 'divide-and-conquer', part: 1, title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
+      plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
+    { slug: 'randomized', part: 1, title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
+    { slug: 'dynamic-programming', part: 1, title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
+    { slug: 'advanced-dp', part: 1, adv: true, title: 'Advanced Dynamic Programming', blurb: 'Knuth’s optimization and divide-and-conquer optimization.', walks: ['dc-opt'],
       plan: ['Monotone optimal split points', 'Divide-and-conquer optimization', 'Knuth’s optimization for optimal BSTs'] },
-    { slug: 'geometry', vol: 'II', title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
+
+    { slug: 'hashing', part: 2, title: 'Hashing', blurb: 'Hash tables, collisions and load factor, and why a random hash function stops a flood.', walks: ['fig-hashing'] },
+    { slug: 'heaps', part: 2, title: 'Heaps', blurb: 'Priority queues: the smallest item always on top, in O(log n) per push and pop.', walks: ['heap', 'fig-heaps'] },
+    { slug: 'union-find', part: 2, title: 'Union–Find', blurb: 'Which group is this in? Union by rank and path compression.', walks: ['union-find', 'fig-union-find'] },
+    { slug: 'advanced-data-structures', part: 2, adv: true, title: 'Advanced Data Structures', blurb: 'Skip lists, segment trees, tries and advanced hashing.', walks: ['skip-list', 'segment-tree'],
+      plan: ['Skip list search, lane by lane', 'Segment tree range queries and updates', 'Tries for prefix search', 'Cuckoo hashing'] },
+
+    { slug: 'graph-search', part: 3, title: 'Graph Search', blurb: 'BFS, DFS, topological order and strongly connected components.', walks: ['bfs-dfs', 'toposort'],
+      plan: ['BFS and DFS side by side on the same graph', 'DFS discovery/finish times and edge types', 'Topological sort from finish times', 'Kosaraju’s strongly connected components'] },
+    { slug: 'shortest-paths', part: 3, title: 'Shortest Paths', blurb: 'Dijkstra’s growing frontier, Bellman–Ford’s rounds, and negative cycles.', walks: ['fig-sp', 'dijkstra', 'bellman-ford'] },
+    { slug: 'mst', part: 3, title: 'Minimum Spanning Trees', blurb: 'The cut property, Kruskal and Prim.', walks: ['kruskal', 'prim'],
+      plan: ['The cut property, as a draggable cut', 'Kruskal with union–find', 'Prim with a priority queue', 'Kruskal and Prim on the same graph'] },
+    { slug: 'network-flow', part: 3, title: 'Network Flow', blurb: 'Residual graphs, augmenting paths, and max-flow = min-cut.', walks: ['ford-fulkerson'],
+      plan: ['Ford–Fulkerson: augmenting paths in the residual graph', 'Why undoing flow is necessary', 'The min cut that certifies the max flow', 'Bipartite matching as flow'] },
+
+    { slug: 'linear-programming', part: 4, title: 'Linear Programming', blurb: 'Feasible regions, vertices, and the simplex method’s walk.', walks: ['lp-2d'],
+      plan: ['A 2-variable LP: sliding the objective line', 'Why the optimum is at a vertex', 'Simplex as a walk along edges', 'Modeling problems as LPs'] },
+    { slug: 'advanced-lp', part: 4, adv: true, title: 'Advanced Linear Programming', blurb: 'Duality, integer programs, and rounding.', walks: ['lp-rounding'],
+      plan: ['Primal and dual side by side', 'Weak and strong duality', 'Integer programs and the integrality gap', 'Vertex cover by LP rounding'] },
+
+    { slug: 'np-completeness', part: 5, title: 'NP-Completeness', blurb: 'P, NP, certificates and polynomial-time reductions.', walks: ['certificate'],
+      plan: ['Checking a certificate vs. finding one', 'What a reduction promises, in both directions', 'A first reduction: Independent Set ≤ Vertex Cover', 'The NP-complete family tree'] },
+    { slug: 'reductions', part: 5, adv: true, title: 'Intractability and Reductions', blurb: 'Building hard instances out of gadgets: 3SAT to Vertex Cover and friends.', walks: ['fig-red', 'three-sat-vc', 'is-vc-clique', 'karp-tree'] },
+    { slug: 'approximation', part: 5, adv: true, title: 'Approximation Algorithms', blurb: 'Provably-close answers: k-center, metric TSP and set cover.', walks: ['k-center', 'tsp-mst'],
+      plan: ['Greedy k-center and its factor-2 proof', 'Metric TSP by doubling an MST', 'Greedy set cover and the H(n) bound'] },
+
+    { slug: 'strings', part: 6, adv: true, title: 'String Algorithms', blurb: 'KMP’s failure function, Rabin–Karp fingerprints, and Aho–Corasick.', walks: ['fig-str', 'kmp', 'rabin-karp', 'kmp-arcs'] },
+    { slug: 'streaming', part: 6, adv: true, title: 'Online and Streaming Algorithms', blurb: 'Counting, heavy hitters and sketches with tiny memory; potential functions.', walks: ['misra-gries', 'count-min'],
+      plan: ['Morris’s approximate counter', 'Potential functions: the doubling array', 'Misra–Gries heavy hitters', 'Count–Min sketch', 'Multiplicative weights'] },
+    { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['reasoning', 'divide-and-conquer', 'randomized', 'data-structures', 'dynamic-programming', 'shortest-paths', 'reductions', 'strings']);
+  let READY = new Set(['reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'dynamic-programming', 'shortest-paths', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {
@@ -54,10 +67,13 @@
   };
   const numbered = () => {
     const out = {};
-    for (const v of VOLUMES) CHAPTERS.filter((c) => c.vol === v.id).forEach((c, i) => { out[c.slug] = `${v.id}.${i + 1}`; });
+    PARTS.forEach((p, k) => CHAPTERS.filter((c) => c.part === k).forEach((c, i) => { out[c.slug] = `${k + 1}.${i + 1}`; }));
     return out;
   };
   const NUM = numbered();
+  const eyebrow = (c) => `Part ${c.part + 1} · ${esc(PARTS[c.part].name)} · chapter ${NUM[c.slug]}${c.adv ? ' · Advanced' : ''}`;
+  // Old addresses that still work.
+  const MOVED = { 'data-structures': 'hashing' };
 
   // ------------------------------------------------------------ math
 
@@ -76,11 +92,11 @@
   function renderToc(current) {
     const toc = document.getElementById('toc');
     let html = `<a class="home" href="#" ${current ? '' : 'aria-current="page"'}>Contents</a>`;
-    for (const v of VOLUMES) {
-      html += `<h3>Volume ${v.id}<b>${esc(v.name)}</b></h3><ol>`;
-      for (const c of CHAPTERS.filter((c) => c.vol === v.id)) {
+    for (const [k, p] of PARTS.entries()) {
+      html += `<h3>Part ${k + 1}<b>${esc(p.name)}</b></h3><ol>`;
+      for (const c of CHAPTERS.filter((c) => c.part === k)) {
         html += `<li class="${READY.has(c.slug) ? '' : 'planned'}"><a href="#${c.slug}" ${c.slug === current ? 'aria-current="page"' : ''}>` +
-          `<span class="n">${NUM[c.slug]}</span><span class="t">${esc(c.title)}</span></a></li>`;
+          `<span class="n">${NUM[c.slug]}</span><span class="t">${esc(c.title)}${c.adv ? ' <i class="adv">Advanced</i>' : ''}</span></a></li>`;
       }
       html += '</ol>';
     }
@@ -90,9 +106,9 @@
   // ------------------------------------------------------------ pages
 
   function home() {
-    const vol = (v) => `<section class="volume"><h2>${esc(v.name)}</h2><p class="meta">Volume ${v.id} · ${esc(v.blurb)}</p><ul class="chapters">` +
-      CHAPTERS.filter((c) => c.vol === v.id).map((c) => `<li><a href="#${c.slug}"><span class="n">${NUM[c.slug]}</span>` +
-        `<span><span class="t">${esc(c.title)}</span><span class="b">${esc(c.blurb)}</span></span>` +
+    const part = (p, k) => `<section class="volume"><h2>${esc(p.name)}</h2><p class="meta">Part ${k + 1} · ${esc(p.blurb)}</p><ul class="chapters">` +
+      CHAPTERS.filter((c) => c.part === k).map((c) => `<li><a href="#${c.slug}"><span class="n">${NUM[c.slug]}</span>` +
+        `<span><span class="t">${esc(c.title)}${c.adv ? ' <i class="adv">Advanced</i>' : ''}</span><span class="b">${esc(c.blurb)}</span></span>` +
         `<span class="pill ${READY.has(c.slug) ? 'ready' : ''}">${READY.has(c.slug) ? 'Ready' : 'Planned'}</span></a></li>`).join('') +
       '</ul></section>';
     return `<div class="page wide">
@@ -114,12 +130,13 @@
         <div><b>Predict, then check</b>Yellow cards ask you to commit to a guess before the book shows you. Guessing wrong first is how it sticks.</div>
         <div><b>Run it</b>Code cells run Python right in the page. Edit them, break them, and try your own inputs.</div>
       </div>
-      <div class="volumes">${VOLUMES.map(vol).join('')}</div>
+      <p class="adv-note">Chapters marked <i class="adv">Advanced</i> go beyond a first course in algorithms.</p>
+      <div class="volumes">${PARTS.map(part).join('')}</div>
     </div>`;
   }
 
   function plannedPage(c) {
-    return `<div class="page"><p class="eyebrow">Volume ${c.vol}, chapter ${NUM[c.slug].split('.')[1]}</p><h1>${esc(c.title)}</h1>
+    return `<div class="page"><p class="eyebrow">${eyebrow(c)}</p><h1>${esc(c.title)}</h1>
       <p class="lede">${esc(c.blurb)}</p>
       <div class="planned-box"><h3>This chapter isn’t written yet</h3><p>It's planned with these walkthroughs and sections:</p>
       <ul>${(c.plan || []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
@@ -153,7 +170,8 @@
   let routeToken = 0;
   async function route() {
     const token = ++routeToken;
-    const slug = decodeURIComponent(location.hash.slice(1));
+    let slug = decodeURIComponent(location.hash.slice(1));
+    if (MOVED[slug]) { slug = MOVED[slug]; history.replaceState(null, '', '#' + slug); }
     const main = document.getElementById('main');
     const c = CHAPTERS.find((x) => x.slug === slug);
     document.body.classList.remove('toc-open');
@@ -189,7 +207,7 @@
       return;
     }
     if (token !== routeToken) return;
-    main.innerHTML = `<article class="page prose"><p class="eyebrow">Volume ${c.vol} · chapter ${NUM[c.slug].split('.')[1]}</p>` +
+    main.innerHTML = `<article class="page prose"><p class="eyebrow">${eyebrow(c)}</p>` +
       html + '</article>' + pager(c);
     window.scrollTo(0, 0);
     await Promise.all((c.walks || []).map((w) => loadScript(ROOT + 'walks/' + w + '.js')));
