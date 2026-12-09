@@ -1,4 +1,4 @@
-// Recursion trees: add up the work level by level. Then the three shapes behind the master theorem.
+// Recursion trees: add up the work level by level. (The three shapes behind the master theorem are in tree-rings.js.)
 (function () {
   const W = 680, X0 = 10, X1 = 500, Y0 = 34, DY = 56;
 
@@ -24,31 +24,6 @@
     return steps;
   }
 
-  // Each shape: per-level work for a recursion, drawn as bars, widest = the dominant part.
-  const SHAPES = [
-    { key: 'leaves', a: 4, b: 2, f: 'n', work: (i) => 2 ** i, label: 'work doubles each level down',
-      title: 'Shape 1: the leaves do most of the work',
-      body: `<p>Suppose each call makes <b>4</b> calls on halves and does n work itself. Level i has 4ⁱ calls of size n/2ⁱ, so its total is 2ⁱ × n: <b>each level is twice the one above</b>.</p>
-        <p>The bottom level outweighs everything above it put together, so the total is about the work at the leaves. There are n² leaves here (4 to the power log₂ n), so the total is <b>Θ(n²)</b>.</p>` },
-    { key: 'even', a: 2, b: 2, f: 'n', work: () => 1, label: 'every level the same',
-      title: 'Shape 2: every level does the same work',
-      body: `<p>Merge sort: 2 calls on halves, n work. Every level costs n, so the total is <b>(work per level) × (number of levels)</b> = n × log n = <b>Θ(n log n)</b>.</p>` },
-    { key: 'root', a: 2, b: 2, f: 'n²', work: (i) => 2 ** -i, label: 'work halves each level down',
-      title: 'Shape 3: the top call does most of the work',
-      body: `<p>2 calls on halves, but each call does n² work itself. Level i has 2ⁱ calls of size n/2ⁱ, costing 2ⁱ × (n/2ⁱ)² = n²/2ⁱ: <b>each level is half the one above</b>.</p>
-        <p>Halving sums like 1 + ½ + ¼ + … never reach 2, so the total is less than twice the top level: <b>Θ(n²)</b>, the root's own work.</p>` },
-  ];
-
-  function shapeSteps() {
-    const steps = SHAPES.map((sh) => ({ title: sh.title, body: sh.body, state: { mode: 'shape', which: [sh.key] } }));
-    steps.push({
-      title: 'Which shape? Compare the top with the bottom',
-      body: `<p>Every divide-and-conquer recursion is one of these three. To tell which, compare <b>the top call's own work</b> with <b>the number of leaves</b>. Whichever is bigger wins; if they're about equal, every level ties and you multiply by the number of levels.</p>`,
-      state: { mode: 'shape', which: SHAPES.map((s) => s.key) },
-    });
-    return steps;
-  }
-
   function renderTree({ S, draw }, st) {
     for (let lvl = 0; lvl <= st.shown; lvl++) {
       const count = 1 << lvl, size = 16 >> lvl, span = (X1 - X0) / count;
@@ -69,27 +44,9 @@
     return '';
   }
 
-  function renderShapes({ S, draw }, st) {
-    const many = st.which.length > 1;
-    st.which.forEach((key, idx) => {
-      const sh = SHAPES.find((s) => s.key === key);
-      const colW = many ? W / 3 : W, cx = colW * idx + colW / 2, maxBar = many ? colW - 30 : 420;
-      const LV = 5, vals = Array.from({ length: LV }, (_, i) => sh.work(i)), mx = Math.max(...vals);
-      vals.forEach((v, i) => {
-        const len = Math.max(6, (v / mx) * maxBar), y = 40 + i * 44;
-        S.put(`sb:${key}:${i}`, 'rect', { x: cx - len / 2, y, width: len, height: 30, rx: 6, class: 'v-fill-blue', style: 'stroke:var(--s-done);stroke-width:1.5' }, 'nodes');
-        if (!many) draw.text(S, `sl:${key}:${i}`, cx - maxBar / 2 - 14, y + 20, i === 0 ? 'top' : i === LV - 1 ? 'leaves' : `level ${i}`, { cls: 'v-cap', anchor: 'end' });
-      });
-      const answer = { leaves: 'Θ(n²): the leaves win', even: 'Θ(n log n): a tie', root: 'Θ(n²): the top wins' }[key];
-      draw.text(S, `sa:${key}`, cx, 40 + LV * 44 + 14, many ? answer : sh.label, { cls: `v-title ${many ? 'v-txt-green' : 'v-txt-blue'}`, anchor: 'middle' });
-      if (many) draw.text(S, `sr:${key}`, cx, 22, `${sh.a} calls on halves, ${sh.f} work`, { cls: 'v-cap', anchor: 'middle' });
-    });
-    return '';
-  }
-
   Walk.define('recursion-tree', () => ({
     title: 'Recursion trees', w: W, h: 330, stacked: true, speed: 2200,
-    steps: [...treeSteps(), ...shapeSteps()],
-    render: (ctx, st) => (st.mode === 'tree' ? renderTree(ctx, st) : renderShapes(ctx, st)),
+    steps: treeSteps(),
+    render: renderTree,
   }));
 })();

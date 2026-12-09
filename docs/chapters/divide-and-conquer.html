@@ -51,8 +51,13 @@ for n in [1_000, 10_000, 100_000]:
 
 <div data-walk="recursion-tree"></div>
 
+<p>Merge sort's levels all cost the same, but that isn't true of every recursion. The work on a level is <b>calls × work per call</b>, and going down a level the calls multiply while the work per call shrinks. Whichever wins decides where the time goes. There are only three possibilities, and they're easiest to see drawn the way a tree records its own growth: a core, with a new ring added around it for each level of the recursion.</p>
+
+<div data-walk="tree-rings"></div>
+<p class="aside">The ring form borrows from Manuel Lima's <i>The Book of Circles</i> (2017), a visual history of circular diagrams.</p>
+
 <h3>The master theorem</h3>
-<p>The walkthrough's last step is the whole idea of the master theorem. Here it is as a formula. Write the recursion as: each call on \(n\) items makes \(a\) calls on \(n/b\) items each, and does \(f(n)\) work itself:</p>
+<p>The three trees are the whole idea of the master theorem. Here it is as a formula. Write the recursion as: each call on \(n\) items makes \(a\) calls on \(n/b\) items each, and does \(f(n)\) work itself:</p>
 \[ T(n) = a\,T(n/b) + f(n) \]
 <p class="say-it"><b>Say it:</b> "T of n equals a T of n over b, plus f of n." In English: the time for n items is a calls' worth of time on n/b items each, plus the work this call does itself.</p>
 <div class="note">
@@ -77,15 +82,11 @@ for n in [1_000, 10_000, 100_000]:
 </ul>
 <p>Then:</p>
 <ol>
-  <li>If the leaves are polynomially more than \(f(n)\) (more by a factor of n to some power, like \(n^{0.5}\), not just a constant like 2), the leaves win (shape 1): \(T(n) = \Theta(n^{\log_b a})\).</li>
-  <li>If they match, \(f(n) = \Theta(n^{\log_b a})\), every level ties (shape 2): \(T(n) = \Theta(f(n) \log n)\).</li>
-  <li>If \(f(n)\) is polynomially bigger, the top wins (shape 3): \(T(n) = \Theta(f(n))\). (Officially this case also needs the work to really shrink down the levels, which it does for every recursion in this book.)</li>
+  <li>If the leaves are polynomially more than \(f(n)\) (more by a factor of n to some power, like \(n^{0.5}\), not just a constant like 2), the leaves win (the left tree, with thick outer rings): \(T(n) = \Theta(n^{\log_b a})\).</li>
+  <li>If they match, \(f(n) = \Theta(n^{\log_b a})\), every level ties (the middle tree, with even rings): \(T(n) = \Theta(f(n) \log n)\).</li>
+  <li>If \(f(n)\) is polynomially bigger, the top wins (the right tree, with a heavy core): \(T(n) = \Theta(f(n))\). (Officially this case also needs the work to really shrink down the levels, which it does for every recursion in this book.)</li>
 </ol>
 
-<p>Here are the same three shapes again, drawn the way a tree records its own growth: a core, with a new ring added around it for each level of the recursion. Each ring's area is that level's work, so you can see at a glance where a recursion spends its time.</p>
-
-<div data-walk="tree-rings"></div>
-<p class="aside">The ring form borrows from Manuel Lima's <i>The Book of Circles</i> (2017), a visual history of circular diagrams.</p>
 
 <div class="quiz">
   <div class="q"><p>Binary search makes one call on half the list and does a constant amount of work itself: \(T(n) = T(n/2) + 1\) ("T of n equals T of n over 2, plus 1"). Which shape is its tree, and what's the total?</p></div>
@@ -97,7 +98,7 @@ for n in [1_000, 10_000, 100_000]:
 </div>
 
 <h2>Karatsuba multiplication</h2>
-<p>Schoolbook multiplication of two \(n\)-digit numbers takes about \(n^2\) single-digit multiplications. Splitting each number into halves doesn't help on its own: it makes four half-size multiplications, and four calls on halves is shape 1 with \(4^{\log_2 n} = n^2\) leaves, the same \(n^2\). In 1960, Anatoly Karatsuba found a way to get by with <b>three</b>.</p>
+<p>Schoolbook multiplication of two \(n\)-digit numbers takes about \(n^2\) single-digit multiplications. Splitting each number into halves doesn't help on its own: it makes four half-size multiplications, and four calls on halves is the thick-outer-rings tree, with \(4^{\log_2 n} = n^2\) leaves, the same \(n^2\). In 1960, Anatoly Karatsuba found a way to get by with <b>three</b>.</p>
 
 <div data-walk="karatsuba"></div>
 
