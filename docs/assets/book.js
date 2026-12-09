@@ -134,7 +134,10 @@
   }
 
   const loaded = {};
+  // Every file the page loads carries the build's version, so a browser never mixes old and new files.
+  const V = '?v=' + encodeURIComponent((document.querySelector('meta[name=build]') || {}).content || '');
   function loadScript(src) {
+    src += V;
     if (!loaded[src]) {
       loaded[src] = new Promise((resolve) => {
         const s = document.createElement('script');
@@ -178,7 +181,7 @@
     main.innerHTML = '<p class="eyebrow">Loading the chapter…</p>';
     let html;
     try {
-      const r = await fetch(ROOT + 'chapters/' + c.slug + '.html');
+      const r = await fetch(ROOT + 'chapters/' + c.slug + '.html' + V);
       if (!r.ok) throw new Error(r.status);
       html = await r.text();
     } catch (e) {
@@ -316,7 +319,7 @@
     worker: null, ready: null, n: 0, waiting: new Map(), outs: new Map(),
     start() {
       if (this.worker) return this.ready;
-      this.worker = new Worker(ROOT + 'assets/py-worker.js');
+      this.worker = new Worker(ROOT + 'assets/py-worker.js' + V);
       this.ready = new Promise((res, rej) => { this._res = res; this._rej = rej; });
       this.worker.onmessage = (e) => {
         const m = e.data;

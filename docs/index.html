@@ -9,7 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
-<link rel="stylesheet" href="assets/book.css">
+<meta name="build" content="__BUILD__"><!-- the deploy workflow puts the commit here, so a new deploy never mixes with cached files -->
+<link rel="stylesheet" href="assets/book.css?v=__BUILD__">
 </head>
 <body>
 <header class="strip">
@@ -28,7 +29,7 @@
 </div>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
-<script src="assets/walk.js"></script>
-<script src="assets/book.js"></script>
+<script src="assets/walk.js?v=__BUILD__"></script>
+<script src="assets/book.js?v=__BUILD__"></script>
 </body>
 </html>

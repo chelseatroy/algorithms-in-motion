@@ -21,6 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Stamp the commit into every asset URL, so browsers fetch this deploy's files, never a cached mix.
+      - run: sed -i "s/__BUILD__/${GITHUB_SHA::7}/g" docs/index.html
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./docs

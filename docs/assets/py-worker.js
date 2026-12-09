@@ -15,7 +15,7 @@ async function boot() {
   py.setStdout({ batched: (t) => postMessage({ type: 'out', id: current, text: t + '\n' }) });
   py.setStderr({ batched: (t) => postMessage({ type: 'out', id: current, text: t + '\n', err: true }) });
   // The exercises' test helpers (TestFailed, expect, WatchedList, ...), importable as booktest.
-  const helpers = await (await fetch(new URL('booktest.py', self.location.href))).text();
+  const helpers = await (await fetch(new URL('booktest.py' + self.location.search, self.location.href))).text();
   py.FS.writeFile('/home/pyodide/booktest.py', helpers);
   postMessage({ type: 'ready' });
 }
