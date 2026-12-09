@@ -37,7 +37,7 @@
       plan: ['Morris’s approximate counter', 'Potential functions: the doubling array', 'Misra–Gries heavy hitters', 'Count–Min sketch', 'Multiplicative weights'] },
     { slug: 'advanced-data-structures', vol: 'II', title: 'Advanced Data Structures', blurb: 'Skip lists, segment trees, tries and advanced hashing.', walks: ['skip-list', 'segment-tree'],
       plan: ['Skip list search, lane by lane', 'Segment tree range queries and updates', 'Tries for prefix search', 'Cuckoo hashing'] },
-    { slug: 'strings', vol: 'II', title: 'String Algorithms', blurb: 'KMP’s failure function, Rabin–Karp fingerprints, and Aho–Corasick.', walks: ['fig-str', 'kmp', 'rabin-karp'] },
+    { slug: 'strings', vol: 'II', title: 'String Algorithms', blurb: 'KMP’s failure function, Rabin–Karp fingerprints, and Aho–Corasick.', walks: ['fig-str', 'kmp', 'rabin-karp', 'kmp-arcs'] },
     { slug: 'advanced-lp', vol: 'II', title: 'Advanced Linear Programming', blurb: 'Duality, integer programs, and rounding.', walks: ['lp-rounding'],
       plan: ['Primal and dual side by side', 'Weak and strong duality', 'Integer programs and the integrality gap', 'Vertex cover by LP rounding'] },
     { slug: 'advanced-dp', vol: 'II', title: 'Advanced Dynamic Programming', blurb: 'Knuth’s optimization and divide-and-conquer optimization.', walks: ['dc-opt'],

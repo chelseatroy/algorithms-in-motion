@@ -44,6 +44,11 @@
 <p class="say-it"><b>Say it:</b> "pi of q is the length of the longest proper prefix of P from 0 to q that is also a suffix of it." A prefix is a piece from the start, a suffix is a piece from the end, and "proper" means it can't be the whole thing.</p>
 <p>Such a prefix-that-is-also-a-suffix is called a <b>border</b>. After a mismatch with \(q\) characters matched, KMP sets \(q \leftarrow \pi[q-1]\) ("q becomes pi of q minus 1": in code, <code>q = pi[q-1]</code>) and compares again against the <i>same</i> text character.</p>
 
+<p>A pattern's borders can be drawn all at once, as arches joining the repeated pieces. This is a longer pattern, AABAACAABAA, with plenty of repetition:</p>
+
+<div data-walk="kmp-arcs"></div>
+<p class="aside">Arches like these come from Martin Wattenberg's "The Shape of Song," which joins the repeated passages of a piece of music the same way.</p>
+
 <div data-walk="kmp"></div>
 
 <h3>Why the search is linear</h3>
