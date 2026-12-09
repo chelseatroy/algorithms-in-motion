@@ -2,8 +2,7 @@
 <p class="lede">Some of the fastest algorithms flip coins. Choosing at random takes the bad inputs away: no particular input can make the algorithm slow every time, and its average running time is something you can calculate exactly.</p>
 
 <div class="opener">
-<p class="kicker">The case · Bell Labs, summer 1991</p>
-<p>Two researchers, Allan Wilks and Rick Becker, started a sort that should have taken a few minutes. Hours later it was still running. Had they not stopped it, it would have gone on for weeks.</p>
+<p>In the summer of 1991, at Bell Labs in New Jersey, Allan Wilks and Rick Becker started a sort that should have taken a few minutes. Hours later it was still running. Had they not stopped it, it would have gone on for weeks.</p>
 <p>The sort wasn't new, and it wasn't careless. It was <code>qsort</code>, the standard sort in the C library, a quicksort that Lee McMahon had written almost twenty years earlier. It shipped with the Seventh Edition of Unix, became the model for many other systems' sorts, and had worked faithfully the whole time. What was new was the input: a list that rises and then falls, 1, 2, 3, …, n, n, …, 3, 2, 1. It's called an <b>organ-pipe</b> list, after the shape of a row of organ pipes.</p>
 <p>Their colleagues Jon Bentley and Doug McIlroy went looking for a better sort. They checked a dozen versions of Unix and found that every one had a <code>qsort</code> that could easily be driven to the same kind of slowdown.</p>
 <p>Here's a simple quicksort that always uses the middle item of the list as its pivot. It isn't the Bell Labs code, but it trips over the same input. Try it on a shuffled list, then on an organ-pipe list of the same numbers:</p>
