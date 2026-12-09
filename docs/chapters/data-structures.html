@@ -4,7 +4,12 @@
 <div class="opener">
 <p>In August 2003, at a security conference in Washington, D.C., Scott Crosby and Dan Wallach of Rice University described how they had knocked out a network's burglar alarm with a trickle of data. The alarm was Bro, an <b>intrusion detection system</b>: a program that watches every packet on a network for signs of attack. Using less bandwidth than a dial-up modem, they sent it carefully chosen packets. After six minutes, Bro was using all of its processor and dropping as much as 71% of the traffic it was supposed to be watching.</p>
 <p>They didn't exploit a bug. Their weapon was Bro's <b>hash table</b>, the structure behind every Python <code>dict</code> and <code>set</code>. They showed the same attack on Perl and on the Squid web proxy.</p>
-<p>Under a hash table is a plain, fixed-size array. Each slot is called a <b>bucket</b>. A <b>hash function</b> turns each key, say a word, into a number, and the remainder when you divide that number by the number of buckets says which bucket the key goes in. To find the word again, compute the same number and look in that one bucket, instead of searching everything. Sometimes two keys land in the same bucket. Then the table keeps both, and a lookup checks them one at a time. Normally that's fine: keys spread out, every bucket holds only a few, and a lookup takes about one step. Crosby and Wallach sent keys that all landed in the same bucket.</p>
+<p>Under a hash table is a plain, fixed-size array. Each slot is called a <b>bucket</b>. A <b>hash function</b> turns each key, say a word, into a number, and the remainder when you divide that number by the number of buckets says which bucket the key goes in. To find the word again, compute the same number and look in that one bucket, instead of searching everything.</p>
+
+<div class="embed" data-embed="embeds/hash-ring.html?embed=ring" data-title="The Hash Ring"></div>
+<p class="source">The Hash Ring, from Chelsea Troy's <a href="https://chelseatroy.github.io/python-exercises/s2_hash_ring/s2_hash_ring.html">Python exercises</a>. Try “65 in 8 buckets” first. Strings use a small stand-in hash (0–999) so you can count the laps; Python's real hashes are about 19 digits long.</p>
+
+<p>Sometimes two keys land in the same bucket. Then the table keeps both, and a lookup checks them one at a time. Normally that's fine: keys spread out, every bucket holds only a few, and a lookup takes about one step. Crosby and Wallach sent keys that all landed in the same bucket.</p>
 <p>Eight years later, on 28 December 2011, Alexander Klink and Julian Wälde showed that it still worked, almost everywhere. A web server puts the fields of a submitted form into a hash table, and Java, PHP, Python and Ruby were all vulnerable. One request full of chosen field names could hold a processor at 100% for up to several hours. The advisory called the attack "practically identical" to the one from 2003.</p>
 <p>Here's what that looks like, on a small scale. Two hash tables with 8 buckets each get 16 keys apiece, one at a time. A table can't store the same key twice, so every new key (red) is compared with each key already in its bucket (amber), to check that it isn't a repeat:</p>
 <div data-walk="reel-flood" data-caption="Left, 16 ordinary words spread across the buckets: 12 comparisons in all. Right, 16 keys made of “Aa” and “BB” all land in one bucket, and each one is compared with every key before it: 0 + 1 + 2 + … + 15 = 120 comparisons."></div>
@@ -62,11 +67,7 @@ print(f"2,048 flood keys:    {insert_all(flood):>10,} comparisons")</textarea>
   <li><b>Fast.</b> Every <code>d[key]</code> starts by hashing <code>key</code>. Hashing is part of every lookup, so it has to be cheap. Password hashes like bcrypt are slow on purpose, around 0.1 s each, so attackers can't guess quickly. A dict that used one would need about 2 minutes to look up 1,000 keys.</li>
   <li><b>Uniform.</b> Keys spread evenly over the buckets. Nobody gets crowded.</li>
 </ol>
-<p>The hash is a big number, and there are only a few buckets. Bend the array into a ring. The number counts its way around the ring, lap after lap, and wherever it stops, the remainder <code>hash % size</code>, is the bucket. Step through it, then try each of the other tables in the menu:</p>
-
-<div data-walk="hash-ring"></div>
-
-<p class="aside">The ring and most of the explanations in this section come from Chelsea Troy's <a href="https://chelseatroy.github.io/python-exercises/s2_hash_ring/s2_hash_ring.html">The Hash Ring</a>, where you can type in your own keys. It uses a small stand-in hash (0–999) for strings, as this walkthrough does, so you can count the laps. Python's real hashes are about 19 digits long.</p>
+<p>The hash is a big number, and there are only a few buckets. The ring in the opening shows how the two meet: bend the array into a ring, and the number counts its way around it, lap after lap. Wherever it stops, the remainder <code>hash % size</code>, is the bucket. Its guided tours step through each idea in this section, starting with “65 in 8 buckets.”</p>
 
 <h3>Two ways to handle a collision</h3>
 <p>Two keys that want the same bucket are a <b>collision</b>, and collisions are normal. Languages split between two ways of handling them:</p>
@@ -83,10 +84,10 @@ i = hash % size                         # start at the home bucket, the remainde
 while bucket i is taken:                # collision: try somewhere else
     perturb &gt;&gt;= 5                       # shift 5 bits off, so each try uses new bits of the hash
     i = (5 * i + 1 + perturb) % size    # jump: scramble i, add those bits, wrap around the ring</pre>
-<p>Open addressing has one more catch, in the menu's “Deleting”: emptying a bucket can break the trail to a key further along. So a deleted key leaves a <b>tombstone</b>, a mark that says “something used to be here, keep going.” Tombstone is a general programming word: mark it deleted instead of deleting it, so everything else keeps working. Databases do it too.</p>
+<p>Open addressing has one more catch, in the ring's “The broken trail” tour: emptying a bucket can break the trail to a key further along. So a deleted key leaves a <b>tombstone</b>, a mark that says “something used to be here, keep going.” Tombstone is a general programming word: mark it deleted instead of deleting it, so everything else keeps working. Databases do it too. “Reusing a tombstone” shows why a new key has to search the whole trail before it moves into one.</p>
 
 <h3>A flood on the ring</h3>
-<p>Now pick “A flood, and a resize” in the menu. Every key hangs off one bucket, and each new key has to be checked against every key before it, so the checks go 0, 1, 2, 3, …, and add up the way insertion sort's do at its worst: n × (n − 1) ÷ 2. Resizing does nothing, because the keys share their whole hash, not just a bucket.</p>
+<p>Now take the ring's “A terrible hash” tour. Its hash is the key's length, so every 6-letter word lands in the same bucket, just as every flood key did in the opening. Every key hangs off one bucket, and each new key has to be checked against every key before it, so the checks go 0, 1, 2, 3, …, and add up the way insertion sort's do at its worst: n × (n − 1) ÷ 2. Resizing doesn't help, because the keys share their whole hash, not just a bucket: a bigger array gives them all the same new bucket.</p>
 
 <div class="predict" data-key="flood-4096">
   <p>The opening cell's 2,048 flood keys took about 2.1 million comparisons. Twelve pieces of "Aa" or "BB" make 4,096 flood keys. How many comparisons would those take?</p>

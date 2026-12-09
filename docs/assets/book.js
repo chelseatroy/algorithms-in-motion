@@ -15,7 +15,7 @@
     { slug: 'divide-and-conquer', vol: 'I', title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
       plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
     { slug: 'randomized', vol: 'I', title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
-    { slug: 'data-structures', vol: 'I', title: 'Data Structures for Speed', blurb: 'Hashing, heaps and union–find: the parts inside fast algorithms.', walks: ['hash-ring', 'heap', 'union-find', 'fig-ds'] },
+    { slug: 'data-structures', vol: 'I', title: 'Data Structures for Speed', blurb: 'Hashing, heaps and union–find: the parts inside fast algorithms.', walks: ['heap', 'union-find', 'fig-ds'] },
     { slug: 'dynamic-programming', vol: 'I', title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
     { slug: 'graph-search', vol: 'I', title: 'Graph Search', blurb: 'BFS, DFS, topological order and strongly connected components.', walks: ['bfs-dfs', 'toposort'],
       plan: ['BFS and DFS side by side on the same graph', 'DFS discovery/finish times and edge types', 'Topological sort from finish times', 'Kosaraju’s strongly connected components'] },
@@ -197,7 +197,24 @@
     enhance(main, c.slug);
   }
 
+  // A whole page copied in from elsewhere (embeds/), shown in a frame that grows to fit it. Same origin, so
+  // the frame can be measured directly; it carries the build version like every other file.
+  function embed(host) {
+    const f = document.createElement('iframe');
+    f.className = 'embed-frame';
+    f.title = host.dataset.title || 'Interactive';
+    f.loading = 'lazy';
+    f.src = ROOT + host.dataset.embed + (host.dataset.embed.includes('?') ? '&' : '?') + V.slice(1);
+    const fit = () => { try { f.style.height = f.contentDocument.documentElement.scrollHeight + 'px'; } catch (e) { /* not same origin */ } };
+    f.onload = () => {
+      fit();
+      try { new ResizeObserver(fit).observe(f.contentDocument.body); } catch (e) { /* older browser: the first fit stands */ }
+    };
+    host.appendChild(f);
+  }
+
   function enhance(root, chapter) {
+    root.querySelectorAll('[data-embed]').forEach(embed);
     root.querySelectorAll('[data-walk]').forEach((host) => {
       const name = host.dataset.walk;
       if (window.Walk && Walk.has(name)) {
