@@ -15,8 +15,7 @@
     { slug: 'divide-and-conquer', vol: 'I', title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
       plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
     { slug: 'randomized', vol: 'I', title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
-    { slug: 'data-structures', vol: 'I', title: 'Data Structures for Speed', blurb: 'Heaps, union–find and hashing: the parts inside fast algorithms.', walks: ['heap', 'union-find'],
-      plan: ['Binary heap sift-up and sift-down', 'Union–find with union by rank and path compression', 'Hashing with chaining and load factor'] },
+    { slug: 'data-structures', vol: 'I', title: 'Data Structures for Speed', blurb: 'Hashing, heaps and union–find: the parts inside fast algorithms.', walks: ['hash-chain', 'heap', 'union-find', 'fig-ds'] },
     { slug: 'dynamic-programming', vol: 'I', title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
     { slug: 'graph-search', vol: 'I', title: 'Graph Search', blurb: 'BFS, DFS, topological order and strongly connected components.', walks: ['bfs-dfs', 'toposort'],
       plan: ['BFS and DFS side by side on the same graph', 'DFS discovery/finish times and edge types', 'Topological sort from finish times', 'Kosaraju’s strongly connected components'] },
@@ -45,7 +44,7 @@
     { slug: 'geometry', vol: 'II', title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['reasoning', 'divide-and-conquer', 'randomized', 'dynamic-programming', 'shortest-paths', 'reductions', 'strings']);
+  let READY = new Set(['reasoning', 'divide-and-conquer', 'randomized', 'data-structures', 'dynamic-programming', 'shortest-paths', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {

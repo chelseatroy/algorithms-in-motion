@@ -1,0 +1,365 @@
+<h1>Data Structures for Speed</h1>
+<p class="lede">Fast algorithms often owe their speed to a small structure inside them: a hash table that finds a key in one step, a heap that always knows the smallest item, a forest that answers "same group?" almost instantly. Each one makes a promise about time. This chapter is about what keeps each promise, and what breaks it.</p>
+
+<div class="opener">
+<p>In August 2003, at a security conference in Washington, D.C., Scott Crosby and Dan Wallach of Rice University described how they had knocked out a network's burglar alarm with a trickle of data. The alarm was Bro, an <b>intrusion detection system</b>: a program that watches every packet on a network for signs of attack. Using less bandwidth than a dial-up modem, they sent it carefully chosen packets. After six minutes, Bro was using all of its processor and dropping as much as 71% of the traffic it was supposed to be watching.</p>
+<p>They didn't exploit a bug. Their weapon was Bro's <b>hash table</b>, the structure behind every Python <code>dict</code> and <code>set</code>, which finds a key in about one step. They showed the same attack on Perl and on the Squid web proxy.</p>
+<p>Eight years later, on 28 December 2011, Alexander Klink and Julian Wälde showed that it still worked, almost everywhere. A web server puts the fields of a submitted form into a hash table, and Java, PHP, Python and Ruby were all vulnerable. One request full of chosen field names could hold a processor at 100% for up to several hours. The advisory called the attack "practically identical" to the one from 2003.</p>
+<p>Here's how the keys get chosen. Java's documentation gives its string hash exactly: start at 0, and for each character, multiply by 31 and add the character's code. "A" is 65 and "a" is 97, so "Aa" hashes to 65 × 31 + 97 = 2112. "B" is 66, so "BB" hashes to 66 × 31 + 66 = 2112. Glue "Aa" and "BB" together in any order and every key of the same length hashes the same way. Eleven pieces make 2,048 keys with one hash. Try them on a simple hash table:</p>
+<div class="py" data-title="A hash table, flooded">
+<textarea class="src">import itertools, random, string
+
+def java_hash(s):
+    """Java's String.hashCode: multiply by 31, add the next character's code (kept to 32 bits)."""
+    h = 0
+    for ch in s:
+        h = (31 * h + ord(ch)) % 2**32
+    return h
+
+def insert_all(keys):
+    """Put keys in a hash table with chaining. Return how many key comparisons that took."""
+    buckets = [[] for _ in range(8)]
+    comparisons = 0
+    for key in keys:
+        chain = buckets[java_hash(key) % len(buckets)]
+        comparisons += len(chain)          # check every key already there: is this one a duplicate?
+        chain.append(key)
+        if sum(map(len, buckets)) &gt; len(buckets):        # too full: double the buckets
+            old = [k for c in buckets for k in c]
+            buckets = [[] for _ in range(2 * len(buckets))]
+            for k in old:
+                buckets[java_hash(k) % len(buckets)].append(k)
+    return comparisons
+
+print(java_hash("Aa"), java_hash("BB"))
+flood = ["".join(p) for p in itertools.product(["Aa", "BB"], repeat=11)]     # 2**11 = 2,048 keys
+ordinary = ["".join(random.choices(string.ascii_letters, k=22)) for _ in flood]
+print(f"2,048 ordinary keys: {insert_all(ordinary):>10,} comparisons")
+print(f"2,048 flood keys:    {insert_all(flood):>10,} comparisons")</textarea>
+</div>
+<p>Same table, same number of keys, a thousand times the work. Two questions, then. <b>Why does a shared hash cost so much?</b> And <b>how can a hash table protect itself</b> from keys chosen by someone who has read its source code?</p>
+<p class="source">Sources: Scott A. Crosby and Dan S. Wallach, “Denial of Service via Algorithmic Complexity Attacks,” 12th USENIX Security Symposium, 2003; oCERT advisory 2011-003, “Multiple implementations denial-of-service via hash algorithm collision,” 28 December 2011.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Explain how a hash table finds a key in about one step, and what its load factor says about speed.</li>
+    <li>Say why chosen keys can slow a hash table to a crawl, and how picking the hash function at random stops them.</li>
+    <li>Push and pop on a heap in O(log n) time, sifting up and sifting down.</li>
+    <li>Track groups with union–find, and say what union by rank and path compression each contribute.</li>
+    <li>Read, and say out loud, the notation: \(h(k)\), mod, \(\alpha = n/m\), \(\lfloor x \rfloor\) and \(\Pr[\ldots]\).</li>
+  </ul>
+</div>
+
+<h2>Hash tables: one short chain</h2>
+<p>A list finds a key by looking at every item. A hash table skips the search. A <b>hash function</b> turns the key into a number, and that number says where the key lives: in bucket number <i>hash mod m</i>, where m is the number of buckets. To find the key again, compute the same number and look in that one bucket.</p>
+<p>Two different keys can land in the same bucket. That's a <b>collision</b>, and it's normal: with more keys than buckets, it's certain. The simplest fix is <b>chaining</b>: each bucket holds a short list, its chain, of every key that landed there. A lookup checks only the keys in one chain.</p>
+
+<div data-walk="hash-chain"></div>
+
+<p>Now switch the walkthrough to the flood. Each new key has to be compared with every key in the chain, to make sure it isn't already there. The chain grows by one with each key, so the comparisons go 0, 1, 2, 3, …, and add up the way insertion sort's do at its worst: n × (n − 1) ÷ 2. Doubling the table does nothing, because the keys share their whole hash, not just a bucket.</p>
+
+<div class="predict" data-key="flood-4096">
+  <p>The opening cell's 2,048 flood keys took about 2.1 million comparisons. Twelve pieces of "Aa" or "BB" make 4,096 flood keys. How many comparisons would those take?</p>
+  <div class="reveal"><p><b>About 8.4 million: four times as many.</b> It's 4,096 × 4,095 ÷ 2 = 8,386,560. Double the keys and the work goes up four times, so an attacker gets a lot of damage from a little more data.</p></div>
+</div>
+
+<div class="note">
+<p><b>How to read the notation.</b> Hashing has a few symbols of its own. Each is a line of code.</p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(n\), \(m\)</td><td>"n," "m"</td><td>By custom, n is the number of keys stored and m is the number of buckets.</td></tr>
+    <tr><td>\(h(k)\)</td><td>"h of k"</td><td>The hash function h applied to the key k: a function call, <code>h(k)</code>.</td></tr>
+    <tr><td>\(x \bmod m\)</td><td>"x mod m"</td><td>The remainder when x is divided by m, always from 0 to m − 1. In code: <code>x % m</code>.</td></tr>
+    <tr><td>\(\alpha\)</td><td>"alpha"</td><td>The <b>load factor</b>: keys per bucket. α is the Greek letter a. (Union–find uses the same letter for something else. See below.)</td></tr>
+    <tr><td>\(\frac{n}{m}\) or \(n/m\)</td><td>"n over m"</td><td>n ÷ m. In code: <code>n / m</code>.</td></tr>
+    <tr><td>\(\Pr[\ldots]\)</td><td>"the probability that …"</td><td>How often the thing in the brackets happens, from 0 (never) to 1 (every time). See Randomized Algorithms.</td></tr>
+    <tr><td>\(\le\)</td><td>"is at most"</td><td>Less than or equal to. In code: <code>&lt;=</code>.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>How long are the chains? On average, the number of keys divided by the number of buckets. That ratio is called the <b>load factor</b>:</p>
+\[ \alpha = \frac{n}{m} \]
+<p class="say-it"><b>Say it:</b> "alpha equals n over m." In English: the load factor is the number of keys per bucket.</p>
+<pre class="code">load_factor = n / m      # keys per bucket: the average chain length</pre>
+
+<p>Here are two tables with the same load factor, 64 keys in 16 buckets, drawn to the same scale: one block per key, stacked in its bucket.</p>
+
+<div data-walk="fig-towers" data-caption="Both tables hold 64 keys in 16 buckets, so both have α = 4: the dashed line. With ordinary keys, the stacks are ragged but short, and every chain stays close to the average. With the flood, the average is still 4, but it's meaningless: one chain holds all 64 keys. Drawing the two tables side by side on the same scale is Edward Tufte's “small multiples.”"></div>
+
+<p>The average is the same, but the experience is not. A hash table's speed depends on the keys being <b>spread out</b>. If the hash function sends keys to buckets as if at random, a lookup checks about \(1 + \alpha\) keys: its own bucket, plus that bucket's share of the others. Keep α small by doubling the buckets whenever the keys outnumber them, as the walkthrough did, and a lookup takes <b>O(1)</b> time on average. Doubling costs a pass over every key, but it happens only after the number of keys has doubled, so each insert pays a constant share of it.</p>
+<p>Everything rests on that "as if at random." Ordinary keys behave that way with almost any hash function. Chosen keys don't have to.</p>
+
+<h2>The defense: pick the hash function at random</h2>
+<p>To build the flood, an attacker needs to know the hash function. Java's is in its documentation: multiply by 31, add the next character. The defense is the one randomized quicksort used against bad inputs in the last chapter: <b>make a choice the attacker can't predict</b>. Choose the hash function at random each time the program starts.</p>
+<p>Replace the 31 with a base r, picked at random from a huge range, and do the arithmetic modulo a large prime. "Aa" and "BB" collided because 65 × 31 + 97 happened to equal 66 × 31 + 66. For a random r, 65 × r + 97 and 66 × r + 66 are almost never equal, and the same goes for any pair of strings an attacker could write down in advance.</p>
+
+<div data-walk="fig-random-hash" data-caption="One hundred hash functions, each with its own random base r, each sending keys to 8 buckets. A red square is a function that puts “Aa” and “BB” in the same bucket. It happens about one time in eight: exactly as often as it would for two keys dropped into 8 buckets at random. No pair of keys does better."></div>
+
+<p>A family of hash functions with that property is called <b>universal</b>. J. Lawrence Carter and Mark Wegman defined it in 1977: pick a function from the family at random, and any two different keys land in the same bucket with probability at most 1 in m.</p>
+\[ \Pr[\,h(x) = h(y)\,] \le \frac{1}{m} \quad \text{for any two different keys } x \text{ and } y \]
+<p class="say-it"><b>Say it:</b> "The probability that h of x equals h of y is at most one over m, for any two different keys x and y." In English: whichever two keys you pick, they share a bucket no more often than chance would allow.</p>
+<pre class="code">h = random.choice(family)              # picked once, after the keys are already decided
+collide = (h(x) % m == h(y) % m)       # over many picks: True at most 1 time in m</pre>
+<p>The random-base family in the picture comes very close to that promise: for short keys and a large prime, the extra chance of a collision is too small to measure. Notice what the promise is about. The keys are fixed first, by anyone, even an attacker. Only then is the function chosen, and the probability is over that choice. It's exactly the promise randomized quicksort made: no input is bad on purpose.</p>
+
+<div class="py" data-title="The same flood, against a random hash">
+<textarea class="src">import itertools, random
+
+P = 2**61 - 1                    # a large prime
+R = random.randrange(1, P)       # the random base, picked once when the program starts
+
+def random_hash(s):
+    """Java's hash with the 31 replaced by a secret random base, and arithmetic mod a prime."""
+    h = 0
+    for ch in s:
+        h = (R * h + ord(ch)) % P
+    return h
+
+def insert_all(keys, hash_fn):
+    buckets = [[] for _ in range(8)]
+    comparisons = 0
+    for key in keys:
+        chain = buckets[hash_fn(key) % len(buckets)]
+        comparisons += len(chain)
+        chain.append(key)
+        if sum(map(len, buckets)) &gt; len(buckets):
+            old = [k for c in buckets for k in c]
+            buckets = [[] for _ in range(2 * len(buckets))]
+            for k in old:
+                buckets[hash_fn(k) % len(buckets)].append(k)
+    return comparisons
+
+flood = ["".join(p) for p in itertools.product(["Aa", "BB"], repeat=11)]
+print(f'random_hash("Aa") = {random_hash("Aa"):,}')
+print(f'random_hash("BB") = {random_hash("BB"):,}')
+print(f"2,048 flood keys, random hash: {insert_all(flood, random_hash):,} comparisons")</textarea>
+</div>
+
+<p>Run it again and both hashes change, but the comparison count stays small. That's the answer to the opening's second question, and it's what the languages did. Python switched hash randomization on by default in version 3.3, in 2012: every time Python starts, string hashes get a fresh random ingredient, so the same word hashes differently from one run to the next. Python 3.4 then replaced its hash function with <b>SipHash</b>, because researchers had shown that the random ingredient in the old one could be worked out from the outside. A random choice protects you only while it stays secret.</p>
+
+<div class="quiz">
+  <div class="q"><p>A server picks a random hash function when it starts, and keeps it for months. An attacker can send requests and time the responses. What's the risk?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="The flood keys depend on the exact function. A function the attacker doesn't know gives every pair of keys only a 1-in-m chance of colliding, so the old keys spread out.">None: the flood keys from the opening still collide, so nothing has changed.</button>
+    <button class="opt" data-right data-why="The protection lasts only while the choice is secret. If responses leak which keys collide, an attacker can piece together the function and build a new flood for it. That's why Python moved to SipHash, which is designed so its key can't be worked out from its outputs.">If the attacker can work out which function was picked, they can build a flood for it.</button>
+    <button class="opt" data-why="Lookups stay O(1) on average for any keys fixed before the function was picked. A long uptime doesn't change that. What matters is whether the function stays secret.">Lookups slowly get slower the longer the same function is used.</button>
+  </div>
+</div>
+
+<p class="aside">Python's <code>dict</code> doesn't use chains. It uses <b>open addressing</b>: a key whose bucket is taken tries other buckets in a fixed order, and every key lives in one big list. The flood hurts it the same way, and the same random hash protects it.</p>
+
+<h2>Heaps: the smallest, always on top</h2>
+<p>Lots of algorithms need a to-do list where the most urgent item always comes next: the closest unfinished vertex in Dijkstra's algorithm, the cheapest edge in Prim's, the next event in a simulation. That's a <b>priority queue</b>. It needs two operations: <b>push</b> an item, and <b>pop</b> the smallest.</p>
+<p>A sorted list pops fast but pushes slowly, since every push shifts items to make room. An unsorted list pushes fast but pops slowly, since every pop searches everything. A <b>heap</b> does both in O(log n), by keeping just enough order: every parent is no bigger than its children.</p>
+
+<div data-walk="heap"></div>
+
+<p>The heap is a plain list. The tree is a way of reading it, and the arithmetic that connects them is short:</p>
+
+<div data-walk="fig-heap-index" data-caption="The same ten slots, as a tree and as a list. Slot 1’s children are slots 3 and 4, and its parent is slot 0. Each level of the tree holds twice as many slots as the level above, which is why a tree of n items is only about log₂ n levels tall."></div>
+
+\[ \text{children of } i:\ 2i+1 \text{ and } 2i+2 \qquad \text{parent of } i:\ \left\lfloor \frac{i-1}{2} \right\rfloor \]
+<p class="say-it"><b>Say it:</b> "The children of i are two i plus one and two i plus two. The parent of i is the floor of i minus one over two." The <b>floor</b>, written with brackets that have only bottoms, \(\lfloor x \rfloor\), means "round down to a whole number." In code it's integer division.</p>
+<pre class="code">left, right = 2 * i + 1, 2 * i + 2
+parent = (i - 1) // 2          # // divides and rounds down: the floor</pre>
+
+<p>Because each level doubles, n items need only \(\lfloor \log_2 n \rfloor + 1\) levels, "the floor of log base two of n, plus one." A push or a pop moves along one path from top to bottom, so it does at most a couple of comparisons per level: O(log n).</p>
+
+<div class="predict" data-key="heap-million">
+  <p>A heap holds 1,000,000 items. You push one more, and it happens to be the smallest of all. How many swaps does sifting it up take?</p>
+  <div class="reveal"><p><b>19.</b> The heap has 20 levels: the first 19 hold 2<sup>19</sup> − 1 = 524,287 slots, so the rest spill onto a 20th. The new item starts on the bottom level and swaps once per level on its way to the top. That's 19 swaps, among a million items.</p></div>
+</div>
+
+<p>Python's heap is <code>heapq</code>, and it uses exactly this layout: an ordinary list, read as a tree.</p>
+<div class="py" data-title="heapq: the same list">
+<textarea class="src">import heapq
+
+heap = []
+for v in [5, 8, 3, 9, 6, 1, 7, 4]:      # the walkthrough's pushes, in the same order
+    heapq.heappush(heap, v)
+print("the list:", heap)                  # compare with the walkthrough, just before the first pop
+
+i = 1
+print(f"slot {i} holds {heap[i]}; its children hold {heap[2*i + 1]} and {heap[2*i + 2]}; its parent holds {heap[(i - 1) // 2]}")
+
+# Pop everything: the smallest comes out each time, so the items come out sorted.
+print("popped in order:", [heapq.heappop(heap) for _ in range(8)])</textarea>
+</div>
+<p>Popping everything returns the items in sorted order, so a heap is also a sorting algorithm: <b>heapsort</b>, n pops at O(log n) each, O(n log n) in all.</p>
+
+<div class="quiz">
+  <div class="q"><p>A min-heap holds 1,000 items in slots 0 to 999. Where can the largest item be?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="The heap rule only says parents are no bigger than their children. Siblings and cousins can be in any order, so the largest item could be in any slot that has no children.">Always in slot 999, the end of the list.</button>
+    <button class="opt" data-right data-why="The largest item can't have a child, because a child would have to be at least as big. Slot i has a child when 2i + 1 ≤ 999, that is, when i ≤ 499. So the largest is in one of the childless slots, 500 to 999: the bottom of the tree.">In any slot from 500 to 999.</button>
+    <button class="opt" data-why="A parent must be no bigger than its children, so if the largest item had a child, that child would have to be at least as large. The largest item can't be anyone's parent.">Anywhere at all.</button>
+  </div>
+</div>
+
+<h2>Union–find: which group is this in?</h2>
+<p>Some questions arrive one at a time: <i>these two computers are now linked; are these two connected?</i> Kruskal's algorithm for minimum spanning trees asks one with every edge: <i>would this edge join two separate groups, or close a loop?</i> Searching the network every time would cost O(n) per question. <b>Union–find</b> answers in almost no time at all. It has two operations: <b>union</b> joins two groups, and <b>find</b> names an item's group.</p>
+
+<div data-walk="union-find"></div>
+
+<p>Two tricks keep the trees short. <b>Union by rank</b> hangs the shorter tree under the taller one. Without it, a run of unions can build one long path, and every find walks the whole thing. With it, a tree's rank goes up only when two trees of equal rank join, so building a tree of rank r takes two trees of rank r − 1:</p>
+
+<div data-walk="fig-rank" data-caption="The smallest possible tree of each rank. Rank 1 needs two items, rank 2 needs two rank-1 trees, rank 3 needs two rank-2 trees. The item count doubles with each rank, while the height grows by one."></div>
+
+\[ \text{a root of rank } r \text{ has at least } 2^r \text{ items, so every path is at most } \log_2 n \text{ long} \]
+<p class="say-it"><b>Say it:</b> "A root of rank r has at least two to the r items, so every path is at most log base two of n long." In English: making a tree one level taller takes twice as many items, so a million items make a tree at most 20 levels tall.</p>
+<pre class="code">assert size[root] &gt;= 2 ** rank[root]       # always true with union by rank
+# so rank[root] &lt;= log2(n), and a find takes at most about log2(n) steps</pre>
+
+<p><b>Path compression</b> then flattens whatever a find walks through, so each long path is walked only once. Together, the two tricks make a long run of operations cost so close to one step each that the difference doesn't matter. Robert Tarjan proved in 1975 that the cost per operation grows like the <b>inverse Ackermann function</b>, written \(\alpha(n)\). It's a different α from the load factor, and it grows so slowly that it stays at most 4 for any n that could fit in a computer.</p>
+
+<div class="quiz">
+  <div class="q"><p>Your union–find uses path compression but not union by rank. What can go wrong?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="Compression only changes where pointers point, never which root they lead to. Answers stay correct with or without either trick.">find can return the wrong group.</button>
+    <button class="opt" data-right data-why="Unions can still stack trees into one long path, so a single find can take O(n) steps. Compression then flattens that path, and over a long run the average is O(log n) per operation. That's fast, but not as fast as both tricks together. In Python, a recursive find on a long path can also hit the recursion limit.">A single find can still walk a long path, though compression flattens it afterwards.</button>
+    <button class="opt" data-why="Compression keeps the answers right and the average low, but without union by rank a single find can still be slow: unions can build a long path before any find flattens it.">Nothing: path compression alone guarantees one step per find.</button>
+  </div>
+</div>
+
+<h2>Your turn: union–find</h2>
+<p>Write <code>find(parent, x)</code> and <code>union(parent, rank, x, y)</code>, with both tricks. <code>parent</code> and <code>rank</code> are lists, and each item starts as its own root with rank 0. The tests check your answers against a plain search of the links. They also check each trick on its own, and count every time your code reads <code>parent</code>.</p>
+
+<div class="py exercise" data-title="Your turn: union–find">
+<textarea class="src">def find(parent, x):
+    """Return the root of x's group. On the way, point every item you pass straight at the root."""
+    # Your code here
+
+
+def union(parent, rank, x, y):
+    """Join x's group and y's group. Hang the root with the lower rank under the other;
+    if the ranks are equal, pick either, and add 1 to the rank of the one on top."""
+    # Your code here
+</textarea>
+<pre class="tests">import random
+from booktest import expect, fail, WatchedList
+
+def groups_by_search(n, pairs):
+    adj = {i: [] for i in range(n)}
+    for x, y in pairs:
+        adj[x].append(y); adj[y].append(x)
+    label = [-1] * n
+    for s in range(n):
+        if label[s] &lt; 0:
+            label[s] = s; stack = [s]
+            while stack:
+                u = stack.pop()
+                for v in adj[u]:
+                    if label[v] &lt; 0:
+                        label[v] = s; stack.append(v)
+    return label
+
+LINK = ("union should join the two groups by pointing one group's ROOT at the other group's root. "
+        "If it changes parent[x] instead of parent[find(x)], x leaves its old group behind.")
+
+# 1. Small, by hand.
+parent, rank = list(range(5)), [0] * 5
+union(parent, rank, 0, 1)
+expect(find(parent, 0) == find(parent, 1), True, "after union(0, 1): find(0) == find(1)")
+expect(find(parent, 0) == find(parent, 2), False, "after union(0, 1): find(0) == find(2)",
+       "Only 0 and 1 were joined, so 2 is still in a group of its own.")
+union(parent, rank, 2, 3); union(parent, rank, 1, 3)
+for x in (1, 2, 3):
+    expect(find(parent, 0) == find(parent, x), True, f"after union(0, 1), union(2, 3), union(1, 3): find(0) == find({x})", LINK)
+expect(find(parent, 4) == find(parent, 0), False, "find(4) == find(0)")
+r = find(parent, 3)
+expect(parent[r], r, "parent[find(parent, 3)]", "find should return a root: an item whose parent is itself.")
+
+# 2. Random unions, checked against a plain search.
+rnd = random.Random(5)
+for trial in range(60):
+    n = rnd.randint(2, 30)
+    parent, rank = list(range(n)), [0] * n
+    pairs = [(rnd.randrange(n), rnd.randrange(n)) for _ in range(rnd.randint(0, n))]
+    for x, y in pairs:
+        union(parent, rank, x, y)
+    want = groups_by_search(n, pairs)
+    for x in range(n):
+        for y in range(n):
+            if (find(parent, x) == find(parent, y)) != (want[x] == want[y]):
+                fail(f"After joining {pairs}, items {x} and {y} should be in {'the same group' if want[x] == want[y] else 'different groups'}, "
+                     f"but your find says otherwise.\n\n{LINK}")
+
+# 3. Path compression: after a find, everything on the path points at the root.
+parent, rank = [0, 0, 1, 2, 3], [3, 2, 1, 0, 0]
+find(parent, 4)
+expect(parent, [0, 0, 0, 0, 0], "parent after find(parent, 4) on the path 4 → 3 → 2 → 1 → 0",
+       "That's path compression: while find is at it, it should point every item it passed straight at the root, "
+       "so next time each of them is one step away. Find the root first, then walk the path again, setting each parent.")
+
+# 4. Union by rank: the lower-ranked root goes under the higher-ranked one.
+parent, rank = [0, 0, 2], [1, 0, 0]
+union(parent, rank, 2, 0)
+expect(parent, [0, 0, 0], "parent after union(parent, rank, 2, 0), when root 0 has rank 1 and root 2 has rank 0",
+       "Union by rank hangs the root with the LOWER rank under the root with the higher rank, whichever order "
+       "they're given in. Here 2's root (rank 0) should point at 0's root (rank 1). Otherwise the tree gets taller.")
+parent, rank = [0, 1], [0, 0]
+union(parent, rank, 0, 1)
+expect(sorted(rank), [0, 1], "sorted(rank) after joining two single items",
+       "When two roots have the same rank, either can go on top, but the one on top gets taller: add 1 to its rank.")
+
+# 5. The approach as a whole: count every read of parent (and stop counting early if it's slow).
+class Budget(WatchedList):
+    limit = 0
+    def __getitem__(self, i):
+        if self.reads &gt; self.limit:
+            raise TimeoutError
+        return super().__getitem__(i)
+
+def measure(n, ops):
+    parent, rank = Budget(range(n)), [0] * n
+    parent.limit = 40 * n
+    try:
+        for op in ops:
+            if op[0] == 'u':
+                union(parent, rank, op[1], op[2])
+            else:
+                find(parent, op[1])
+    except TimeoutError:
+        fail(f"Your answers are right, but {len(ops):,} operations on {n:,} items read the parent list more than "
+             f"{parent.limit:,} times, and the tests stopped counting. With union by rank and path compression it "
+             f"takes a few reads per operation, about {5 * len(ops):,} in all. Check that union compares ranks, "
+             "and that find points every item it passes straight at the root.")
+    except RecursionError:
+        fail(f"Your find went too deep in recursion and Python stopped it: {len(ops):,} operations built a path "
+             "longer than Python allows. Union by rank keeps every path shorter than log₂ n, about 11 steps here.")
+    return parent.reads
+
+n = 2000
+ops = [('u', i, i + 1) for i in range(n - 1)] + [('u', i + 1, i) for i in range(n - 1)] + [('f', i) for i in range(n)] * 2
+reads = measure(n, ops)
+print(f"All tests passed: {len(ops):,} operations on {n:,} items read the parent list {reads:,} times, "
+      f"about {reads / len(ops):.1f} reads each.")
+</pre>
+<pre class="solution">
+def find(parent, x):
+    """Return the root of x's group. On the way, point every item you pass straight at the root."""
+    root = x
+    while parent[root] != root:          # first, walk up to the root
+        root = parent[root]
+    while parent[x] != root:             # then walk the path again, pointing each item at the root
+        parent[x], x = root, parent[x]
+    return root
+
+
+def union(parent, rank, x, y):
+    """Join x's group and y's group. Hang the root with the lower rank under the other;
+    if the ranks are equal, pick either, and add 1 to the rank of the one on top."""
+    rx, ry = find(parent, x), find(parent, y)
+    if rx == ry:
+        return                           # already in the same group
+    if rank[rx] &lt; rank[ry]:
+        rx, ry = ry, rx                  # make rx the root with the higher rank
+    parent[ry] = rx
+    if rank[rx] == rank[ry]:
+        rank[rx] += 1
+</pre>
+</div>
