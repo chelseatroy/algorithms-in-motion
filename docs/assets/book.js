@@ -18,15 +18,23 @@
   const CHAPTERS = [
     { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort', 'fig-reasoning'],
       plan: ['Insertion sort, traced with its loop invariant', 'Big-O, Ω and Θ as "eventually, up to a constant"', 'Watching n log n, n² and 2ⁿ race'] },
+    { slug: 'stable-matching', part: 0, title: 'Stable Matching', blurb: 'Gale–Shapley: proposals and rejections until no pair would rather run off together.', walks: ['gale-shapley'],
+      plan: ['Gale–Shapley, proposal by proposal', 'Why it always ends, and why the result is stable', 'Who the algorithm favors: proposers get their best stable partner', 'The medical residency match'] },
 
     { slug: 'divide-and-conquer', part: 1, title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
       plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
+    { slug: 'fft', part: 1, adv: true, title: 'The Fast Fourier Transform', blurb: 'Multiplying polynomials in O(n log n) by evaluating them at the roots of unity.', walks: ['fft-butterfly'],
+      plan: ['Polynomials as coefficients and as values', 'Roots of unity, drawn on the circle', 'The FFT’s divide and conquer, as a butterfly', 'Multiplying big numbers with the FFT'] },
     { slug: 'randomized', part: 1, title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
+    { slug: 'greedy', part: 1, title: 'Greedy Algorithms', blurb: 'Take the best-looking choice and never look back, and the exchange argument that proves when that works.', walks: ['interval-scheduling', 'huffman'],
+      plan: ['Interval scheduling: earliest finish first', 'Where greedy fails: coins and knapsacks', 'The exchange argument', 'Huffman coding'] },
     { slug: 'dynamic-programming', part: 1, title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
     { slug: 'advanced-dp', part: 1, adv: true, title: 'Advanced Dynamic Programming', blurb: 'Knuth’s optimization and divide-and-conquer optimization.', walks: ['dc-opt'],
       plan: ['Monotone optimal split points', 'Divide-and-conquer optimization', 'Knuth’s optimization for optimal BSTs'] },
 
     { slug: 'hashing', part: 2, title: 'Hashing', blurb: 'Hash tables, collisions and load factor, and why a random hash function stops a flood.', walks: ['fig-hashing'] },
+    { slug: 'search-trees', part: 2, title: 'Search Trees', blurb: 'Binary search trees, keeping them balanced, and the B-trees under databases.', walks: ['bst', 'rotations'],
+      plan: ['Binary search tree insert, find and delete', 'How sorted input ruins an unbalanced tree', 'Rotations, and red–black or AVL rebalancing', 'B-trees: wide nodes for slow disks'] },
     { slug: 'heaps', part: 2, title: 'Heaps', blurb: 'Priority queues: the smallest item always on top, in O(log n) per push and pop.', walks: ['heap', 'fig-heaps'] },
     { slug: 'union-find', part: 2, title: 'Union–Find', blurb: 'Which group is this in? Union by rank and path compression.', walks: ['union-find', 'fig-union-find'] },
     { slug: 'advanced-data-structures', part: 2, adv: true, title: 'Advanced Data Structures', blurb: 'Skip lists, segment trees, tries and advanced hashing.', walks: ['skip-list', 'segment-tree'],
@@ -51,9 +59,11 @@
     { slug: 'approximation', part: 5, adv: true, title: 'Approximation Algorithms', blurb: 'Provably-close answers: k-center, metric TSP and set cover.', walks: ['k-center', 'tsp-mst'],
       plan: ['Greedy k-center and its factor-2 proof', 'Metric TSP by doubling an MST', 'Greedy set cover and the H(n) bound'] },
 
+    { slug: 'number-theory', part: 6, adv: true, title: 'Number-Theoretic Algorithms', blurb: 'Euclid’s gcd, fast modular exponentiation, RSA and the Miller–Rabin primality test.', walks: ['euclid', 'mod-exp'],
+      plan: ['Euclid’s algorithm, step by step', 'Modular arithmetic on a clock', 'Fast exponentiation by repeated squaring', 'RSA, end to end', 'Miller–Rabin: a randomized primality test'] },
     { slug: 'strings', part: 6, adv: true, title: 'String Algorithms', blurb: 'KMP’s failure function, Rabin–Karp fingerprints, and Aho–Corasick.', walks: ['fig-str', 'kmp', 'rabin-karp', 'kmp-arcs'] },
     { slug: 'streaming', part: 6, adv: true, title: 'Online and Streaming Algorithms', blurb: 'Counting, heavy hitters and sketches with tiny memory; potential functions.', walks: ['misra-gries', 'count-min'],
-      plan: ['Morris’s approximate counter', 'Potential functions: the doubling array', 'Misra–Gries heavy hitters', 'Count–Min sketch', 'Multiplicative weights'] },
+      plan: ['Morris’s approximate counter', 'Potential functions: the doubling array', 'Misra–Gries heavy hitters', 'Count–Min sketch', 'Bloom filters', 'Multiplicative weights'] },
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
