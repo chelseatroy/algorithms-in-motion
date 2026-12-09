@@ -62,7 +62,8 @@
     steps.push({
       title: `The answer: ${D[m][n]} edits`,
       body: `<p>The bottom-right cell says the edit distance is <b>${D[m][n]}</b>. Notice that a naive letter-by-letter comparison would make 3 substitutions (R→E, E→A, A→R). The table found something cheaper.</p>
-        <p>To find <i>which</i> edits, start at the corner and walk backward, each time stepping to a neighbour that could have produced the current value. The green path is one such walk.</p>`,
+        <p>To find <i>which</i> edits, start at the corner and walk backward, each time stepping to a neighbour that could have produced the current value. The green path is one such walk.</p>
+        <p>You've been watching it build all along: the faint arrows in the gaps show which neighbour each cell's number came from. The path just follows them home from the corner.</p>`,
       state: snap({ path }),
     });
     steps.push({
@@ -94,6 +95,32 @@
     draw.text(S, 'capc', X0 + ((n + 1) * CW) / 2, 26, `${B}  →`, { cls: 'v-title', anchor: 'middle' });
     draw.text(S, 'capr', 26, Y0 + ((m + 1) * CH) / 2, `${A}`, { cls: 'v-title', anchor: 'middle' }).setAttribute('transform', `rotate(-90 26 ${Y0 + ((m + 1) * CH) / 2})`);
     const ctr = (i, j) => [X0 + j * CW + (CW - 2) / 2, Y0 + i * CH + (CH - 2) / 2];
+    // A faint layer of arrows (after Tufte's layering): every filled cell shows which neighbour its value
+    // came from, drawn across the edge they share. Glance and you see numbers; look closer and you can trace
+    // where any number came from. The traceback at the end is just following these arrows home.
+    const onPathEdge = (i, j, pi, pj) => onPath.has(`${i},${j}`) && onPath.has(`${pi},${pj}`);
+    for (let i = 0; i <= m; i++) {
+      for (let j = 0; j <= n; j++) {
+        let from = null;
+        if (st.D[i][j] !== null && (i || j)) {
+          const v = st.D[i][j];
+          if (i && j && st.D[i - 1][j - 1] !== null && st.D[i - 1][j - 1] + (A[i - 1] === B[j - 1] ? 0 : 1) === v) from = [i - 1, j - 1];
+          else if (i && st.D[i - 1][j] !== null && st.D[i - 1][j] + 1 === v) from = [i - 1, j];
+          else if (j && st.D[i][j - 1] !== null && st.D[i][j - 1] + 1 === v) from = [i, j - 1];
+        }
+        let d = 'M0,0';
+        if (from) {
+          const [pi, pj] = from, ex = X0 + j * CW - 1, ey = Y0 + i * CH - 1;  // the shared edge or corner
+          const dx = j - pj, dy = i - pi, L = 9;
+          const x1 = (dx ? ex : X0 + j * CW + (CW - 2) / 2) - dx * L, y1 = (dy ? ey : Y0 + i * CH + (CH - 2) / 2) - dy * L;
+          const x2 = x1 + dx * 2 * L, y2 = y1 + dy * 2 * L;
+          const ux = dx / Math.hypot(dx, dy), uy = dy / Math.hypot(dx, dy);
+          d = `M${x1},${y1} L${x2},${y2} M${x2 - 5 * ux - 3 * uy},${y2 - 5 * uy + 3 * ux} L${x2},${y2} L${x2 - 5 * ux + 3 * uy},${y2 - 5 * uy - 3 * ux}`;
+        }
+        const strong = from && onPathEdge(i, j, from[0], from[1]);
+        S.put(`why:${i}:${j}`, 'path', { d, style: `fill:none;stroke-linecap:round;stroke-linejoin:round;stroke:var(--s-${strong ? 'ans' : 'idle'});stroke-width:${strong ? 2.5 : 1.5};opacity:${from ? (strong ? 1 : 0.8) : 0}` }, 'top');
+      }
+    }
     if (st.cur) {
       for (const [i, j, lab] of st.deps) {
         S.put(`dep:${i}:${j}`, 'text', { cls: 'v-deplab', x: X0 + j * CW + 4, y: Y0 + i * CH + 11, text: lab }, 'top');
