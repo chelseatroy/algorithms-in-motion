@@ -328,5 +328,6 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 .opener { border-left: 4px solid var(--s-front); background: var(--s-front-fill); border-radius: 0 12px 12px 0; padding: 4px 22px 10px; margin: 8px 0 28px; }
 .opener .py { background: var(--bg); }
 .opener .source { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.walk-text ul.tight { margin: 4px 0 8px; padding-left: 20px; font-variant-numeric: tabular-nums; }
 /* Must stay last: the font shorthand above resets ligature settings. */
 code, pre, pre.code, .py textarea.src, .py pre.hl, .py pre.out { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

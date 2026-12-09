@@ -82,6 +82,11 @@ for n in [1_000, 10_000, 100_000]:
   <li>If \(f(n)\) is polynomially bigger, the top wins (shape 3): \(T(n) = \Theta(f(n))\). (Officially this case also needs the work to really shrink down the levels, which it does for every recursion in this book.)</li>
 </ol>
 
+<p>Here are the same three shapes again, drawn the way a tree records its own growth: a core, with a new ring added around it for each level of the recursion. Each ring's area is that level's work, so you can see at a glance where a recursion spends its time.</p>
+
+<div data-walk="tree-rings"></div>
+<p class="aside">The ring form borrows from Manuel Lima's <i>The Book of Circles</i> (2017), a visual history of circular diagrams.</p>
+
 <div class="quiz">
   <div class="q"><p>Binary search makes one call on half the list and does a constant amount of work itself: \(T(n) = T(n/2) + 1\) ("T of n equals T of n over 2, plus 1"). Which shape is its tree, and what's the total?</p></div>
   <div class="opts">
