@@ -1,0 +1,239 @@
+<h1>Network Flow</h1>
+<p class="lede">How much can a network carry, from one place to another, when every link has a limit? The answer comes with its own proof: a set of full links that everything must cross. Finding both at once takes one idea that greedy pushing misses: sometimes you have to take flow back.</p>
+
+<div class="opener">
+<p>On 24 October 1955, T. E. Harris of the RAND Corporation and a retired Army general, F. S. Ross, finished a secret report for the US Air Force: “Fundamentals of a Method for Evaluating Rail Net Capacities.” Its subject was the railway network of the western Soviet Union and Eastern Europe. Its purpose was interdiction: if bombers were to cut that network, where should they cut, and how much traffic could it carry until they did?</p>
+<p>Harris and Ross modeled the network the way Ross suggested: the railways' administrative divisions became the points, and the links between neighboring divisions became the connections, each with a capacity estimated by specialists. The model had 44 points and 105 links. Then they needed the most it could carry, from sources in the Soviet Union to destinations in Poland, Czechoslovakia, Austria and East Germany.</p>
+<p>For that, they used the “flooding technique” of their RAND colleague A. W. Boldyreff: push as many trains as possible through the network, and wherever they jam, send the extras back. Boldyreff admitted that it didn't guarantee the best answer. Here's the simplest version of the idea on a tiny network: find a path with room, push as much as fits, and repeat. Each pipe is drawn as wide as its capacity, and the band inside it as wide as the trains it carries:</p>
+<div data-walk="reel-greedy-stuck" data-caption="Pushing along any path with room: 2 trains through s → a → b → t, then 1 through s → a → t, then 1 through s → b → t. Then no path from s to t has room, and the network is stuck carrying 4. Look at s: one of its pipes isn't full."></div>
+<p>The network can carry 5. Here's the same greedy pushing in code, next to a routing that does better:</p>
+<div class="py" data-title="Stuck at 4">
+<textarea class="src">capacity = {"s": {"a": 3, "b": 2}, "a": {"b": 2, "t": 2}, "b": {"t": 3}, "t": {}}
+
+def push_greedily(capacity, s, t):
+    """Find any path with room (depth-first), push as much as fits, repeat. Never take anything back."""
+    flow = {u: {v: 0 for v in capacity[u]} for u in capacity}
+    def path_with_room(u, seen):
+        if u == t:
+            return [t]
+        for v in capacity[u]:
+            if v not in seen and flow[u][v] &lt; capacity[u][v]:
+                rest = path_with_room(v, seen | {v})
+                if rest:
+                    return [u] + rest
+        return None
+    total = 0
+    while (path := path_with_room(s, {s})):
+        amount = min(capacity[u][v] - flow[u][v] for u, v in zip(path, path[1:]))
+        for u, v in zip(path, path[1:]):
+            flow[u][v] += amount
+        total += amount
+        print(f"push {amount} along {' → '.join(path)}: total {total}")
+    return total
+
+print("stuck at", push_greedily(capacity, "s", "t"))
+
+better = {("s", "a"): 3, ("s", "b"): 2, ("a", "b"): 1, ("a", "t"): 2, ("b", "t"): 3}
+print("a routing that carries", better[("s", "a")] + better[("s", "b")],
+      "and fits:", all(better[(u, v)] &lt;= capacity[u][v] for u, v in better))</textarea>
+</div>
+<p>So how do you get unstuck? And when a method says “this is the most,” how could you ever be sure? Harris and Ross's report answered the second question for their network, on one diagram. It found a flow of 163,000 tons a day, and next to it, a set of links that every train had to cross, whose capacities added up to exactly 163,000 tons. The report labeled that set “the bottleneck.” Ford and Fulkerson, who had the problem from Harris, proved that such a bottleneck always exists. The report itself stayed secret until 21 May 1999.</p>
+<p class="source">Sources: Alexander Schrijver, “<a href="https://doi.org/10.1007/s101070100259">On the history of the transportation and maximum flow problems</a>,” <i>Mathematical Programming</i> 91, 2002 (<a href="https://homepages.cwi.nl/~lex/files/histtrpclean.pdf">author's copy</a>), which quotes the Harris–Ross report (RAND, 24 October 1955), describes its 44 points, 105 links, the flooding technique, and the 163,000-ton flow and cut, and asked the Pentagon to declassify it; L. R. Ford and D. R. Fulkerson, “<a href="https://doi.org/10.4153/CJM-1956-045-5">Maximal flow through a network</a>,” <i>Canadian Journal of Mathematics</i> 8, 1956.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say what a flow is: capacities respected, and everything that enters a point leaves it.</li>
+    <li>Build the residual graph, and explain why undoing flow is what gets greedy pushing unstuck.</li>
+    <li>Run Ford–Fulkerson, and say why choosing paths with breadth-first search bounds the number of rounds.</li>
+    <li>Find a minimum cut from a maximum flow, and use the max-flow min-cut theorem to prove a flow is the most possible.</li>
+    <li>Turn a matching problem into a flow problem.</li>
+    <li>Read, and say out loud, the notation: \(c(u,v)\), \(f(u,v)\), \(|f|\) and \((S, T)\).</li>
+  </ul>
+</div>
+
+<h2>Flows</h2>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(c(u,v)\)</td><td>"c of u, v"</td><td>The <b>capacity</b> of the pipe from u to v: the most it can carry. In code, <code>capacity[u][v]</code>.</td></tr>
+    <tr><td>\(f(u,v)\)</td><td>"f of u, v"</td><td>The <b>flow</b> on that pipe: how much it carries now. <code>flow[u][v]</code>.</td></tr>
+    <tr><td>\(|f|\)</td><td>"the value of f"</td><td>The flow's <b>value</b>: the total leaving the source s. The bars here don't mean absolute value; they mean "the size of."</td></tr>
+    <tr><td>\((S,T)\)</td><td>"the cut S, T"</td><td>A <b>cut</b>: the points split into two sets, S with the source in it and T with the sink in it. Its capacity is the total capacity of the pipes from S to T.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>A network has a <b>source</b> s, where everything starts, a <b>sink</b> t, where everything ends, and pipes with capacities. A <b>flow</b> puts an amount on each pipe, following two rules:</p>
+<ol class="props">
+  <li><b>Within capacity.</b> \(0 \le f(u,v) \le c(u,v)\): "f of u, v is between 0 and c of u, v." No pipe carries more than it can.</li>
+  <li><b>Conservation.</b> At every point except s and t, what flows in equals what flows out. Trains don't pile up or vanish at a junction.</li>
+</ol>
+<p>The question is the <b>maximum flow</b>: the largest value \(|f|\) a flow can have.</p>
+
+<h2>Undoing: the residual graph</h2>
+<p>Greedy pushing got stuck because its first path sent 2 trains through the pipe from a to b. That was a mistake, but there was no way to take it back. The fix is to treat “carry less on a→b” as a kind of room too. The <b>residual graph</b> says where there's room of either kind:</p>
+<ul>
+  <li>A pipe u→v carrying less than its capacity has room <b>forward</b>: \(c(u,v) - f(u,v)\) more can go from u to v.</li>
+  <li>A pipe u→v carrying anything has room <b>backward</b>: up to \(f(u,v)\) can be “sent” from v to u, which really means carrying that much less on u→v.</li>
+</ul>
+<p>An <b>augmenting path</b> is a path from s to t in the residual graph. Pushing along it never breaks the rules: each point on it gets exactly as much more as it sends on. <b>Ford–Fulkerson</b> is just this: while there's an augmenting path, push along it. Here it is on the opening's network, choosing paths the same way greedy pushing did until it gets stuck:</p>
+<div data-walk="ford-fulkerson"></div>
+
+<h2>The bottleneck: max-flow min-cut</h2>
+<p>When no augmenting path is left, search from s through every pipe with room, of either kind. Call what it reaches S, and everything else T. Every pipe from S to T must be full, or the search would have crossed it. And every pipe from T back to S must be empty, or there'd be room to undo it. So the flow crossing from S to T is exactly the capacity of the cut. Every flow has to cross any cut, so no flow can be bigger than any cut's capacity. This flow meets one, so it's a maximum flow, and that cut is a minimum cut.</p>
+\[ \max_f\, |f| \;=\; \min_{(S,T)}\, c(S,T) \]
+<p class="say-it"><b>Say it:</b> "The maximum, over all flows f, of the value of f, equals the minimum, over all cuts S, T, of the capacity of the cut." This is the <b>max-flow min-cut theorem</b>, Ford and Fulkerson's answer to Harris's question. The flow and the cut certify each other: Harris and Ross's 163,000 tons and their bottleneck.</p>
+<p>On a bigger network, the picture shows what the theorem says. The bands carry a maximum flow, and the green pipes are the minimum cut: there, and only there, every band fills its pipe all the way across.</p>
+<div data-walk="fig-flow-bands" data-caption="A maximum flow drawn as bands, after Charles Minard’s flow maps: each band is as wide as the trains it carries, inside a pipe as wide as its capacity. Green: the points still reachable from s through pipes with room, and the full pipes leaving them. Those pipes are the bottleneck."></div>
+
+<div class="predict" data-key="cut-raise">
+  <p>In the picture above, you can double the capacity of one pipe. Which pipes could make the network carry more?</p>
+  <div class="reveal"><p><b>Only the green ones, the cut.</b> Widening a pipe that isn't full adds room nobody can use: everything still has to squeeze through the bottleneck. Widening a cut pipe raises that cut's capacity, and the flow can grow until it meets the next-smallest cut. That's what Harris and Ross wanted the other way around: to know which links to cut.</p></div>
+</div>
+
+<h2>Choosing the paths: Edmonds–Karp</h2>
+<p>Ford–Fulkerson doesn't say which augmenting path to take, and the choice matters. With whole-number capacities, each push adds at least 1, so it always finishes. But a bad choice can take as many rounds as the flow is large: a network whose pipes carry a million can take a million rounds. Jack Edmonds and Richard Karp showed in 1972 that taking the path with the <b>fewest pipes</b>, found by breadth-first search from <a href="#graph-search">Graph Search</a>, needs at most \(O(V E)\) rounds, whatever the capacities. Each round is a BFS, O(E), so the whole thing is \(O(V E^2)\).</p>
+<div class="py" data-title="Edmonds–Karp, and the cut it finds">
+<textarea class="src">from collections import deque
+
+def max_flow(capacity, s, t):
+    """Ford–Fulkerson with breadth-first search. Return the flow's value and the cut's source side."""
+    residual = {u: dict(vs) for u, vs in capacity.items()}
+    for u in capacity:                                  # room backward starts at 0
+        for v in capacity[u]:
+            residual.setdefault(v, {}).setdefault(u, 0)
+    total = 0
+    while True:
+        parent = {s: None}
+        queue = deque([s])
+        while queue and t not in parent:                # BFS through pipes with room
+            u = queue.popleft()
+            for v, room in residual[u].items():
+                if room &gt; 0 and v not in parent:
+                    parent[v] = u
+                    queue.append(v)
+        if t not in parent:
+            return total, set(parent)                   # what s can still reach: the cut's S side
+        path, v = [], t
+        while parent[v] is not None:
+            path.append((parent[v], v))
+            v = parent[v]
+        amount = min(residual[u][v] for u, v in path)
+        for u, v in path:
+            residual[u][v] -= amount                    # less room forward
+            residual[v][u] += amount                    # more room to undo
+        total += amount
+
+capacity = {"s": {"a": 3, "b": 2}, "a": {"b": 2, "t": 2}, "b": {"t": 3}, "t": {}}
+value, S = max_flow(capacity, "s", "t")
+print("maximum flow:", value)
+print("cut:", sorted(S), "|", sorted(set(capacity) - S))
+print("pipes across it:", [(u, v, c) for u in S for v, c in capacity[u].items() if v not in S])</textarea>
+</div>
+
+<h2>Matching as flow</h2>
+<p>Many problems that don't look like pipes are flows in disguise. Say five students each list the projects they'd take, and each project takes one student. How many students can get a project? Make a source pipe to every student and a pipe from every project to the sink, all of capacity 1, and a pipe of capacity 1 for every “this student would take this project.” A flow of value k is k students matched to k different projects, so the maximum flow is the largest matching. It uses the <code>max_flow</code> above:</p>
+<div class="py" data-title="Students and projects">
+<textarea class="src">wants = {"Ana": ["web", "data"], "Ben": ["web"], "Cy": ["web", "games"], "Dee": ["data"], "Eli": ["games", "ml"]}
+capacity = {"s": {student: 1 for student in wants}, "t": {}}
+for student, projects in wants.items():
+    capacity[student] = {p: 1 for p in projects}
+    for p in projects:
+        capacity.setdefault(p, {})["t"] = 1
+
+value, S = max_flow(capacity, "s", "t")
+print(value, "of", len(wants), "students can get a project")</textarea>
+</div>
+
+<h2>Your turn: maximum flow</h2>
+<p>Write <code>max_flow_value(capacity, s, t)</code>, returning the value of a maximum flow. <code>capacity[u][v]</code> is the capacity of the pipe from u to v, and every point is a key. The tests check your answers against the smallest cut, found by trying every way to split the points, so they're checking the max-flow min-cut theorem as they go. Remember the undo.</p>
+<div class="py exercise" data-title="Your turn: maximum flow">
+<textarea class="src">from collections import deque
+
+def max_flow_value(capacity, s, t):
+    """Return the value of a maximum flow from s to t."""
+    # Your code here
+</textarea>
+<pre class="tests">import random, itertools
+from booktest import expect, fail
+
+def min_cut(capacity, s, t):
+    others = [u for u in capacity if u not in (s, t)]
+    best = None
+    for k in range(len(others) + 1):
+        for side in itertools.combinations(others, k):
+            S = {s, *side}
+            c = sum(cap for u in S for v, cap in capacity[u].items() if v not in S)
+            best = c if best is None else min(best, c)
+    return best
+
+# 1. The opening's network, where pushing without undoing gets stuck at 4.
+cap = {"s": {"a": 3, "b": 2}, "a": {"b": 2, "t": 2}, "b": {"t": 3}, "t": {}}
+expect(max_flow_value(cap, "s", "t"), 5, "max_flow_value on the opening's network",
+       "4 is where pushing gets stuck if it never takes flow back. Keep a residual graph: when you push along u→v, "
+       "also add that much room on v→u, so a later path can undo it.")
+expect(cap, {"s": {"a": 3, "b": 2}, "a": {"b": 2, "t": 2}, "b": {"t": 3}, "t": {}}, "capacity after your function",
+       "Work on a copy of the capacities (a residual graph of your own). Don't change the caller's dictionary.")
+
+# 2. Small cases.
+expect(max_flow_value({"s": {"t": 7}, "t": {}}, "s", "t"), 7, 'max_flow_value({"s": {"t": 7}, "t": {}}, "s", "t")')
+expect(max_flow_value({"s": {"a": 4}, "a": {}, "t": {}}, "s", "t"), 0, "max_flow_value when nothing reaches t")
+expect(max_flow_value({"s": {"a": 5}, "a": {"s": 5, "t": 3}, "t": {}}, "s", "t"), 3,
+       "max_flow_value with pipes both ways between s and a",
+       "Pipes can run both ways between two points. Add the backward room to what's already there, rather than "
+       "overwriting it.")
+
+# 3. Random networks, checked against the smallest cut.
+rnd = random.Random(2)
+for trial in range(60):
+    n = rnd.randint(2, 7)
+    names = ["s", "t"] + [f"p{i}" for i in range(n - 2)]
+    cap = {u: {} for u in names}
+    for _ in range(rnd.randint(1, n * 3)):
+        u, v = rnd.sample(names, 2)
+        cap[u][v] = rnd.randint(1, 9)
+    want = min_cut(cap, "s", "t")
+    got = max_flow_value({u: dict(vs) for u, vs in cap.items()}, "s", "t")
+    if got != want:
+        fail(f"On the network {cap}, the most that can flow from s to t is {want}: there's a cut of capacity {want}, "
+             f"and a flow that fills it. Your code returned {got}."
+             + (" That's more than a cut allows: check that no pipe carries more than its capacity." if got is not None and got &gt; want else
+                " Check that your search uses backward room (undoing) as well as forward room."))
+print("All tests passed: every answer matched the smallest cut.")
+</pre>
+<pre class="solution">
+from collections import deque
+
+def max_flow_value(capacity, s, t):
+    """Return the value of a maximum flow from s to t."""
+    residual = {u: dict(vs) for u, vs in capacity.items()}
+    for u in capacity:
+        for v in capacity[u]:
+            residual.setdefault(v, {}).setdefault(u, 0)   # room to undo, added to any pipe back
+    total = 0
+    while True:
+        parent = {s: None}
+        queue = deque([s])
+        while queue and t not in parent:
+            u = queue.popleft()
+            for v, room in residual[u].items():
+                if room &gt; 0 and v not in parent:
+                    parent[v] = u
+                    queue.append(v)
+        if t not in parent:
+            return total
+        path, v = [], t
+        while parent[v] is not None:
+            path.append((parent[v], v))
+            v = parent[v]
+        amount = min(residual[u][v] for u, v in path)
+        for u, v in path:
+            residual[u][v] -= amount
+            residual[v][u] += amount
+        total += amount
+</pre>
+</div>
+<p class="source">Sources: J. Edmonds and R. M. Karp, “<a href="https://doi.org/10.1145/321694.321699">Theoretical improvements in algorithmic efficiency for network flow problems</a>,” <i>Journal of the ACM</i> 19(2), 1972.</p>

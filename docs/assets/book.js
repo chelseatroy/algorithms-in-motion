@@ -45,7 +45,7 @@
     { slug: 'shortest-paths', part: 3, title: 'Shortest Paths', blurb: 'Dijkstra’s growing frontier, Bellman–Ford’s rounds, and negative cycles.', walks: ['fig-sp', 'dijkstra', 'bellman-ford'] },
     { slug: 'mst', part: 3, title: 'Minimum Spanning Trees', blurb: 'The cut property, Kruskal and Prim.', walks: ['kruskal', 'prim'],
       plan: ['The cut property, as a draggable cut', 'Kruskal with union–find', 'Prim with a priority queue', 'Kruskal and Prim on the same graph'] },
-    { slug: 'network-flow', part: 3, title: 'Network Flow', blurb: 'Residual graphs, augmenting paths, and max-flow = min-cut.', walks: ['ford-fulkerson'],
+    { slug: 'network-flow', part: 3, title: 'Network Flow', blurb: 'Residual graphs, augmenting paths, and max-flow = min-cut.', walks: ['fig-network-flow'],
       plan: ['Ford–Fulkerson: augmenting paths in the residual graph', 'Why undoing flow is necessary', 'The min cut that certifies the max flow', 'Bipartite matching as flow'] },
 
     { slug: 'linear-programming', part: 4, title: 'Linear Programming', blurb: 'Feasible regions, vertices, and the simplex method’s walk.', walks: ['lp-2d'],
@@ -67,7 +67,7 @@
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'dynamic-programming', 'shortest-paths', 'reductions', 'strings']);
+  let READY = new Set(['reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'network-flow', 'dynamic-programming', 'shortest-paths', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {
