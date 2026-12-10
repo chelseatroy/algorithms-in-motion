@@ -48,7 +48,8 @@ for n in [2_000, 4_000, 8_000]:
 
 <p>The heap is a plain list. The tree is a way of reading it, and the arithmetic that connects them is short:</p>
 
-<div data-walk="fig-heap-index" data-caption="The same ten slots, as a tree and as a list. Slot 1’s children are slots 3 and 4, and its parent is slot 0. Each level of the tree holds twice as many slots as the level above, which is why a tree of n items is only about log₂ n levels tall."></div>
+<div data-walk="fig-heap-index"></div>
+<p>Each level of the tree holds twice as many slots as the level above, which is why a tree of n items is only about log₂ n levels tall.</p>
 
 \[ \text{children of } i:\ 2i+1 \text{ and } 2i+2 \qquad \text{parent of } i:\ \left\lfloor \frac{i-1}{2} \right\rfloor \]
 <p class="say-it"><b>Say it:</b> "The children of i are two i plus one and two i plus two. The parent of i is the floor of i minus one over two." The <b>floor</b>, written with brackets that have only bottoms, \(\lfloor x \rfloor\), means "round down to a whole number." In code it's integer division.</p>

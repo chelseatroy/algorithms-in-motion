@@ -84,25 +84,44 @@
   });
 
   // Where a heap keeps its tree: slot i's children are 2i + 1 and 2i + 2, its parent is (i − 1) // 2.
-  Walk.define('fig-heap-index', () => ({
-    figure: true, title: 'A heap’s tree, stored in a list', w: 640, h: 330, maxw: 640,
-    render({ S }) {
-      const d = D();
-      const n = 10, I = 1;
-      const xy = (i) => { const dd = Math.floor(Math.log2(i + 1)), f = 2 ** dd - 1; return { x: 150 + ((i - f + 0.5) / 2 ** dd) * 460, y: 34 + dd * 52 }; };
-      const cls = (i) => (i === I ? 'st-cur' : i === 2 * I + 1 || i === 2 * I + 2 ? 'st-front' : i === (I - 1) >> 1 ? 'st-done' : '');
-      const nodes = {}, edges = [], node = {};
-      for (let i = 0; i < n; i++) { nodes[i] = { ...xy(i), label: String(i) }; node[i] = cls(i); if (i) edges.push({ u: (i - 1) >> 1, v: i }); }
-      d.graph(S, { nodes, edges, r: 15 }, { node }, 'fh');
-      ['level 0: 1 slot', 'level 1: 2 slots', 'level 2: 4 slots', 'level 3: 8 slots'].forEach((t, k) => d.label(S, `lv${k}`, 16, 38 + k * 52, t, 'v-axis', 'start'));
-      const X = 70, Y = 250, CW = 50;
-      d.row(S, Array.from({ length: n }, (_, i) => ({ id: i, v: String(i), cls: cls(i) })), { x: X, y: Y, w: CW - 6, h: 34, prefix: 'fa', gap: 6 });
-      const cx = (i) => X + i * CW + (CW - 6) / 2;
-      for (const c of [2 * I + 1, 2 * I + 2]) S.put(`arc${c}`, 'path', { cls: 'v-arrow', d: `M${cx(I)},${Y + 36} Q${(cx(I) + cx(c)) / 2},${Y + 36 + 22 + (c - I) * 6} ${cx(c)},${Y + 38}`, style: 'fill:none;stroke:var(--s-front);stroke-width:2' }, 'edges');
-      S.put('arcp', 'path', { cls: 'v-arrow', d: `M${cx(I)},${Y - 2} Q${(cx(I) + cx(0)) / 2},${Y - 26} ${cx(0)},${Y - 4}`, style: 'fill:none;stroke:var(--s-done);stroke-width:2' }, 'edges');
-      d.label(S, 'kids', cx(4) + 40, Y + 72, 'children of i = 1: 2 × 1 + 1 = 3, and 2 × 1 + 2 = 4', 'v-txt-amber', 'start');
-      d.label(S, 'par', cx(1) + 30, Y - 14, 'parent of i = 1: (1 − 1) // 2 = 0', 'v-txt-blue', 'start');
-      d.label(S, 'lst', 16, Y + 22, 'list', 'v-axis', 'start');
-    },
-  }));
+  // One step per slot: the slot lights up in the tree and in the list at once, with its children and parent.
+  Walk.define('fig-heap-index', () => {
+    const n = 10;
+    const level = (i) => Math.floor(Math.log2(i + 1));
+    const steps = [];
+    for (let I = 0; I < n; I++) {
+      const kids = [2 * I + 1, 2 * I + 2], real = kids.filter((c) => c < n), par = I ? (I - 1) >> 1 : null;
+      const m = (t) => `<span style="white-space:nowrap">${t}</span>`;
+      const kidText = real.length === 2 ? `Its children are ${m(`2 × ${I} + 1 = <b>${kids[0]}</b>`)} and ${m(`2 × ${I} + 2 = <b>${kids[1]}</b>`)}.`
+        : real.length === 1 ? `Its children would be ${m(`2 × ${I} + 1 = ${kids[0]}`)} and ${m(`2 × ${I} + 2 = ${kids[1]}`)}. Only slot <b>${kids[0]}</b> exists, so it has one child.`
+        : `Its children would be ${m(`2 × ${I} + 1 = ${kids[0]}`)} and ${m(`2 × ${I} + 2 = ${kids[1]}`)}, past the end of the list, so it has none: it's a leaf.`;
+      const parText = par === null ? 'It has no parent: slot 0 is the top of the tree.' : `Its parent is ${m(`(${I} − 1) // 2 = <b>${par}</b>`)}.`;
+      steps.push({
+        title: `Slot ${I}, on level ${level(I)}`,
+        body: `<p>Slot ${I} is the same item in the tree and in the list (red). ${kidText} ${parText}</p>`,
+        state: { I, real, par },
+      });
+    }
+    steps[0].body += '<p>Step through the slots: the arithmetic finds each item\'s children (amber) and parent (blue) in the list without storing the tree at all.</p>';
+    return {
+      title: 'A heap’s tree, stored in a list', w: 640, h: 340, steps,
+      render({ S }, st) {
+        const d = D();
+        const { I, real, par } = st;
+        const xy = (i) => { const dd = level(i), f = 2 ** dd - 1; return { x: 150 + ((i - f + 0.5) / 2 ** dd) * 460, y: 34 + dd * 52 }; };
+        const cls = (i) => (i === I ? 'st-cur' : real.includes(i) ? 'st-front' : i === par ? 'st-done' : '');
+        const nodes = {}, edges = [], node = {};
+        for (let i = 0; i < n; i++) { nodes[i] = { ...xy(i), label: String(i) }; node[i] = cls(i); if (i) edges.push({ u: (i - 1) >> 1, v: i }); }
+        d.graph(S, { nodes, edges, r: 15 }, { node }, 'fh');
+        ['level 0: 1 slot', 'level 1: 2 slots', 'level 2: 4 slots', 'level 3: 8 slots'].forEach((t, k) => d.label(S, `lv${k}`, 16, 38 + k * 52, t, 'v-axis', 'start'));
+        const X = 70, Y = 250, CW = 50;
+        d.row(S, Array.from({ length: n }, (_, i) => ({ id: i, v: String(i), cls: cls(i) })), { x: X, y: Y, w: CW - 6, h: 34, prefix: 'fa', gap: 6 });
+        const cx = (i) => X + i * CW + (CW - 6) / 2;
+        for (const c of real) S.put(`arc${c - I}`, 'path', { cls: 'v-arrow', d: `M${cx(I)},${Y + 36} Q${(cx(I) + cx(c)) / 2},${Y + 36 + 18 + (c - I) * 4} ${cx(c)},${Y + 38}`, style: 'fill:none;stroke:var(--s-front);stroke-width:2' }, 'edges');
+        if (par !== null) S.put('arcp', 'path', { cls: 'v-arrow', d: `M${cx(I)},${Y - 2} Q${(cx(I) + cx(par)) / 2},${Y - 22 - (I - par) * 2} ${cx(par)},${Y - 4}`, style: 'fill:none;stroke:var(--s-done);stroke-width:2' }, 'edges');
+        d.label(S, 'lst', 16, Y + 22, 'list', 'v-axis', 'start');
+        return '';
+      },
+    };
+  });
 })();
