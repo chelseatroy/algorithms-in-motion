@@ -36,7 +36,7 @@
 </div>
 
 <h2>Knuth–Morris–Pratt</h2>
-<p>When a mismatch happens after matching \(q\) characters, we know exactly what the last \(q\) text characters were: \(P[0..q-1]\). So the question "how far can I shift, and how much is already matched after the shift?" depends only on the pattern, and it can be answered in advance for every \(q\).</p>
+<p>Donald Knuth <span class="pron">(say it: kuh-NOOTH, as he says it himself)</span>, James Morris and Vaughan Pratt published this method in <a href="https://doi.org/10.1137/0206024">1977</a>. When a mismatch happens after matching \(q\) characters, we know exactly what the last \(q\) text characters were: \(P[0..q-1]\). So the question "how far can I shift, and how much is already matched after the shift?" depends only on the pattern, and it can be answered in advance for every \(q\).</p>
 <p>The answer is the <b>failure function</b> (also called the prefix function). In words: for each prefix of the pattern, slide a copy of it to the right until the start of the copy lines up with the end of the original. The longest overlap where the letters agree is called the prefix's <b>border</b>, and π records its length.</p>
 <div data-walk="fig-border" data-caption="ABABA starts with ABA and also ends with ABA, so its border is ABA and π = 3. If KMP has matched ABABA and then hits a mismatch, the last three text characters it read are ABA, which is already a match for the start of the pattern. It carries on from there instead of starting over."></div>
 <p>As a formula:</p>
