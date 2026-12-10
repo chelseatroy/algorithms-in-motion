@@ -180,5 +180,10 @@
   })();
 
   Walk.define('dijkstra', () => ({ title: 'Dijkstra’s algorithm', w: 660, h: 380, steps: trace(), render }));
+  // The home page's cover, played with its own controls inside the Heaps chapter's opener.
+  Walk.define('reel-dijkstra', () => {
+    const def = { title: 'Dijkstra’s algorithm', w: 660, h: 380, steps: trace(), render };
+    return { reel: true, title: def.title, w: def.w, h: def.h, frames: def.steps.map((s) => s.state), ms: 1300, hold: 1300 * 2.5, render: (c, st, k) => render(c, st, k) };
+  });
   Walk.define('dijkstra-hero', () => ({ title: 'Dijkstra’s algorithm', w: 660, h: 380, steps: trace(), render: (c, s) => { render(c, s); } }));
 })();
