@@ -1,0 +1,290 @@
+<h1>Linear Programming</h1>
+<p class="lede">Choose amounts of things to make something as cheap, or as large, as possible, when every limit is a straight-line rule. The best choice always sits at a corner, and the simplex method finds it by walking from corner to corner, downhill, until no way out is cheaper.</p>
+
+<div class="opener">
+<p>In 1945 the economist George Stigler published a paper called “The Cost of Subsistence.” Its question was the one in the title: what is the least a person could spend on food in a year and still be properly fed? For “properly fed,” he took the National Research Council's daily allowances for a moderately active man weighing 154 pounds: nine nutrients, from 3,000 calories and 70 grams of protein down to 75 milligrams of vitamin C. For the food, he took 77 common foods, from wheat flour to strawberry preserves, with their prices in August 1939.</p>
+<p>Any amounts of those 77 foods make a diet. The question is which diet meets all nine allowances for the least money. Stigler worked toward it by hand. He swapped in foods that gave more nutrition per dollar, then examined a “handful” of the 510 ways to combine the foods he'd kept, and settled on a diet that cost <b>$39.93 a year</b>. He didn't claim it was the cheapest. He gave good reasons to believe that the cost couldn't be cut by more than a few dollars.</p>
+<p>The obvious way to search is to try diets: pick some foods, buy just enough of them to meet every allowance, and keep the cheapest. Each frame below is a diet of three foods, picked at random in random amounts:</p>
+<div data-walk="reel-diets" data-caption="Each frame is one diet: three of Stigler's 77 foods, picked at random, in random shares, and bought in just the amount that meets all nine allowances. The red dot is its cost, and the blue strip piles up the costs of every diet so far. The green line is the cheapest diet found so far."></div>
+<p>Here's the same search in code, with Stigler's own table of foods:</p>
+<div class="py" data-title="Diets picked at random">
+<textarea class="src">import random, time
+from stigler import FOODS, NEEDS
+
+def random_diet(rnd):
+    """Pick 3 foods at random, in random shares. Buy just enough of that mix to meet all nine needs.
+    Return its cost in dollars a year, or None if the mix lacks a nutrient entirely."""
+    mix = {j: rnd.random() for j in rnd.sample(range(len(FOODS)), 3)}
+    got = [sum(share * FOODS[j][3][i] for j, share in mix.items()) for i in range(len(NEEDS))]
+    if min(got) == 0:
+        return None
+    scale = max(need / g for (_, need, _), g in zip(NEEDS, got))    # enough for the scarcest nutrient
+    return 365 * scale * sum(mix.values())
+
+rnd = random.Random(1)
+best, tried = None, 0
+start = time.perf_counter()
+for goal in [1_000, 10_000, 100_000]:
+    while tried &lt; goal:
+        cost = random_diet(rnd)
+        tried += 1
+        if cost is not None and (best is None or cost &lt; best):
+            best = cost
+    print(f"{tried:&gt;7,} diets tried: cheapest ${best:.2f} a year")
+print(f"({time.perf_counter() - start:.1f} s)   Stigler's diet: $39.93 a year")</textarea>
+</div>
+<p>A hundred thousand tries, and the cheapest is still more than ten dollars above Stigler's. Most random diets waste money on whatever nutrient they're already rich in. Better guessing, like Stigler's, gets closer. But there are infinitely many diets, so no amount of guessing can show that the cheapest has been found.</p>
+<p>Two questions, then. Is there a way to find the cheapest diet without guessing? And when you have it, how could you ever know that nothing cheaper exists?</p>
+<p class="source">Sources: George J. Stigler, “<a href="https://doi.org/10.2307/1231810">The Cost of Subsistence</a>,” <i>Journal of Farm Economics</i> 27(2), 1945; George B. Dantzig, <a href="https://www.rand.org/pubs/reports/R366.html"><i>Linear Programming and Extensions</i></a>, RAND Corporation, 1963, chapter 27, “Stigler's Nutrition Model,” which gives the nine allowances, the 77 foods, the “handful” of 510 combinations, and Stigler's cost. The table of foods in the code is in <a href="assets/stigler.py">stigler.py</a>.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Write a problem as a linear program: the amounts to choose, the straight-line rules they must obey, and the cost to make as small as possible.</li>
+    <li>Draw a linear program with two amounts, and find its best point by sliding the cost line.</li>
+    <li>Explain why the best point is always at a corner, and why a corner with no downhill edge is the best point anywhere.</li>
+    <li>Run the simplex method as a walk from corner to corner, and code it.</li>
+    <li>Read, and say out loud, the notation: \(x_j\), \(a_{ij}\), \(b_i\), \(\sum_j a_{ij} x_j \ge b_i\), and “subject to.”</li>
+  </ul>
+</div>
+
+<h2>Two foods, three needs</h2>
+<p>Stigler's problem has 77 amounts to choose, which is too many to draw. So start with a small version of it that has two: how many cents a day to spend on peanut butter, and how many on white bread. Keep three of the nine needs: protein, iron and thiamine (vitamin B1). Stigler's table says what each cent buys. A cent of peanut butter has 6.61 grams of protein, 0.48 milligrams of iron and 0.096 milligrams of thiamine; a cent of bread has 4.88 grams, 1.15 milligrams and 0.138 milligrams.</p>
+<p>Call the cents on peanut butter x and the cents on bread y. The diet has 6.61x + 4.88y grams of protein, and that must be at least 70. Each need is a rule like that:</p>
+\[ \begin{aligned} \text{minimize} \quad & x + y \\ \text{subject to} \quad & 6.61x + 4.88y \ge 70 \quad \text{(protein)} \\ & 0.48x + 1.15y \ge 12 \quad \text{(iron)} \\ & 0.096x + 0.138y \ge 1.8 \quad \text{(thiamine)} \\ & x \ge 0, \; y \ge 0 \end{aligned} \]
+<p class="say-it"><b>Say it:</b> “Minimize x plus y, subject to: 6.61 x plus 4.88 y is at least 70; 0.48 x plus 1.15 y is at least 12; 0.096 x plus 0.138 y is at least 1.8; and x and y are each at least zero.” “Subject to” means “while obeying these rules.” The last line says you can't buy a negative amount of food.</p>
+<p>That's a <b>linear program</b>: some amounts to choose, rules that each compare a sum of amounts-times-numbers with a number, and a cost of the same shape to make as small (or as large) as possible. “Linear” means that nothing is squared or multiplied by another amount: double the peanut butter and you double its protein. Here “programming” means planning, as it does throughout Dantzig's writing on it; it has nothing to do with writing code.</p>
+<p>Each rule cuts the page with a straight line and keeps one side. On the line itself, the diet has exactly enough of that nutrient. Keep the right side of all three lines, and what's left is every diet that meets all three needs:</p>
+<div data-walk="fig-lp-region" data-caption="Every point is a diet: across, cents a day of peanut butter; up, cents a day of bread. Each line is one need met exactly, and the blue region is every diet on the right side of all three. The dots are its corners."></div>
+
+<h2>Sliding the cost line</h2>
+<p>The cost is x + y cents. All the diets that cost, say, 20 cents a day lie on one straight line, x + y = 20. A different price makes a parallel line. To find the cheapest diet in the region, start with a line that crosses the region, and slide it toward cheaper prices until it's about to leave:</p>
+<div data-walk="lp-2d"></div>
+<p>The line leaves the region at a corner. That's no accident. A straight cost line sliding across a region whose edges are straight lines touches it last at a corner, or, if it happens to be parallel to an edge, along that whole edge, corners included. Either way, some corner is a cheapest diet.</p>
+
+<div class="predict" data-key="lp-corner">
+  <p>Suppose bread got so cheap that the cost line sloped exactly like the protein line. Where would the sliding line last touch the region?</p>
+  <div class="reveal"><p><b>Along the whole protein edge</b>, between its two corners. Every diet on that edge costs the same, so there are many cheapest diets, and both corners are among them.</p></div>
+</div>
+
+<h2>Why the best diet is at a corner</h2>
+<p>The same thing holds with any number of foods, where there's no picture to slide a line across. Take any diet in the region that isn't at a corner. It sits on a straight segment that stays inside the region, with room to move both ways along it. As the diet moves along a straight segment, the cost changes at a steady rate, because every food's cost is just its amount times its price. Here's the cost along one edge of the region:</p>
+<div data-walk="fig-edge-cost" data-caption="The cost at evenly spaced diets along one edge, from the only-peanut-butter corner to the next. The cost falls by the same amount at every step, so the cheapest point on the edge is one of its two ends."></div>
+<p>So one direction along the segment is at least as cheap as the other. Keep moving that way until a new rule stops you, and you're on a smaller piece of the region with one more rule met exactly. Repeat, and you reach a corner without the cost ever going up. With two amounts, a corner is where two of the lines cross. With n amounts, a corner is where n of the rules are met exactly at one point.</p>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(x_j\)</td><td>“x sub j”</td><td>The amount of the j-th thing to choose: here, dollars a day spent on food j. In code, <code>x[j]</code>.</td></tr>
+    <tr><td>\(a_{ij}\)</td><td>“a sub i, j”</td><td>A number from the table: how much of nutrient i one unit of food j provides. Row i, column j: <code>A[i][j]</code>.</td></tr>
+    <tr><td>\(b_i\)</td><td>“b sub i”</td><td>How much of nutrient i is needed. <code>b[i]</code>.</td></tr>
+    <tr><td>\(\sum_j a_{ij} x_j\)</td><td>“the sum over j of a i j times x j”</td><td>The total of nutrient i in the diet: <code>sum(A[i][j] * x[j] for j in range(n))</code>. The \(\Sigma\) is the Greek capital sigma, for “sum.”</td></tr>
+    <tr><td>\(\ge\)</td><td>“is at least”</td><td><code>&gt;=</code>.</td></tr>
+    <tr><td>subject to</td><td>“subject to”</td><td>The rules that follow must all hold.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Stigler's problem, written out, has 77 amounts and nine rules besides the 77 that say no amount is negative:</p>
+\[ \begin{aligned} \text{minimize} \quad & x_1 + x_2 + \cdots + x_{77} \\ \text{subject to} \quad & \textstyle\sum_j a_{ij} x_j \ge b_i \quad \text{for each nutrient } i = 1, \ldots, 9 \\ & x_j \ge 0 \quad \text{for each food } j = 1, \ldots, 77 \end{aligned} \]
+<p class="say-it"><b>Say it:</b> “Minimize x 1 plus x 2 plus and so on up to x 77, subject to: for each nutrient i from 1 to 9, the sum over j of a i j times x j is at least b i; and each x j is at least zero.” The amounts are dollars a day, so the cost is just their sum.</p>
+<pre class="code">minimize   sum(x)                                          # dollars a day
+subject to all(sum(A[i][j] * x[j] for j in range(77)) &gt;= b[i] for i in range(9))
+           all(x[j] &gt;= 0 for j in range(77))</pre>
+
+<div class="quiz">
+  <div class="q"><p>A corner of Stigler's region is where 77 of its 86 rules are met exactly. At most how many of the 77 foods can a corner diet buy?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="A corner meets 77 rules exactly, but most of those are “x sub j is at least zero” rules, and meeting one of those exactly means buying none of food j.">77: a corner can buy some of every food.</button>
+    <button class="opt" data-right data-why="Only 9 of the 77 rules met exactly can be nutrient rules, so at least 68 must be “x sub j ≥ 0” rules, met exactly by buying none of that food. That leaves at most 9 foods bought. So the cheapest diet needs at most nine foods, one per nutrient.">9.</button>
+    <button class="opt" data-why="Nothing forces a corner diet to be that small. It's the count of rules that decides: a corner meets 77 exactly, and at most 9 of those are nutrient rules.">3.</button>
+  </div>
+</div>
+
+<p>So the cheapest diet is a corner, and a corner buys at most nine foods. Then why not check every corner? Each one is a choice of which 9 of the 86 rules <i>not</i> to meet exactly, and there are \(\binom{86}{9}\) (“86 choose 9”) such choices: about 460 billion. Checking a million a second would take more than five days, for a problem with only 77 foods.</p>
+
+<h2>The simplex method: walk downhill along the edges</h2>
+<p>George Dantzig <span class="pron">(say it 🇺🇸: DANT-sig)</span> proposed a better way in 1947, the <b>simplex method</b>. Start at any corner. Look along each edge leaving it. If some edge goes downhill, walk along it to the corner at its other end. Stop at a corner where no edge goes downhill.</p>
+<div data-walk="simplex-walk"></div>
+<p>Why may it stop there? Each rule keeps one side of a straight line (or, with more amounts, a flat cut), so the region has no dents: the straight segment between any two of its diets stays inside it. Suppose a cheaper diet existed somewhere in the region. Then the segment from the stopping corner to it would stay in the region, and the cost would fall steadily along it. That segment leaves the corner pointing between the corner's edges, and a direction between edges that goes downhill means at least one of those edges goes downhill too. But none does. So no cheaper diet exists anywhere. <b>The method's stopping rule is its own proof.</b></p>
+<pre class="code">corner = any corner of the region
+while some edge out of corner goes downhill:
+    corner = the corner at the other end of that edge
+return corner                                    # nothing in the region is cheaper</pre>
+
+<h3>Corners in code</h3>
+<p>A picture isn't available for 77 amounts, so the code keeps a corner as a set of equations. It keeps a table with one row per nutrient, and treats exactly 9 amounts as unknowns, one per row (the <b>basis</b>); every other amount is held at zero. The amounts include the 77 foods and a <b>surplus</b> for each nutrient: how far the diet is over that need. Solving the 9 rows for the 9 unknowns gives a corner. An edge out of the corner raises one of the amounts held at zero, and its cost per unit is what the code calls the <b>reduced cost</b>. If it's negative, that edge goes downhill. Walking the edge to the next corner, called a <b>pivot</b>, swaps one unknown out of the basis and the new amount in.</p>
+<p>Finding a first corner needs a trick of its own. The code adds a temporary <b>helper</b> to each row, so that one diet, “buy nothing, and let the helpers make up every need,” is a corner. It first runs the same downhill walk to make the helpers' total zero (that's phase 1), then drops them and walks downhill on the real cost (phase 2).</p>
+<div class="py" data-title="The simplex method">
+<textarea class="src">def simplex(c, A, b):
+    """Minimize c·x subject to A x &gt;= b and x &gt;= 0, with every b[i] &gt;= 0.
+    Returns (cost, x), or None if no x meets every row."""
+    m, n = len(A), len(c)
+    # One row per nutrient: A x - surplus + helper = b. The helpers make a first corner easy:
+    # set every helper to b[i] and everything else to 0.
+    T = [list(map(float, A[i])) + [-1.0 if k == i else 0.0 for k in range(m)]
+         + [1.0 if k == i else 0.0 for k in range(m)] + [float(b[i])] for i in range(m)]
+    basis = [n + m + i for i in range(m)]            # which variable each row is solving for
+    width = n + 2 * m
+
+    def run(cost, allowed):
+        while True:
+            # Reduced cost of each column: how much the total changes per unit of that variable.
+            red = [cost[j] - sum(cost[basis[i]] * T[i][j] for i in range(m)) for j in range(width)]
+            enter = next((j for j in range(width) if allowed(j) and red[j] &lt; -1e-9), None)
+            if enter is None:
+                return                                # no edge goes downhill: this corner is the best
+            rows = [i for i in range(m) if T[i][enter] &gt; 1e-9]
+            if not rows:
+                raise ValueError("unbounded")
+            leave = min(rows, key=lambda i: (T[i][-1] / T[i][enter], basis[i]))
+            piv = T[leave][enter]
+            T[leave] = [v / piv for v in T[leave]]
+            for i in range(m):
+                if i != leave and T[i][enter] != 0:
+                    f = T[i][enter]
+                    T[i] = [v - f * w for v, w in zip(T[i], T[leave])]
+            basis[leave] = enter
+
+    # Phase 1: push the helpers to zero. Phase 2: minimize the real cost without them.
+    run([0.0] * (n + m) + [1.0] * m, lambda j: True)
+    if sum(T[i][-1] for i in range(m) if basis[i] &gt;= n + m) &gt; 1e-7:
+        return None
+    run(list(map(float, c)) + [0.0] * (2 * m), lambda j: j &lt; n + m)
+    x = [0.0] * n
+    for i in range(m):
+        if basis[i] &lt; n:
+            x[basis[i]] = T[i][-1]
+    return sum(ci * xi for ci, xi in zip(c, x)), x
+
+# The two-food example: cents a day of peanut butter and of bread.
+cost, (pb, bread) = simplex([1, 1], [[6.61, 4.88], [0.48, 1.15], [0.096, 0.138]], [70, 12, 1.8])
+print(f"{pb:.2f} cents of peanut butter and {bread:.2f} cents of bread: {cost:.2f} cents a day")</textarea>
+</div>
+
+<h3>Back to Stigler</h3>
+<p>Now the opening's question. Here is the whole problem, all 77 foods and all nine needs, given to the same function:</p>
+<div class="py" data-title="Stigler's diet, solved">
+<textarea class="src">import time
+from stigler import FOODS, NEEDS
+
+A = [[food[3][i] for food in FOODS] for i in range(len(NEEDS))]     # nutrient i per dollar of food j
+b = [need for _, need, _ in NEEDS]
+
+start = time.perf_counter()
+cost, x = simplex([1] * len(FOODS), A, b)
+seconds = time.perf_counter() - start
+
+print(f"Cheapest diet: ${365 * cost:.2f} a year, found in {seconds:.3f} s\n")
+for food, dollars in zip(FOODS, x):
+    if dollars &gt; 0:
+        print(f"  {food[0]:&lt;24} ${365 * dollars:6.2f} a year")</textarea>
+</div>
+<p>The cheapest diet costs <b>$39.66</b> a year with this copy of the table. Dantzig, working from Stigler's figures, reports $39.69, 10.9 cents a day; the three cents between them come from small differences in the copies of the table. Either way, Stigler's $39.93 was only 24 cents a year too high. The cheapest diet buys five foods, as the quiz said it could buy at most nine: mostly navy beans and wheat flour, with cabbage, spinach and a little beef liver.</p>
+<p>Finding it the first time was a project. In the fall of 1947, Jack Laderman of the Mathematical Tables Project at the National Bureau of Standards took on Stigler's problem as a test of Dantzig's newly proposed simplex method: in Dantzig's words, “the first large-scale computation in this field.” Using hand-operated desk calculators, it took about 120 man-days. In 1953, an IBM 701 running RAND's simplex code solved it in 12 minutes, printing out every step, and took 24 steps. The code above takes a few thousandths of a second.</p>
+<p>And that answers the opening's second question. Stigler could give only reasons to believe his diet was close. The simplex method stops at a corner where no edge goes downhill, and, because the region has no dents, that is a proof that no diet anywhere is cheaper.</p>
+<p class="source">Source: Dantzig (above), chapter 27: Laderman's computation (“approximately 120 man-days”), the $39.69 minimum and Stigler's 24 cents, and the 1953 IBM 701 run (“the total time was 12 minutes”; 24 iterations). Dantzig dates the hand computation to the fall of 1947 in one place and to 1948 in another.</p>
+
+<h2>Other problems that are linear programs</h2>
+<p>The diet problem has the shape of many others: choose amounts, obey straight-line limits, and minimize or maximize a straight-line total. <a href="#network-flow">Network flow</a> is one: there's an amount for each pipe, each amount is at most the pipe's capacity, at every point except the source and the sink what flows in equals what flows out, and the total leaving the source is to be as large as possible. Shipping goods from warehouses to stores, assigning hours on machines to jobs, and mixing feeds or fuels to a specification all fit too.</p>
+<p>What doesn't fit is a yes-or-no choice. “Build this warehouse or don't” is an amount that must be 0 or 1, not anything in between, and requiring whole numbers breaks the picture: the best point may be inside the region, nowhere near a corner. That's the subject of the next chapter, <a href="#advanced-lp">Advanced Linear Programming</a>.</p>
+
+<h2>Your turn: check every corner</h2>
+<p>With only two amounts, checking every corner is quick, and it's a good way to see what a corner is. Write <code>best_corner(rules, cost)</code>. Each rule is a tuple <code>(a, b, need)</code>, meaning \(a x + b y \ge \text{need}\), and the numbers are never negative. The amounts must also obey \(x \ge 0\) and \(y \ge 0\). <code>cost</code> is a pair <code>(cx, cy)</code> of positive numbers, and the cost of a point is \(c_x x + c_y y\). Return <code>(total, x, y)</code> for a cheapest point, or <code>None</code> if no point obeys every rule.</p>
+<p>A corner is where two of the lines cross (count the two axes as lines too) at a point that obeys every rule. Two lines \(a_1 x + b_1 y = n_1\) and \(a_2 x + b_2 y = n_2\) cross where</p>
+\[ x = \frac{n_1 b_2 - b_1 n_2}{a_1 b_2 - b_1 a_2}, \qquad y = \frac{a_1 n_2 - n_1 a_2}{a_1 b_2 - b_1 a_2} \]
+<p class="say-it"><b>Say it:</b> “x equals n 1 times b 2 minus b 1 times n 2, over a 1 times b 2 minus b 1 times a 2; y equals a 1 times n 2 minus n 1 times a 2, over the same.” If the bottom, \(a_1 b_2 - b_1 a_2\), is zero, the lines are parallel and don't cross.</p>
+<div class="py exercise" data-title="Your turn: check every corner">
+<textarea class="src">def best_corner(rules, cost):
+    """rules: list of (a, b, need), meaning a*x + b*y &gt;= need. Also x &gt;= 0 and y &gt;= 0.
+    cost: (cx, cy). Return (cx*x + cy*y, x, y) at a cheapest corner, or None if no point obeys every rule."""
+    # Your code here
+</textarea>
+<pre class="tests">import random, itertools
+from booktest import expect, fail
+
+def obeys(rules, x, y):
+    return x &gt;= -1e-7 and y &gt;= -1e-7 and all(a * x + b * y &gt;= n - 1e-6 * max(1, n) for a, b, n in rules)
+
+def cheapest(rules, cost):
+    # Every crossing of two lines (the axes included), kept if it obeys every rule.
+    lines = list(rules) + [(1, 0, 0), (0, 1, 0)]
+    best = None
+    for (a1, b1, n1), (a2, b2, n2) in itertools.combinations(lines, 2):
+        det = a1 * b2 - b1 * a2
+        if abs(det) &lt; 1e-12:
+            continue
+        x, y = (n1 * b2 - b1 * n2) / det, (a1 * n2 - n1 * a2) / det
+        if obeys(rules, x, y):
+            c = cost[0] * x + cost[1] * y
+            best = c if best is None else min(best, c)
+    return best
+
+def check(rules, cost, what):
+    got = best_corner(list(rules), cost)
+    want = cheapest(rules, cost)
+    if want is None:
+        if got is not None:
+            fail(f"best_corner({what}) returned {got!r}, but no point obeys every rule, so it should return None.\n\n"
+                 "A rule like (0, 0, 5) says 0 &gt;= 5: nothing can meet it.")
+        return
+    if got is None:
+        fail(f"best_corner({what}) returned None, but there are points that obey every rule; the cheapest costs {want:.4g}.\n\n"
+             "Did you include the two axes, x = 0 and y = 0, as lines? Some corners are on them.")
+    if not (isinstance(got, tuple) and len(got) == 3):
+        fail(f"best_corner({what}) should return a tuple (total, x, y), but returned {got!r}.")
+    total, x, y = got
+    if not obeys(rules, x, y):
+        fail(f"best_corner({what}) returned the point x = {x:.4g}, y = {y:.4g}, which breaks a rule.\n\n"
+             "A crossing of two lines is a corner only if it obeys every rule: check each one before keeping it.")
+    if abs(cost[0] * x + cost[1] * y - total) &gt; 1e-6 * max(1, abs(total)):
+        fail(f"best_corner({what}) returned total {total:.4g}, but the cost of x = {x:.4g}, y = {y:.4g} is {cost[0] * x + cost[1] * y:.4g}.")
+    if total &gt; want + 1e-6 * max(1, want):
+        fail(f"best_corner({what}) returned a point that costs {total:.4g}, but a corner costing {want:.4g} exists.\n\n"
+             "Check every pair of lines, including each rule with each axis.")
+
+# 1. Peanut butter and bread.
+PB = [(6.61, 4.88, 70), (0.48, 1.15, 12), (0.096, 0.138, 1.8)]
+check(PB, (1, 1), "the peanut butter and bread rules, (1, 1)")
+
+# 2. The cheapest corner on an axis, parallel lines, and an impossible rule.
+check([(1, 2, 4)], (1, 1), "[(1, 2, 4)], (1, 1)")
+check([(1, 1, 3), (2, 2, 4)], (1, 3), "[(1, 1, 3), (2, 2, 4)], (1, 3)")
+check([(1, 1, 3), (0, 0, 5)], (1, 1), "[(1, 1, 3), (0, 0, 5)], (1, 1)")
+check([(0, 1, 2), (3, 0, 6)], (2, 5), "[(0, 1, 2), (3, 0, 6)], (2, 5)")
+
+# 3. Random rules.
+rnd = random.Random(5)
+for trial in range(300):
+    rules = [(rnd.choice([0, rnd.randint(1, 9)]), rnd.choice([0, rnd.randint(1, 9)]), rnd.randint(0, 20)) for _ in range(rnd.randint(1, 5))]
+    cost = (rnd.randint(1, 9), rnd.randint(1, 9))
+    check(rules, cost, f"{rules}, {cost}")
+print("All tests passed.")
+</pre>
+<pre class="solution">
+def best_corner(rules, cost):
+    """rules: list of (a, b, need), meaning a*x + b*y &gt;= need. Also x &gt;= 0 and y &gt;= 0.
+    cost: (cx, cy). Return (cx*x + cy*y, x, y) at a cheapest corner, or None if no point obeys every rule."""
+    lines = rules + [(1, 0, 0), (0, 1, 0)]                  # the axes are lines too
+
+    def obeys(x, y):
+        return x &gt;= -1e-9 and y &gt;= -1e-9 and all(a * x + b * y &gt;= need - 1e-9 for a, b, need in rules)
+
+    best = None
+    for i in range(len(lines)):
+        for j in range(i + 1, len(lines)):
+            a1, b1, n1 = lines[i]
+            a2, b2, n2 = lines[j]
+            bottom = a1 * b2 - b1 * a2
+            if bottom == 0:
+                continue                                    # parallel: they don't cross
+            x = (n1 * b2 - b1 * n2) / bottom
+            y = (a1 * n2 - n1 * a2) / bottom
+            if obeys(x, y):
+                total = cost[0] * x + cost[1] * y
+                if best is None or total &lt; best[0]:
+                    best = (total, x, y)
+    return best
+</pre>
+</div>

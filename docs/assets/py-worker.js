@@ -14,9 +14,12 @@ async function boot() {
   py = await loadPyodide({ indexURL: PYODIDE });
   py.setStdout({ batched: (t) => postMessage({ type: 'out', id: current, text: t + '\n' }) });
   py.setStderr({ batched: (t) => postMessage({ type: 'out', id: current, text: t + '\n', err: true }) });
-  // The exercises' test helpers (TestFailed, expect, WatchedList, ...), importable as booktest.
-  const helpers = await (await fetch(new URL('booktest.py' + self.location.search, self.location.href))).text();
-  py.FS.writeFile('/home/pyodide/booktest.py', helpers);
+  // Importable modules: booktest (the exercises' test helpers: TestFailed, expect, WatchedList, ...) and
+  // stigler (the data for Linear Programming).
+  for (const name of ['booktest.py', 'stigler.py']) {
+    const text = await (await fetch(new URL(name + self.location.search, self.location.href))).text();
+    py.FS.writeFile('/home/pyodide/' + name, text);
+  }
   postMessage({ type: 'ready' });
 }
 
