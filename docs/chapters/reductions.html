@@ -252,7 +252,7 @@ print(f"agreed on {agree[True]} satisfiable and {agree[False]} unsatisfiable ran
 \[ (\neg g \vee a) \wedge (\neg g \vee b) \wedge (g \vee \neg a \vee \neg b) \]
 <p class="say-it"><b>Say it:</b> "not g or a; and not g or b; and g or not a or not b." The first two clauses say "if g is true, a and b must be," and the third says "if a and b are both true, g must be." Together they say g is exactly <code>a and b</code>.</p>
 <div data-walk="fig-and-gate" data-caption="Each clause rules out the rows of the truth table where g gives the wrong answer. (¬g ∨ a) says “if g is true then a is true”; (¬g ∨ b) says the same for b; (g ∨ ¬a ∨ ¬b) says “if a and b are both true, then g is true”. Together they leave exactly the four rows where g = a AND b."></div>
-<p>Add one clause \((\text{out})\) that asserts the output wire is 1. Each gate contributes a constant number of clauses, so the formula is linear in the circuit size. This construction is the Tseitin transformation. Cook and Levin's theorem says every problem in NP reduces to Circuit-SAT, so this step is how the whole family tree gets its root.</p>
+<p>Add one clause \((\text{out})\) that asserts the output wire is 1. Each gate contributes a constant number of clauses, so the formula is linear in the circuit size. This construction is the Tseitin <span class="pron">(say it 🇷🇺: TSAY-teen)</span> transformation. Cook and Levin's theorem says every problem in NP reduces to Circuit-SAT, so this step is how the whole family tree gets its root.</p>
 
 <h2>The family tree so far</h2>
 <div class="note">
