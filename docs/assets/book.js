@@ -176,11 +176,17 @@
       <p>The finished chapters show what each one will look like: try <a href="#dynamic-programming">Dynamic Programming</a> or <a href="#reductions">Intractability and Reductions</a>.</p></div></div>`;
   }
 
-  function pager(c) {
-    const i = CHAPTERS.indexOf(c);
-    const p = CHAPTERS[i - 1], n = CHAPTERS[i + 1];
-    return `<nav class="pager" aria-label="Chapters">${p ? `<a class="prev" href="#${p.slug}"><span>Previous · ${NUM[p.slug] || 'Front matter'}</span>${esc(p.title)}</a>` : ''}` +
-      `${n ? `<a class="next" href="#${n.slug}"><span>Next · ${NUM[n.slug] || 'Front matter'}</span>${esc(n.title)}</a>` : ''}</nav>`;
+  // Reading order for Previous / Next: the front matter, then each part's opening page before its chapters.
+  const ORDER = [
+    ...CHAPTERS.filter((c) => c.front).map((c) => ({ slug: c.slug, title: c.title, label: 'Front matter' })),
+    ...PARTS.flatMap((p, k) => [{ slug: `part-${k + 1}`, title: p.name, label: `Part ${k + 1}` },
+      ...CHAPTERS.filter((c) => c.part === k).map((c) => ({ slug: c.slug, title: c.title, label: NUM[c.slug] }))]),
+  ];
+  function pager(slug) {
+    const i = ORDER.findIndex((x) => x.slug === slug);
+    const p = ORDER[i - 1], n = ORDER[i + 1];
+    return `<nav class="pager" aria-label="Chapters">${p ? `<a class="prev" href="#${p.slug}"><span>Previous · ${p.label}</span>${esc(p.title)}</a>` : ''}` +
+      `${n ? `<a class="next" href="#${n.slug}"><span>Next · ${n.label}</span>${esc(n.title)}</a>` : ''}</nav>`;
   }
 
   const loaded = {};
@@ -215,7 +221,7 @@
       const k = pm[1] - 1;
       await loadScript(ROOT + 'embeds/history-rings-data.js');
       if (token !== routeToken) return;
-      main.innerHTML = partPage(k);
+      main.innerHTML = partPage(k) + pager(slug);
       document.title = `${PARTS[k].name} · Algorithms in Motion`;
       enhance(main, slug);
       window.scrollTo(0, 0);
@@ -238,7 +244,7 @@
     if (window.__heroTimer) { window.__heroTimer.stop(); window.__heroTimer = null; }
     document.title = `${c.title} · Algorithms in Motion`;
     if (!READY.has(c.slug)) {
-      main.innerHTML = plannedPage(c) + pager(c);
+      main.innerHTML = plannedPage(c) + pager(c.slug);
       window.scrollTo(0, 0);
       return;
     }
@@ -254,7 +260,7 @@
     }
     if (token !== routeToken) return;
     main.innerHTML = `<article class="page prose"><p class="eyebrow">${eyebrow(c)}</p>` +
-      html + '</article>' + pager(c);
+      html + '</article>' + pager(c.slug);
     window.scrollTo(0, 0);
     await Promise.all((c.walks || []).map((w) => loadScript(ROOT + 'walks/' + w + '.js')));
     if (token !== routeToken) return;
