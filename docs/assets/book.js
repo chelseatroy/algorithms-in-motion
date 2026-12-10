@@ -16,6 +16,8 @@
   ];
   // part: index into PARTS. adv: from the advanced course, so a reader of the first course can skip it.
   const CHAPTERS = [
+    { slug: 'history', part: -1, front: true, title: 'A Tree-Ring History', blurb: 'The stories behind the book’s algorithms, placed in time: who needed each answer, and which ideas unlocked which.', walks: [] },
+
     { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort', 'fig-reasoning'],
       plan: ['Insertion sort, traced with its loop invariant', 'Big-O, Ω and Θ as "eventually, up to a constant"', 'Watching n log n, n² and 2ⁿ race'] },
     { slug: 'stable-matching', part: 0, title: 'Stable Matching', blurb: 'Gale–Shapley: proposals and rejections until no pair would rather run off together.', walks: ['gale-shapley'],
@@ -68,7 +70,7 @@
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'reductions', 'strings']);
+  let READY = new Set(['history', 'reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {
@@ -82,7 +84,7 @@
     return out;
   };
   const NUM = numbered();
-  const eyebrow = (c) => `Part ${c.part + 1} · ${esc(PARTS[c.part].name)} · chapter ${NUM[c.slug]}${c.adv ? ' · Advanced' : ''}`;
+  const eyebrow = (c) => c.front ? 'Front matter' : `Part ${c.part + 1} · ${esc(PARTS[c.part].name)} · chapter ${NUM[c.slug]}${c.adv ? ' · Advanced' : ''}`;
   // Old addresses that still work.
   const MOVED = { 'data-structures': 'hashing' };
 
@@ -103,8 +105,10 @@
   function renderToc(current) {
     const toc = document.getElementById('toc');
     let html = `<a class="home" href="#" ${current ? '' : 'aria-current="page"'}>Contents</a>`;
+    html += '<h3>Front matter</h3><ol>' + CHAPTERS.filter((c) => c.front).map((c) =>
+      `<li><a href="#${c.slug}" ${c.slug === current ? 'aria-current="page"' : ''}><span class="n"></span><span class="t">${esc(c.title)}</span></a></li>`).join('') + '</ol>';
     for (const [k, p] of PARTS.entries()) {
-      html += `<h3>Part ${k + 1}<b>${esc(p.name)}</b></h3><ol>`;
+      html += `<h3><a class="part-link" href="#part-${k + 1}" ${current === 'part-' + (k + 1) ? 'aria-current="page"' : ''}>Part ${k + 1}<b>${esc(p.name)}</b></a></h3><ol>`;
       for (const c of CHAPTERS.filter((c) => c.part === k)) {
         html += `<li class="${READY.has(c.slug) ? '' : 'planned'}"><a href="#${c.slug}" ${c.slug === current ? 'aria-current="page"' : ''}>` +
           `<span class="n">${NUM[c.slug]}</span><span class="t">${esc(c.title)}${c.adv ? ' <i class="adv">Advanced</i>' : ''}</span></a></li>`;
@@ -117,7 +121,7 @@
   // ------------------------------------------------------------ pages
 
   function home() {
-    const part = (p, k) => `<section class="volume"><h2>${esc(p.name)}</h2><p class="meta">Part ${k + 1} · ${esc(p.blurb)}</p><ul class="chapters">` +
+    const part = (p, k) => `<section class="volume"><h2><a href="#part-${k + 1}">${esc(p.name)}</a></h2><p class="meta">Part ${k + 1} · ${esc(p.blurb)}</p><ul class="chapters">` +
       CHAPTERS.filter((c) => c.part === k).map((c) => `<li><a href="#${c.slug}"><span class="n">${NUM[c.slug]}</span>` +
         `<span><span class="t">${esc(c.title)}${c.adv ? ' <i class="adv">Advanced</i>' : ''}</span><span class="b">${esc(c.blurb)}</span></span>` +
         `<span class="pill ${READY.has(c.slug) ? 'ready' : ''}">${READY.has(c.slug) ? 'Ready' : 'Planned'}</span></a></li>`).join('') +
@@ -142,8 +146,26 @@
         <div><b>Run it</b>Code cells run Python right in the page. Edit them, break them, and try your own inputs.</div>
       </div>
       <p class="adv-note">Chapters marked <i class="adv">Advanced</i> go beyond a first course in algorithms.</p>
+      <section class="volume front"><h2>Front matter</h2><ul class="chapters">${CHAPTERS.filter((c) => c.front).map((c) =>
+        `<li><a href="#${c.slug}"><span class="n"></span><span><span class="t">${esc(c.title)}</span><span class="b">${esc(c.blurb)}</span></span><span class="pill ready">Ready</span></a></li>`).join('')}</ul></section>
       <div class="volumes">${PARTS.map(part).join('')}</div>
     </div>`;
+  }
+
+  // A part's opening page: its slices of the tree-ring history, then its chapters.
+  function partPage(k) {
+    const p = PARTS[k];
+    const chapters = CHAPTERS.filter((c) => c.part === k);
+    const hasStories = typeof SLICES !== 'undefined' && SLICES.some((x) => x.part === k + 1);
+    const history = hasStories ? `<p>Where this part's problems came from: its slices of the <a href="#history">tree-ring history</a>. Each ring is a decade, each dot a story told in one of the chapters below. Click a dot to read it.</p>
+      <div class="embed" data-embed="embeds/history-rings.html?part=${k + 1}&title=${encodeURIComponent('Part ' + (k + 1) + ': ' + p.name)}" data-title="Tree-ring history of ${esc(p.name)}"></div>`
+      : `<p>None of this part's chapters tells its history yet, so it has no slices in the <a href="#history">tree-ring history</a> so far.</p>`;
+    return `<div class="page wide part-page"><p class="eyebrow">Part ${k + 1}</p><h1>${esc(p.name)}</h1>
+      <p class="lede">${esc(p.blurb)}</p>
+      ${history}
+      <ul class="chapters">${chapters.map((c) => `<li><a href="#${c.slug}"><span class="n">${NUM[c.slug]}</span>` +
+        `<span><span class="t">${esc(c.title)}${c.adv ? ' <i class="adv">Advanced</i>' : ''}</span><span class="b">${esc(c.blurb)}</span></span>` +
+        `<span class="pill ${READY.has(c.slug) ? 'ready' : ''}">${READY.has(c.slug) ? 'Ready' : 'Planned'}</span></a></li>`).join('')}</ul></div>`;
   }
 
   function plannedPage(c) {
@@ -157,8 +179,8 @@
   function pager(c) {
     const i = CHAPTERS.indexOf(c);
     const p = CHAPTERS[i - 1], n = CHAPTERS[i + 1];
-    return `<nav class="pager" aria-label="Chapters">${p ? `<a class="prev" href="#${p.slug}"><span>Previous · ${NUM[p.slug]}</span>${esc(p.title)}</a>` : ''}` +
-      `${n ? `<a class="next" href="#${n.slug}"><span>Next · ${NUM[n.slug]}</span>${esc(n.title)}</a>` : ''}</nav>`;
+    return `<nav class="pager" aria-label="Chapters">${p ? `<a class="prev" href="#${p.slug}"><span>Previous · ${NUM[p.slug] || 'Front matter'}</span>${esc(p.title)}</a>` : ''}` +
+      `${n ? `<a class="next" href="#${n.slug}"><span>Next · ${NUM[n.slug] || 'Front matter'}</span>${esc(n.title)}</a>` : ''}</nav>`;
   }
 
   const loaded = {};
@@ -186,6 +208,19 @@
     const main = document.getElementById('main');
     const c = CHAPTERS.find((x) => x.slug === slug);
     document.body.classList.remove('toc-open');
+    const pm = /^part-(\d+)$/.exec(slug);
+    if (pm && PARTS[pm[1] - 1]) {
+      if (window.__heroTimer) { window.__heroTimer.stop(); window.__heroTimer = null; }
+      renderToc(slug);
+      const k = pm[1] - 1;
+      await loadScript(ROOT + 'embeds/history-rings-data.js');
+      if (token !== routeToken) return;
+      main.innerHTML = partPage(k);
+      document.title = `${PARTS[k].name} · Algorithms in Motion`;
+      enhance(main, slug);
+      window.scrollTo(0, 0);
+      return;
+    }
     renderToc(c ? c.slug : null);
     if (!c) {
       main.innerHTML = home();

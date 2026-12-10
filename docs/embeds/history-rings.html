@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<!-- Copied from Chelsea Troy's How Data Happened tree rings (teaching-admin/202607_tree_ring_how_data_happened), with the algorithms book's events. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algorithms: A Tree-Ring History</title>
+<style>
+  :root{
+    --surface-1:#fcfcfb; --page:#f9f9f7; --text-primary:#0b0b0b; --text-secondary:#52514e;
+    --muted:#898781; --gridline:#e1e0d9; --baseline:#c3c2b7; --border: rgba(11,11,11,0.10);
+    --ring-a:#fcfcfb; --ring-b:#f1f0ea;
+    --cat-state:#45454a; --cat-corp:#1d4ed8; --cat-people_pow:#7c3aed;
+    --conn-a:#1f9254; --conn-b:#c0392b; --conn-c:#d97706; --conn-d:#a98307; --conn-e:#c2298f;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --surface-1:#1a1a19; --page:#0d0d0d; --text-primary:#ffffff; --text-secondary:#c3c2b7;
+      --muted:#898781; --gridline:#2c2c2a; --baseline:#383835; --border: rgba(255,255,255,0.10);
+      --ring-a:#1a1a19; --ring-b:#232320;
+      --cat-state:#a8a8ad; --cat-corp:#6f93f5; --cat-people_pow:#ab8df2;
+      --conn-a:#35c17c; --conn-b:#e5584c; --conn-c:#f2994a; --conn-d:#dcb838; --conn-e:#e065c4;
+    }
+  }
+  :root[data-theme="dark"]{
+    --surface-1:#1a1a19; --page:#0d0d0d; --text-primary:#ffffff; --text-secondary:#c3c2b7;
+    --muted:#898781; --gridline:#2c2c2a; --baseline:#383835; --border: rgba(255,255,255,0.10);
+    --ring-a:#1a1a19; --ring-b:#232320;
+    --cat-state:#a8a8ad; --cat-corp:#6f93f5; --cat-people_pow:#ab8df2;
+    --conn-a:#35c17c; --conn-b:#e5584c; --conn-c:#f2994a; --conn-d:#dcb838; --conn-e:#e065c4;
+  }
+  :root[data-theme="light"]{
+    --surface-1:#fcfcfb; --page:#f9f9f7; --text-primary:#0b0b0b; --text-secondary:#52514e;
+    --muted:#898781; --gridline:#e1e0d9; --baseline:#c3c2b7; --border: rgba(11,11,11,0.10);
+    --ring-a:#fcfcfb; --ring-b:#f1f0ea;
+    --cat-state:#45454a; --cat-corp:#1d4ed8; --cat-people_pow:#7c3aed;
+    --conn-a:#1f9254; --conn-b:#c0392b; --conn-c:#d97706; --conn-d:#a98307; --conn-e:#c2298f;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin:0; }
+  .page {
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 24px 16px 60px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .subtitle { color: var(--text-secondary); margin: 0 0 18px; max-width: 68ch; line-height:1.5; }
+  .layout { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .chart-col { flex: 1 1 620px; min-width: 300px; }
+  .side-col { flex: 0 0 300px; min-width: 260px; }
+
+  .chart-scroll {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-1);
+    position: relative;
+    max-width: 900px;
+    margin: 0 auto;
+    aspect-ratio: 1 / 1;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+  .chart-scroll.panning { cursor: grabbing; }
+  .zoom-canvas { position: absolute; inset: 0; transform-origin: 0 0; }
+  .zoom-canvas svg { display: block; width: 100%; height: 100%; }
+
+  .zoom-controls {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 21;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .zoom-controls button {
+    font: inherit;
+    width: 28px;
+    height: 28px;
+    line-height: 1;
+    background: var(--surface-1);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  .zoom-controls button:hover { background: var(--ring-b); }
+  .zoom-badge {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    z-index: 21;
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 7px;
+    pointer-events: none;
+  }
+  .zoom-hint {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 6px 2px 0;
+  }
+
+  .node { cursor: pointer; transform-box: fill-box; transform-origin: center; transition: transform 120ms ease; }
+  svg.zoom-tier-1 .node { transform: scale(0.7); }
+  svg.zoom-tier-2 .node { transform: scale(0.5); }
+  .node:hover, .node:focus, .node.active { transform: scale(1.6); outline: none; }
+  .node:focus { filter: drop-shadow(0 0 0 2px var(--text-primary)); }
+  .node-hit { fill: transparent; pointer-events: all; }
+
+  .node-label {
+    opacity: 0;
+    pointer-events: none;
+    fill: var(--text-secondary);
+    paint-order: stroke;
+    stroke: var(--surface-1);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    transition: opacity 150ms ease;
+  }
+  .label-year { font-size: 13px; font-weight: 700; }
+  .label-title { font-size: 11px; }
+  svg.zoom-tier-1 .label-year { opacity: 1; }
+  svg.zoom-tier-2 .label-title { opacity: 1; }
+
+  .connection-arrow { fill: none; stroke-width: 3.2; opacity: 0.8; pointer-events: none; transition: stroke-width 100ms ease, opacity 100ms ease; }
+  .connection-arrow.dashed { stroke-dasharray: 7,5; }
+  .connection-hit { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; }
+  .connection:hover .connection-arrow, .connection:focus .connection-arrow { stroke-width: 5; opacity: 1; }
+  .connection:focus .connection-hit { outline: none; }
+  svg.hide-connections .connection { display: none; }
+
+  .cat-state { fill: var(--cat-state); }
+  .cat-corp { fill: var(--cat-corp); }
+  .cat-people_pow { fill: var(--cat-people_pow); }
+  .stroke-cat-state { stroke: var(--cat-state); }
+  .stroke-cat-corp { stroke: var(--cat-corp); }
+  .stroke-cat-people_pow { stroke: var(--cat-people_pow); }
+
+  .ring-label { font-size: 60px; fill: var(--muted); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 150ms ease; }
+  .ring-label.active { opacity: 1; }
+  .ring-highlight { opacity: 0; pointer-events: none; transition: opacity 150ms ease; }
+  .ring-highlight.active { opacity: 0.16; }
+  .ring-band { cursor: pointer; }
+  .wedge-chapter-tag { font-size: 70px; font-weight: 700; fill: var(--text-primary); }
+  .wedge-theme { font-size: 50px; fill: var(--text-secondary); }
+
+  .tooltip {
+    position: absolute;
+    display: none;
+    max-width: 320px;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    font-size: 13px;
+    line-height: 1.45;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .tt-year { font-weight: 700; color: var(--text-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 2px; }
+  .tt-title { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; }
+  .tt-people { color: var(--text-secondary); font-size: 12.5px; margin-bottom: 2px; }
+  .tt-place { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .tt-desc { color: var(--text-primary); }
+  .tt-chapter { color: var(--muted); }
+
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .card h2 { font-size: 0.95rem; margin: 0 0 10px; }
+  .legend-row { display:flex; align-items:center; gap: 10px; margin-bottom: 8px; font-size: 13.5px; }
+  .swatch { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+  .swatch.cat-state { background-color: var(--cat-state); }
+  .swatch.cat-corp { background-color: var(--cat-corp); }
+  .swatch.cat-people_pow { background-color: var(--cat-people_pow); }
+  .legend-note { color: var(--text-secondary); font-size: 12.5px; margin-top: 10px; line-height: 1.5; }
+
+  .conn-legend { list-style:none; margin:0 0 4px; padding:0; font-size: 13px; }
+  .conn-legend li { display:flex; align-items:center; gap: 10px; margin-bottom: 7px; }
+  .line-swatch { width: 22px; height: 0; border-top-width: 2.5px; border-top-style: solid; flex: none; }
+  .line-swatch.dashed { border-top-style: dashed; }
+  .conn-toggle { display:flex; align-items:center; gap: 7px; font-size: 13px; margin-top: 8px; cursor: pointer; }
+
+  .chapter-list { list-style: none; margin:0; padding:0; font-size: 12.8px; }
+  .chapter-list li { display:flex; gap: 8px; padding: 4px 6px; margin: 0 -6px; border-bottom: 1px solid var(--gridline); border-radius: 6px; }
+  .chapter-list li:last-child { border-bottom: none; }
+  .chapter-list li:hover, .chapter-list li:focus { background: var(--ring-b); outline: none; }
+  .chapter-num { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; width: 42px; }
+
+  button.toggle-btn {
+    font: inherit;
+    font-size: 13px;
+    background: var(--surface-1);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  button.toggle-btn:hover { background: var(--ring-b); }
+
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  table.data-table th, table.data-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--gridline); vertical-align: top; }
+  table.data-table th { color: var(--text-secondary); font-weight: 600; position: sticky; top:0; background: var(--surface-1); }
+  .table-scroll { max-height: 620px; overflow-y: auto; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  .cat-pill { display:inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; color:#fff; margin-right:3px; }
+</style>
+
+</head>
+<body>
+<div class="page">
+  <div class="wrap">
+    <div class="layout">
+      <div class="chart-col">
+        <div class="chart-scroll" id="chartScroll">
+          <div class="zoom-canvas" id="zoomCanvas">
+            <svg id="chart" viewBox="0 0 100 100"></svg>
+          </div>
+          <div class="tooltip" id="tooltip"></div>
+          <div class="zoom-controls">
+            <button type="button" id="zoomInBtn" aria-label="Zoom in">+</button>
+            <button type="button" id="zoomOutBtn" aria-label="Zoom out">&minus;</button>
+            <button type="button" id="zoomResetBtn" aria-label="Reset zoom" style="font-size:11px;">Reset</button>
+          </div>
+          <div class="zoom-badge" id="zoomBadge">100%</div>
+        </div>
+        <p class="zoom-hint">Scroll or pinch to zoom, drag to pan.</p>
+      </div>
+
+      <div class="side-col">
+        <div class="card">
+          <h2>Who needed it</h2>
+          <div class="legend-row"><span class="swatch cat-state"></span> Government</div>
+          <div class="legend-row"><span class="swatch cat-corp"></span> A company</div>
+          <div class="legend-row"><span class="swatch cat-people_pow"></span> People: universities and independent researchers</div>
+          <div class="legend-note">A split two-tone dot belongs to two groups at once, such as a secret government report that a historian got declassified.</div>
+        </div>
+        <div class="card">
+          <h2>Connections</h2>
+          <ul class="conn-legend" id="connLegend"></ul>
+          <div class="legend-note">Arrows point from earlier to later. Inside a slice, they show one advance building on another; across slices, an idea from one problem unlocking another. Hover or tab to an arrow for details.</div>
+          <label class="conn-toggle"><input type="checkbox" id="connToggle" checked> Show connections</label>
+        </div>
+        <div class="card">
+          <h2>Rings = decades</h2>
+          <ul class="chapter-list" id="chapterList"></ul>
+        </div>
+        <div class="card">
+          <button class="toggle-btn" id="viewToggle">Switch to table view</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="tableCard" style="display:none;">
+      <h2 id="tableHeading">All events</h2>
+      <div class="table-scroll">
+        <table class="data-table" id="dataTable">
+          <thead><tr><th>Year</th><th>Event</th><th>Who</th><th>Where</th><th>Who needed it</th></tr></thead>
+          <tbody id="dataTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="history-rings-data.js"></script>
+<script>
+// The data lives in history-rings-data.js: SLICES, RAW_EVENTS, CONNECTIONS.
+const PART = new URLSearchParams(location.search).get("part");
+const SLICE = Object.fromEntries(SLICES.map(x => [x.key, x]));
+RAW_EVENTS.forEach(e => { if (!e.read) e.read = SLICE[e.chapter].read; });
+const EVENTS = RAW_EVENTS.filter(e => !PART || SLICE[e.chapter].part === +PART);
+const CHAPTER_TITLES = Object.fromEntries(SLICES.map(x => [x.key, x.title]));
+const CHAPTER_THEMES = Object.fromEntries(SLICES.map(x => [x.key, x.theme]));
+const CAT_LABELS = { state:"Government", corp:"A company", people_pow:"People" };
+
+const CONNECTION_TYPES = {
+  builds_on:    { label: "Builds on",               colorVar: "--conn-a", dashed: false },
+  enables:      { label: "Enables",                 colorVar: "--conn-a", dashed: true  },
+  competes:     { label: "Competes",                colorVar: "--conn-b", dashed: true  },
+  provokes:     { label: "Provokes a response",     colorVar: "--conn-c", dashed: false },
+  anticipates:  { label: "Anticipates",             colorVar: "--conn-d", dashed: false },
+  other:        { label: "Other connection",        colorVar: "--conn-e", dashed: true  }
+};
+
+const BOOK_TITLES = window.BOOK_TITLES || {};
+function descriptionWithChapter(e){
+  return `${e.description} <span class="tt-chapter">(Click to read the story in the chapter.)</span>`;
+}
+
+const INNER_HOLE = 1000, RING_GAP = 5, BASE_THICK = 42, PER_EVENT = 6, DECADE_SPAN = 10;
+
+function decadeOf(y){
+  return Math.floor(parseInt(y) / DECADE_SPAN) * DECADE_SPAN;
+}
+
+const minDecade = decadeOf(EVENTS.reduce((min, e) => Math.min(min, parseInt(e.year)), Infinity));
+const maxDecade = decadeOf(EVENTS.reduce((max, e) => Math.max(max, parseInt(e.year)), -Infinity));
+
+let rawDecades = [];
+for (let d = minDecade; d <= maxDecade; d += DECADE_SPAN){
+  const count = EVENTS.filter(e => decadeOf(e.year) === d).length;
+  rawDecades.push({ start: d, count });
+}
+
+// Merge consecutive decades so every ring holds at least one event -- otherwise
+// sparse early decades each reserve a full empty band and crowd out the dots.
+let decades = [];
+let bucket = [];
+rawDecades.forEach(rd => {
+  bucket.push(rd);
+  if (bucket.reduce((s, r) => s + r.count, 0) > 0){
+    decades.push(bucket);
+    bucket = [];
+  }
+});
+if (bucket.length){
+  if (decades.length) decades[decades.length - 1] = decades[decades.length - 1].concat(bucket);
+  else decades.push(bucket);
+}
+decades = decades.map(bucket => {
+  const count = bucket.reduce((s, r) => s + r.count, 0);
+  return {
+    startDecades: bucket.map(r => r.start),
+    start: bucket[0].start,
+    endDecade: bucket[bucket.length - 1].start,
+    count,
+    thickness: BASE_THICK + PER_EVENT * count
+  };
+});
+const periodByDecadeStart = new Map();
+decades.forEach(dec => dec.startDecades.forEach(d => periodByDecadeStart.set(d, dec)));
+
+function periodLabel(dec){
+  return dec.start === dec.endDecade ? `${dec.start}s` : `${dec.start}s–${dec.endDecade}s`;
+}
+
+let rCursor = INNER_HOLE;
+decades.forEach((dec, i) => {
+  dec.innerR = rCursor;
+  dec.outerR = rCursor + dec.thickness;
+  dec.midR = (dec.innerR + dec.outerR) / 2;
+  dec.ringNumber = i + 1;
+  rCursor = dec.outerR + RING_GAP;
+});
+const OUTER_RADIUS = rCursor - RING_GAP;
+const SIZE = OUTER_RADIUS * 2 + 480;
+const CX = SIZE / 2, CY = SIZE / 2;
+
+function polar(angleDeg, radius){
+  const rad = angleDeg * Math.PI / 180;
+  return [CX + radius * Math.sin(rad), CY - radius * Math.cos(rad)];
+}
+
+const CHAPTER_ORDER = SLICES.map(x => x.key).filter(k => EVENTS.some(e => e.chapter === k));
+// A dedicated empty seam (between the last slice and the first, at the top of the wheel)
+// keeps the big decade-number labels from ever landing on top of a chapter's dots.
+const SEAM_DEG = 14;
+const WEDGE_DEG = (360 - SEAM_DEG) / CHAPTER_ORDER.length;
+const SEGMENTS = CHAPTER_ORDER.map((c, i) => ({ key: c, start: SEAM_DEG / 2 + i * WEDGE_DEG, end: SEAM_DEG / 2 + (i + 1) * WEDGE_DEG }));
+
+function categoriesOf(e){
+  return ["state","corp","people_pow"].filter(c => e[c] === 1);
+}
+
+function decadeByStart(d){
+  return periodByDecadeStart.get(d);
+}
+
+let nodes = [];
+let cellGroups = {};
+EVENTS.forEach(e => {
+  const key = decadeOf(e.year) + "|" + e.chapter;
+  (cellGroups[key] = cellGroups[key] || []).push(e);
+});
+
+Object.keys(cellGroups).forEach(key => {
+  const [decadeStr, chapterStr] = key.split("|");
+  const decade = decadeByStart(parseInt(decadeStr));
+  const seg = SEGMENTS.find(s => s.key === chapterStr);
+  const group = cellGroups[key].slice().sort((a, b) => parseInt(a.year) - parseInt(b.year));
+  const n = group.length;
+  const pad = 2;
+  const soloFrac = decade.ringNumber % 2 === 1 ? 0.25 : 0.75;
+  group.forEach((e, i) => {
+    const angleFrac = n > 1 ? i / (n - 1) : soloFrac;
+    // A wide slice (a part's page shows only a few) keeps a cell's dots within 40 degrees of its middle,
+    // so arrows inside the slice stay short.
+    const span = Math.min((seg.end - seg.start) - 2 * pad, 40);
+    const angle = (seg.start + seg.end) / 2 - span / 2 + angleFrac * span;
+    const radiusFrac = n > 1 ? 0.12 + 0.76 * (i / (n - 1)) : 0.5;
+    const radius = decade.innerR + radiusFrac * (decade.outerR - decade.innerR);
+    const [x, y] = polar(angle, radius);
+    const cats = categoriesOf(e);
+    nodes.push(Object.assign({}, e, { x, y, cats, boundary: cats.length > 1 }));
+  });
+});
+
+// --- render SVG ---
+const svg = document.getElementById("chart");
+svg.setAttribute("viewBox", `0 0 ${SIZE} ${SIZE}`);
+let parts = [];
+
+const ARROW_COLOR_VARS = ["--conn-a", "--conn-b", "--conn-c", "--conn-d", "--conn-e"];
+parts.push("<defs>" + ARROW_COLOR_VARS.map(v => {
+  const id = "arrow-" + v.replace(/[^a-z]/gi, "");
+  return `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(${v})"></path></marker>`;
+}).join("") + "</defs>");
+
+// The chart's own rings all start outside INNER_HOLE, so the center is otherwise
+// empty space -- fill it with a hub "ring" that carries the title instead, both to
+// avoid a dead center and to push the tightly-packed early decades further out
+// where they have more circumference to spread across.
+parts.push(`<circle cx="${CX}" cy="${CY}" r="${INNER_HOLE}" fill="var(--ring-b)"></circle>`);
+parts.push(`<circle cx="${CX}" cy="${CY}" r="${INNER_HOLE}" fill="none" stroke="var(--gridline)" stroke-width="1"></circle>`);
+parts.push(`<text x="${CX}" y="${CY}" text-anchor="middle" font-weight="700" font-size="140" fill="var(--text-primary)">Algorithms</text>`);
+parts.push(`<text x="${CX}" y="${CY + 100}" text-anchor="middle" font-size="96" fill="var(--text-secondary)">${(new URLSearchParams(location.search).get("title") || "A Tree-Ring History").replace(/[&<>]/g, "")}</text>`);
+
+decades.forEach((dec, i) => {
+  const bandColor = (i % 2 === 0) ? "var(--ring-a)" : "var(--ring-b)";
+  parts.push(`<circle class="ring-band" tabindex="0" data-decade="${dec.start}" cx="${CX}" cy="${CY}" r="${dec.midR}" fill="none" stroke="${bandColor}" stroke-width="${dec.thickness}"></circle>`);
+});
+decades.forEach(dec => {
+  parts.push(`<circle cx="${CX}" cy="${CY}" r="${dec.outerR}" fill="none" stroke="var(--gridline)" stroke-width="1"></circle>`);
+});
+decades.forEach(dec => {
+  parts.push(`<circle class="ring-highlight" data-decade="${dec.start}" cx="${CX}" cy="${CY}" r="${dec.midR}" fill="none" stroke="var(--text-primary)" stroke-width="${dec.thickness}"></circle>`);
+});
+SEGMENTS.forEach(seg => {
+  const [x1, y1] = polar(seg.start, INNER_HOLE);
+  const [x2, y2] = polar(seg.start, OUTER_RADIUS);
+  parts.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--baseline)" stroke-width="1.5"></line>`);
+});
+// Chapter heading + theme lines run curved along the circumference instead of as
+// straight horizontal text, so they hug the ring instead of reserving a big flat
+// rectangle of canvas beyond it. Top-half wedges get an arc path that sweeps
+// clockwise (matching normal left-to-right reading); bottom-half wedges get the
+// same arc reversed, which flips the text right-side-up instead of upside-down.
+const ARC_PAD_DEG = 1.2;
+const WEDGE_LABEL_FIRST_GAP = 46;
+const WEDGE_LABEL_LINE_GAP = 44;
+function arcPathD(startAngle, endAngle, radius, sweep){
+  const [x1, y1] = polar(startAngle, radius);
+  const [x2, y2] = polar(endAngle, radius);
+  return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius.toFixed(2)} ${radius.toFixed(2)} 0 0 ${sweep} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+}
+SEGMENTS.forEach(seg => {
+  const mid = (seg.start + seg.end) / 2;
+  const midRad = mid * Math.PI / 180;
+  const topHalf = Math.cos(midRad) > 0;
+  const items = [{ text: CHAPTER_TITLES[seg.key], cls: "wedge-chapter-tag" }]
+    .concat(CHAPTER_THEMES[seg.key].map(line => ({ text: line, cls: "wedge-theme" })));
+  const a1 = seg.start + ARC_PAD_DEG, a2 = seg.end - ARC_PAD_DEG;
+  items.forEach((item, idx) => {
+    // Top-half wedges sit below their labels (ring is beneath the text), so the
+    // line closest to the ring ends up at the bottom of the stack visually --
+    // reverse the radius order there so "Chapter N" still reads first.
+    const radiusIdx = topHalf ? (items.length - 1 - idx) : idx;
+    const r = OUTER_RADIUS + WEDGE_LABEL_FIRST_GAP + radiusIdx * WEDGE_LABEL_LINE_GAP;
+    const pathId = `wedge-arc-${seg.key}-${idx}`;
+    const d = topHalf ? arcPathD(a1, a2, r, 1) : arcPathD(a2, a1, r, 0);
+    parts.push(`<path id="${pathId}" d="${d}" fill="none"></path>`);
+    parts.push(`<text class="${item.cls}" text-anchor="middle"><textPath href="#${pathId}" xlink:href="#${pathId}" startOffset="50%" text-anchor="middle">${item.text}</textPath></text>`);
+  });
+});
+// Ring-year labels are hidden by default and only revealed (via .active,
+// toggled in setRingHighlight below) when hovering/focusing that ring band,
+// so they no longer sit permanently on top of the Chapter 2 heading text.
+decades.forEach(dec => {
+  const [x, y] = polar(0, dec.midR);
+  parts.push(`<text data-decade="${dec.start}" x="${x.toFixed(1)}" y="${(y+11).toFixed(1)}" text-anchor="middle" class="ring-label">${periodLabel(dec)}</text>`);
+});
+
+function truncate(str, max){
+  return str.length > max ? str.slice(0, max - 1) + "…" : str;
+}
+
+function findNodeIndex(year, eventSubstr){
+  return nodes.findIndex(n => n.year === year && n.event.includes(eventSubstr));
+}
+
+const connectionsResolved = [];
+CONNECTIONS.forEach(c => {
+  const fromIdx = findNodeIndex(c.fromYear, c.fromEvent);
+  const toIdx = findNodeIndex(c.toYear, c.toEvent);
+  if (fromIdx === -1 || toIdx === -1) return;
+  connectionsResolved.push(Object.assign({}, c, { fromIdx, toIdx }));
+});
+
+const CONN_NODE_R = 27;
+// recomputed on zoom so the arrow endpoints track the visually shrunk dots
+// (the .node circles scale down via CSS at higher zoom tiers, but that CSS
+// transform doesn't touch these separately-drawn path coordinates)
+function connectionPathD(a, b, nodeR){
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+  const ux = dx / dist, uy = dy / dist;
+  const x1 = a.x + ux * nodeR, y1 = a.y + uy * nodeR;
+  const x2 = b.x - ux * nodeR, y2 = b.y - uy * nodeR;
+  // bow the path out perpendicular to the a→b line so short connections
+  // still read as an arrow instead of a arrowhead-on-tail overlap
+  const px = -uy, py = ux;
+  const bow = Math.max(10, Math.min(dist * 0.35, 34));
+  const mx = (x1 + x2) / 2 + px * bow, my = (y1 + y2) / 2 + py * bow;
+  return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+}
+connectionsResolved.forEach((c, i) => {
+  const a = nodes[c.fromIdx], b = nodes[c.toIdx];
+  const d = connectionPathD(a, b, CONN_NODE_R);
+  const spec = CONNECTION_TYPES[c.type];
+  const markerId = "arrow-" + spec.colorVar.replace(/[^a-z]/gi, "");
+  const dashClass = spec.dashed ? " dashed" : "";
+  parts.push(`<g class="connection" tabindex="0" data-conn-idx="${i}">
+    <path class="connection-hit" d="${d}"></path>
+    <path class="connection-arrow${dashClass}" d="${d}" stroke="var(${spec.colorVar})" marker-end="url(#${markerId})"></path>
+  </g>`);
+});
+
+const HIT_R = 27;
+nodes.forEach((n, i) => {
+  const labelX = (n.x + 26).toFixed(1);
+  const labels = `<text class="node-label label-year" x="${labelX}" y="${(n.y + 4).toFixed(1)}">${n.year}</text>
+    <text class="node-label label-title" x="${labelX}" y="${(n.y + 18).toFixed(1)}">${truncate(n.event, 34)}</text>`;
+  if (n.boundary){
+    const c1 = "cat-" + n.cats[0], c2 = "cat-" + n.cats[1];
+    const rr = 27;
+    parts.push(`<g class="node" tabindex="0" data-idx="${i}">
+      <circle class="node-hit" cx="${n.x}" cy="${n.y}" r="${HIT_R}"></circle>
+      <path d="M ${n.x} ${n.y} L ${n.x} ${n.y-rr} A ${rr} ${rr} 0 0 1 ${n.x} ${n.y+rr} Z" class="${c1}"></path>
+      <path d="M ${n.x} ${n.y} L ${n.x} ${n.y-rr} A ${rr} ${rr} 0 0 0 ${n.x} ${n.y+rr} Z" class="${c2}"></path>
+      <circle cx="${n.x}" cy="${n.y}" r="${rr}" fill="none" stroke="var(--text-primary)" stroke-width="1.5" stroke-dasharray="3,2"></circle>
+    </g>
+    ${labels}`);
+  } else {
+    parts.push(`<g class="node" tabindex="0" data-idx="${i}">
+      <circle class="node-hit" cx="${n.x}" cy="${n.y}" r="${HIT_R}"></circle>
+      <circle class="cat-${n.cats[0]}" cx="${n.x}" cy="${n.y}" r="26" stroke="var(--surface-1)" stroke-width="2.5"></circle>
+    </g>
+    ${labels}`);
+  }
+});
+
+svg.innerHTML = parts.join("");
+
+// --- interactivity ---
+const tooltip = document.getElementById("tooltip");
+const chartScroll = document.getElementById("chartScroll");
+
+function positionTooltip(evt){
+  tooltip.style.display = "block";
+  const targetRect = evt.currentTarget.getBoundingClientRect();
+  const contRect = chartScroll.getBoundingClientRect();
+  let x = targetRect.left - contRect.left + targetRect.width/2 + 14 + chartScroll.scrollLeft;
+  let y = targetRect.top - contRect.top - 6 + chartScroll.scrollTop;
+  const maxX = chartScroll.clientWidth - 330;
+  if (x > maxX) x = targetRect.left - contRect.left - 330;
+  tooltip.style.left = Math.max(4,x) + "px";
+  tooltip.style.top = Math.max(4,y) + "px";
+}
+
+function showTip(evt){
+  if (isDragging) return;
+  const idx = parseInt(evt.currentTarget.getAttribute("data-idx"));
+  const n = nodes[idx];
+  const catNames = n.cats.map(c => CAT_LABELS[c]).join(" / ");
+  tooltip.innerHTML = `<div class="tt-year">${n.year} &middot; ${catNames}</div>
+    ${n.people ? `<div class="tt-people">${n.people}</div>` : ""}
+    <div class="tt-title">${n.event}</div>
+    <div class="tt-place">${n.place}</div>
+    <div class="tt-desc">${descriptionWithChapter(n)}</div>`;
+  positionTooltip(evt);
+}
+function hideTip(){ tooltip.style.display = "none"; }
+
+function showConnTip(evt){
+  if (isDragging) return;
+  const idx = parseInt(evt.currentTarget.getAttribute("data-conn-idx"));
+  const c = connectionsResolved[idx];
+  const a = nodes[c.fromIdx], b = nodes[c.toIdx];
+  const spec = CONNECTION_TYPES[c.type];
+  tooltip.innerHTML = `<div class="tt-year" style="color:var(${spec.colorVar})">${spec.label}</div>
+    <div class="tt-title">${a.year} — ${a.event}<br>&rarr; ${b.year} — ${b.event}</div>
+    <div class="tt-desc">${c.note}</div>`;
+  positionTooltip(evt);
+}
+
+document.querySelectorAll(".node").forEach(el => {
+  el.addEventListener("mouseenter", showTip);
+  el.addEventListener("mouseleave", hideTip);
+  el.addEventListener("focus", showTip);
+  el.addEventListener("blur", hideTip);
+});
+
+document.querySelectorAll(".connection").forEach(el => {
+  el.addEventListener("mouseenter", showConnTip);
+  el.addEventListener("mouseleave", hideTip);
+  el.addEventListener("focus", showConnTip);
+  el.addEventListener("blur", hideTip);
+});
+
+// --- pan & zoom ---
+const zoomCanvas = document.getElementById("zoomCanvas");
+const zoomBadge = document.getElementById("zoomBadge");
+const MIN_SCALE = 1, MAX_SCALE = 8;
+let scale = 1, tx = 0, ty = 0;
+let isDragging = false;
+
+// keep in sync with the .node scale() rules for zoom-tier-1/zoom-tier-2
+function nodeScaleForZoom(s){
+  if (s >= 4) return 0.5;
+  if (s >= 2.2) return 0.7;
+  return 1;
+}
+let currentConnNodeR = CONN_NODE_R;
+function updateConnectionEndpoints(nodeR){
+  if (nodeR === currentConnNodeR) return;
+  currentConnNodeR = nodeR;
+  connectionsResolved.forEach((c, i) => {
+    const a = nodes[c.fromIdx], b = nodes[c.toIdx];
+    const d = connectionPathD(a, b, nodeR);
+    const g = svg.querySelector(`.connection[data-conn-idx="${i}"]`);
+    if (!g) return;
+    g.querySelector(".connection-hit").setAttribute("d", d);
+    g.querySelector(".connection-arrow").setAttribute("d", d);
+  });
+}
+
+function applyTransform(){
+  zoomCanvas.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+  zoomBadge.textContent = Math.round(scale * 100) + "%";
+  svg.classList.toggle("zoom-tier-1", scale >= 2.2);
+  svg.classList.toggle("zoom-tier-2", scale >= 4);
+  updateConnectionEndpoints(CONN_NODE_R * nodeScaleForZoom(scale));
+}
+
+function clampPan(){
+  const containerW = chartScroll.clientWidth, containerH = chartScroll.clientHeight;
+  const naturalW = zoomCanvas.offsetWidth, naturalH = zoomCanvas.offsetHeight;
+  const scaledW = naturalW * scale, scaledH = naturalH * scale;
+  const minTx = Math.min(0, containerW - scaledW), maxTx = Math.max(0, containerW - scaledW);
+  const minTy = Math.min(0, containerH - scaledH), maxTy = Math.max(0, containerH - scaledH);
+  tx = Math.min(maxTx, Math.max(minTx, tx));
+  ty = Math.min(maxTy, Math.max(minTy, ty));
+}
+
+function zoomAt(clientX, clientY, factor){
+  const rect = chartScroll.getBoundingClientRect();
+  const mx = clientX - rect.left, my = clientY - rect.top;
+  const cx = (mx - tx) / scale, cy = (my - ty) / scale;
+  const newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * factor));
+  tx = mx - cx * newScale;
+  ty = my - cy * newScale;
+  scale = newScale;
+  clampPan();
+  applyTransform();
+}
+
+function resetZoom(){
+  scale = 1; tx = 0; ty = 0;
+  applyTransform();
+}
+
+chartScroll.addEventListener("wheel", (evt) => {
+  evt.preventDefault();
+  const factor = evt.deltaY < 0 ? 1.15 : 1 / 1.15;
+  zoomAt(evt.clientX, evt.clientY, factor);
+}, { passive: false });
+
+chartScroll.addEventListener("dblclick", (evt) => {
+  evt.preventDefault();
+  zoomAt(evt.clientX, evt.clientY, 1.6);
+});
+
+document.getElementById("zoomInBtn").addEventListener("click", () => {
+  const rect = chartScroll.getBoundingClientRect();
+  zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.4);
+});
+document.getElementById("zoomOutBtn").addEventListener("click", () => {
+  const rect = chartScroll.getBoundingClientRect();
+  zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1 / 1.4);
+});
+document.getElementById("zoomResetBtn").addEventListener("click", resetZoom);
+
+const pointers = new Map();
+let dragStart = null;
+let pinchStart = null;
+
+function midpointOf(pts){
+  return { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+}
+
+chartScroll.addEventListener("pointerdown", (evt) => {
+  if (evt.target.closest("button")) return;
+  chartScroll.setPointerCapture(evt.pointerId);
+  pointers.set(evt.pointerId, { x: evt.clientX, y: evt.clientY });
+  if (pointers.size === 1){
+    dragStart = { x: evt.clientX, y: evt.clientY, tx, ty };
+    isDragging = true;
+    chartScroll.classList.add("panning");
+  } else if (pointers.size === 2){
+    dragStart = null;
+    const pts = Array.from(pointers.values());
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    const mid = midpointOf(pts);
+    const rect = chartScroll.getBoundingClientRect();
+    const mx = mid.x - rect.left, my = mid.y - rect.top;
+    pinchStart = { dist, scale, cx: (mx - tx) / scale, cy: (my - ty) / scale };
+  }
+});
+
+chartScroll.addEventListener("pointermove", (evt) => {
+  if (!pointers.has(evt.pointerId)) return;
+  pointers.set(evt.pointerId, { x: evt.clientX, y: evt.clientY });
+  if (pointers.size === 2 && pinchStart){
+    const pts = Array.from(pointers.values());
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    const mid = midpointOf(pts);
+    const rect = chartScroll.getBoundingClientRect();
+    const mx = mid.x - rect.left, my = mid.y - rect.top;
+    const factor = dist / pinchStart.dist;
+    const newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, pinchStart.scale * factor));
+    tx = mx - pinchStart.cx * newScale;
+    ty = my - pinchStart.cy * newScale;
+    scale = newScale;
+    clampPan();
+    applyTransform();
+  } else if (pointers.size === 1 && dragStart){
+    tx = dragStart.tx + (evt.clientX - dragStart.x);
+    ty = dragStart.ty + (evt.clientY - dragStart.y);
+    clampPan();
+    applyTransform();
+  }
+});
+
+function endPointer(evt){
+  pointers.delete(evt.pointerId);
+  if (pointers.size === 0){
+    dragStart = null; pinchStart = null; isDragging = false;
+    chartScroll.classList.remove("panning");
+  } else if (pointers.size === 1){
+    const remaining = Array.from(pointers.values())[0];
+    dragStart = { x: remaining.x, y: remaining.y, tx, ty };
+    pinchStart = null;
+  }
+}
+chartScroll.addEventListener("pointerup", endPointer);
+chartScroll.addEventListener("pointercancel", endPointer);
+
+// --- connection legend + toggle ---
+const connLegendEl = document.getElementById("connLegend");
+connLegendEl.innerHTML = Object.values(CONNECTION_TYPES).map(spec =>
+  `<li><span class="line-swatch${spec.dashed ? " dashed" : ""}" style="border-top-color:var(${spec.colorVar})"></span>${spec.label}</li>`
+).join("");
+
+document.getElementById("connToggle").addEventListener("change", (evt) => {
+  svg.classList.toggle("hide-connections", !evt.target.checked);
+});
+
+// --- chapter list ---
+const chapterListEl = document.getElementById("chapterList");
+chapterListEl.innerHTML = decades.map(dec =>
+  `<li data-decade="${dec.start}" tabindex="0"><span class="chapter-num">${periodLabel(dec)}</span><span>${dec.count} event${dec.count === 1 ? "" : "s"}</span></li>`
+).join("");
+
+function setRingHighlight(decadeStart, active){
+  const ring = svg.querySelector(`.ring-highlight[data-decade="${decadeStart}"]`);
+  if (ring) ring.classList.toggle("active", active);
+  const label = svg.querySelector(`.ring-label[data-decade="${decadeStart}"]`);
+  if (label) label.classList.toggle("active", active);
+}
+svg.querySelectorAll(".ring-band").forEach(band => {
+  const d = band.getAttribute("data-decade");
+  band.addEventListener("mouseenter", () => setRingHighlight(d, true));
+  band.addEventListener("mouseleave", () => setRingHighlight(d, false));
+  band.addEventListener("focus", () => setRingHighlight(d, true));
+  band.addEventListener("blur", () => setRingHighlight(d, false));
+});
+chapterListEl.querySelectorAll("li").forEach(li => {
+  const d = li.getAttribute("data-decade");
+  li.addEventListener("mouseenter", () => setRingHighlight(d, true));
+  li.addEventListener("mouseleave", () => setRingHighlight(d, false));
+  li.addEventListener("focus", () => setRingHighlight(d, true));
+  li.addEventListener("blur", () => setRingHighlight(d, false));
+});
+
+// --- table view ---
+document.getElementById("tableHeading").textContent = `All ${EVENTS.length} events`;
+const tableBody = document.getElementById("dataTableBody");
+const pillColorVar = { state: "--cat-state", corp: "--cat-corp", people_pow: "--cat-people_pow" };
+tableBody.innerHTML = EVENTS.slice().sort((a,b) => parseInt(a.year) - parseInt(b.year)).map(e => {
+  const cats = categoriesOf(e);
+  const pills = cats.map(c => `<span class="cat-pill" style="background:var(${pillColorVar[c]})">${CAT_LABELS[c]}</span>`).join(" ");
+  return `<tr><td>${e.year}</td><td><strong><a href="../#${e.read}" target="_top">${e.event}</a></strong><br><span style="color:var(--text-secondary)">${e.description}</span>${e.source ? ` <a href="${e.source}" target="_blank" rel="noopener">Source</a>` : ""}</td><td>${e.people}</td><td>${e.place}</td><td>${pills}</td></tr>`;
+}).join("");
+
+const viewToggle = document.getElementById("viewToggle");
+const tableCard = document.getElementById("tableCard");
+const layoutEl = document.querySelector(".layout");
+let showingTable = false;
+viewToggle.addEventListener("click", () => {
+  showingTable = !showingTable;
+  tableCard.style.display = showingTable ? "block" : "none";
+  layoutEl.style.display = showingTable ? "none" : "flex";
+  viewToggle.textContent = showingTable ? "Switch to ring view" : "Switch to table view";
+});
+
+// --- click a dot to read its story in the book ---
+let downNode = null, downAt = null;
+chartScroll.addEventListener("pointerdown", (evt) => {
+  downNode = evt.target.closest ? evt.target.closest(".node") : null;
+  downAt = [evt.clientX, evt.clientY];
+}, true);
+chartScroll.addEventListener("pointerup", (evt) => {
+  if (!downNode || !downAt) return;
+  const moved = Math.hypot(evt.clientX - downAt[0], evt.clientY - downAt[1]);
+  const n = nodes[parseInt(downNode.getAttribute("data-idx"))];
+  downNode = null;
+  if (moved < 6 && n) openChapter(n.read);
+}, true);
+document.querySelectorAll(".node").forEach(el => el.addEventListener("keydown", (evt) => {
+  if (evt.key === "Enter") openChapter(nodes[parseInt(el.getAttribute("data-idx"))].read);
+}));
+function openChapter(slug){
+  if (window.top !== window) window.top.location.hash = "#" + slug;
+  else location.href = "../#" + slug;
+}
+</script>
+</body>
+</html>
