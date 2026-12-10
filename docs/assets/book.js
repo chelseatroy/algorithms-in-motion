@@ -18,26 +18,26 @@
   const CHAPTERS = [
     { slug: 'history', part: -1, front: true, title: 'A Tree-Ring History', blurb: 'The stories behind the book’s algorithms, placed in time: who needed each answer, and which ideas unlocked which.', walks: [] },
 
-    { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort', 'fig-reasoning'],
+    { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', stories: ['2006: the binary search bug in Java’s library: the midpoint overflowed on very large arrays (company)'], walks: ['insertion-sort', 'fig-reasoning'],
       plan: ['Insertion sort, traced with its loop invariant', 'Big-O, Ω and Θ as "eventually, up to a constant"', 'Watching n log n, n² and 2ⁿ race'] },
-    { slug: 'stable-matching', part: 0, title: 'Stable Matching', blurb: 'Gale–Shapley: proposals and rejections until no pair would rather run off together.', walks: ['gale-shapley'],
+    { slug: 'stable-matching', part: 0, title: 'Stable Matching', blurb: 'Gale–Shapley: proposals and rejections until no pair would rather run off together.', stories: ['1962: Gale and Shapley’s stable matching (people)', 'The medical residency match, and Shapley and Roth’s 2012 Nobel prize: the match was run for hospitals'], walks: ['gale-shapley'],
       plan: ['Gale–Shapley, proposal by proposal', 'Why it always ends, and why the result is stable', 'Who the algorithm favors: proposers get their best stable partner', 'The medical residency match'] },
 
     { slug: 'divide-and-conquer', part: 1, title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
       plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
-    { slug: 'fft', part: 1, adv: true, title: 'The Fast Fourier Transform', blurb: 'Multiplying polynomials in O(n log n) by evaluating them at the roots of unity.', walks: ['fft-butterfly'],
+    { slug: 'fft', part: 1, adv: true, title: 'The Fast Fourier Transform', blurb: 'Multiplying polynomials in O(n log n) by evaluating them at the roots of unity.', stories: ['1965: Cooley and Tukey’s FFT, motivated partly by detecting Soviet nuclear tests (government + company)', '1805: Gauss’s unpublished version'], walks: ['fft-butterfly'],
       plan: ['Polynomials as coefficients and as values', 'Roots of unity, drawn on the circle', 'The FFT’s divide and conquer, as a butterfly', 'Multiplying big numbers with the FFT'] },
-    { slug: 'randomized', part: 1, title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
-    { slug: 'sorting', part: 1, title: 'Sorting', blurb: 'Why no comparison sort beats n log n, and how counting and radix sort get around it by not comparing.', walks: ['decision-tree', 'radix-sort'],
+    { slug: 'randomized', part: 1, title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', stories: ['1946–49: the Monte Carlo method at Los Alamos (government)'], walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
+    { slug: 'sorting', part: 1, title: 'Sorting', blurb: 'Why no comparison sort beats n log n, and how counting and radix sort get around it by not comparing.', stories: ['1890: Hollerith’s tabulating machines for the US census, the start of punched-card sorting and an ancestor of radix sort (government)', '2015: formal verification finds a bug in Timsort, Python’s sort (people; arrow to Reasoning)'], walks: ['decision-tree', 'radix-sort'],
       plan: ['Insertion, merge and quicksort side by side', 'The decision tree: every comparison sort is one', 'Why the tree needs height n log n', 'Counting sort', 'Radix sort, digit by digit', 'Which sort to reach for'] },
-    { slug: 'greedy', part: 1, title: 'Greedy Algorithms', blurb: 'Take the best-looking choice and never look back, and the exchange argument that proves when that works.', walks: ['interval-scheduling', 'huffman'],
+    { slug: 'greedy', part: 1, title: 'Greedy Algorithms', blurb: 'Take the best-looking choice and never look back, and the exchange argument that proves when that works.', stories: ['1952: Huffman coding, a term paper Huffman wrote instead of taking the final in Fano’s class at MIT (people)'], walks: ['interval-scheduling', 'huffman'],
       plan: ['Interval scheduling: earliest finish first', 'Where greedy fails: coins and knapsacks', 'The exchange argument', 'Huffman coding'] },
-    { slug: 'dynamic-programming', part: 1, title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
+    { slug: 'dynamic-programming', part: 1, title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', stories: ['1950s: Bellman at RAND names “dynamic programming,” by his own account to hide that he was doing mathematics (government)', '1976: Hunt and McIlroy’s diff, dynamic programming on text (company)'], walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
     { slug: 'advanced-dp', part: 1, adv: true, title: 'Advanced Dynamic Programming', blurb: 'Knuth’s optimization and divide-and-conquer optimization.', walks: ['dc-opt'],
       plan: ['Monotone optimal split points', 'Divide-and-conquer optimization', 'Knuth’s optimization for optimal BSTs'] },
 
     { slug: 'hashing', part: 2, title: 'Hashing', blurb: 'Hash tables, collisions and load factor, and why a random hash function stops a flood.', walks: ['fig-hashing'] },
-    { slug: 'search-trees', part: 2, title: 'Search Trees', blurb: 'Binary search trees, keeping them balanced, and the B-trees under databases.', walks: ['bst', 'rotations'],
+    { slug: 'search-trees', part: 2, title: 'Search Trees', blurb: 'Binary search trees, keeping them balanced, and the B-trees under databases.', stories: ['1970: Bayer and McCreight’s B-trees at Boeing’s research labs, for indexes too big for memory (company)'], walks: ['bst', 'rotations'],
       plan: ['Binary search tree insert, find and delete', 'How sorted input ruins an unbalanced tree', 'Rotations, and red–black or AVL rebalancing', 'B-trees: wide nodes for slow disks'] },
     { slug: 'heaps', part: 2, title: 'Heaps', blurb: 'Priority queues: the smallest item always on top, in O(log n) per push and pop.', walks: ['dijkstra', 'heap', 'fig-heaps'] },
     { slug: 'union-find', part: 2, title: 'Union–Find', blurb: 'Which group is this in? Union by rank and path compression.', walks: ['union-find', 'fig-union-find'] },
@@ -46,25 +46,25 @@
 
     { slug: 'graph-search', part: 3, title: 'Graph Search', blurb: 'BFS, DFS, topological order and strongly connected components.', walks: ['fig-graph-search', 'bfs-dfs', 'toposort'],
       plan: ['BFS and DFS side by side on the same graph', 'DFS discovery/finish times and edge types', 'Topological sort from finish times', 'Kosaraju’s strongly connected components'] },
-    { slug: 'shortest-paths', part: 3, title: 'Shortest Paths', blurb: 'Dijkstra’s growing frontier, Bellman–Ford’s rounds, and negative cycles.', walks: ['fig-sp', 'dijkstra', 'bellman-ford'] },
-    { slug: 'mst', part: 3, title: 'Minimum Spanning Trees', blurb: 'The cut property, Kruskal and Prim.', walks: ['fig-mst'],
+    { slug: 'shortest-paths', part: 3, title: 'Shortest Paths', blurb: 'Dijkstra’s growing frontier, Bellman–Ford’s rounds, and negative cycles.', stories: ['1968: A* for the Shakey robot at SRI'], walks: ['fig-sp', 'dijkstra', 'bellman-ford'] },
+    { slug: 'mst', part: 3, title: 'Minimum Spanning Trees', blurb: 'The cut property, Kruskal and Prim.', stories: ['1959: Dijkstra’s paper also solves the spanning-tree problem (arrow from Shortest routes)'], walks: ['fig-mst'],
       plan: ['The cut property, as a draggable cut', 'Kruskal with union–find', 'Prim with a priority queue', 'Kruskal and Prim on the same graph'] },
     { slug: 'network-flow', part: 3, title: 'Network Flow', blurb: 'Residual graphs, augmenting paths, and max-flow = min-cut.', walks: ['fig-network-flow'],
       plan: ['Ford–Fulkerson: augmenting paths in the residual graph', 'Why undoing flow is necessary', 'The min cut that certifies the max flow', 'Bipartite matching as flow'] },
 
     { slug: 'linear-programming', part: 4, title: 'Linear Programming', blurb: 'Stigler’s cheapest diet: feasible regions, corners, and the simplex method’s walk downhill.', walks: ['fig-linear-programming'] },
-    { slug: 'advanced-lp', part: 4, adv: true, title: 'Advanced Linear Programming', blurb: 'Duality, integer programs, and rounding.', walks: ['lp-rounding'],
+    { slug: 'advanced-lp', part: 4, adv: true, title: 'Advanced Linear Programming', blurb: 'Duality, integer programs, and rounding.', stories: ['1939: Kantorovich’s plywood-trust problem in the USSR, linear programming before Dantzig (government)', '1984: Karmarkar’s interior-point method at Bell Labs, which was patented (company)'], walks: ['lp-rounding'],
       plan: ['Primal and dual side by side', 'Weak and strong duality', 'Integer programs and the integrality gap', 'Vertex cover by LP rounding'] },
 
-    { slug: 'np-completeness', part: 5, title: 'NP-Completeness', blurb: 'P, NP, certificates and polynomial-time reductions.', walks: ['certificate'],
+    { slug: 'np-completeness', part: 5, title: 'NP-Completeness', blurb: 'P, NP, certificates and polynomial-time reductions.', stories: ['1954: Dantzig, Fulkerson and Johnson solve a 49-city traveling-salesman tour at RAND with linear programming: arrows to Linear Programming and to Prim’s 48 capitals'], walks: ['certificate'],
       plan: ['Checking a certificate vs. finding one', 'What a reduction promises, in both directions', 'A first reduction: Independent Set ≤ Vertex Cover', 'The NP-complete family tree'] },
     { slug: 'reductions', part: 5, adv: true, title: 'Intractability and Reductions', blurb: 'Building hard instances out of gadgets: 3SAT to Vertex Cover and friends.', walks: ['fig-red', 'three-sat-vc', 'is-vc-clique', 'karp-tree'] },
     { slug: 'approximation', part: 5, adv: true, title: 'Approximation Algorithms', blurb: 'Provably-close answers: k-center, metric TSP and set cover.', walks: ['k-center', 'tsp-mst'],
       plan: ['Greedy k-center and its factor-2 proof', 'Metric TSP by doubling an MST', 'Greedy set cover and the H(n) bound'] },
 
-    { slug: 'number-theory', part: 6, adv: true, title: 'Number-Theoretic Algorithms', blurb: 'Euclid’s gcd, fast modular exponentiation, RSA and the Miller–Rabin primality test.', walks: ['euclid', 'mod-exp'],
+    { slug: 'number-theory', part: 6, adv: true, title: 'Number-Theoretic Algorithms', blurb: 'Euclid’s gcd, fast modular exponentiation, RSA and the Miller–Rabin primality test.', stories: ['1977: RSA (people), and GCHQ’s earlier, secret discovery of public-key cryptography, made public in 1997 (government)'], walks: ['euclid', 'mod-exp'],
       plan: ['Euclid’s algorithm, step by step', 'Modular arithmetic on a clock', 'Fast exponentiation by repeated squaring', 'RSA, end to end', 'Miller–Rabin: a randomized primality test'] },
-    { slug: 'strings', part: 6, adv: true, title: 'String Algorithms', blurb: 'KMP’s failure function, Rabin–Karp fingerprints, and Aho–Corasick.', walks: ['fig-str', 'kmp', 'rabin-karp', 'kmp-arcs'] },
+    { slug: 'strings', part: 6, adv: true, title: 'String Algorithms', blurb: 'KMP’s failure function, Rabin–Karp fingerprints, and Aho–Corasick.', stories: ['1968: Thompson’s regular-expression search at Bell Labs, which went into grep (company)', '1975: Aho–Corasick at Bell Labs, reportedly for a librarian’s bibliographic search (company)'], walks: ['fig-str', 'kmp', 'rabin-karp', 'kmp-arcs'] },
     { slug: 'streaming', part: 6, adv: true, title: 'Online and Streaming Algorithms', blurb: 'Counting, heavy hitters and sketches with tiny memory; potential functions.', walks: ['misra-gries', 'count-min'],
       plan: ['Morris’s approximate counter', 'Potential functions: the doubling array', 'Misra–Gries heavy hitters', 'Count–Min sketch', 'Bloom filters', 'Multiplicative weights'] },
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
@@ -173,6 +173,7 @@
       <p class="lede">${esc(c.blurb)}</p>
       <div class="planned-box"><h3>This chapter isn’t written yet</h3><p>It's planned with these walkthroughs and sections:</p>
       <ul>${(c.plan || []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+      ${c.stories && c.stories.length ? `<h3>History for the tree rings</h3><p>Events to add to the <a href="#history">tree-ring history</a> when this chapter is written, once each is checked against a primary source:</p><ul>${c.stories.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
       <p>The finished chapters show what each one will look like: try <a href="#dynamic-programming">Dynamic Programming</a> or <a href="#reductions">Intractability and Reductions</a>.</p></div></div>`;
   }
 
