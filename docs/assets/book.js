@@ -26,6 +26,8 @@
     { slug: 'fft', part: 1, adv: true, title: 'The Fast Fourier Transform', blurb: 'Multiplying polynomials in O(n log n) by evaluating them at the roots of unity.', walks: ['fft-butterfly'],
       plan: ['Polynomials as coefficients and as values', 'Roots of unity, drawn on the circle', 'The FFT’s divide and conquer, as a butterfly', 'Multiplying big numbers with the FFT'] },
     { slug: 'randomized', part: 1, title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
+    { slug: 'sorting', part: 1, title: 'Sorting', blurb: 'Why no comparison sort beats n log n, and how counting and radix sort get around it by not comparing.', walks: ['decision-tree', 'radix-sort'],
+      plan: ['Insertion, merge and quicksort side by side', 'The decision tree: every comparison sort is one', 'Why the tree needs height n log n', 'Counting sort', 'Radix sort, digit by digit', 'Which sort to reach for'] },
     { slug: 'greedy', part: 1, title: 'Greedy Algorithms', blurb: 'Take the best-looking choice and never look back, and the exchange argument that proves when that works.', walks: ['interval-scheduling', 'huffman'],
       plan: ['Interval scheduling: earliest finish first', 'Where greedy fails: coins and knapsacks', 'The exchange argument', 'Huffman coding'] },
     { slug: 'dynamic-programming', part: 1, title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
