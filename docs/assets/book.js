@@ -48,8 +48,7 @@
     { slug: 'linear-programming', part: 4, title: 'Linear Programming', blurb: 'Stigler’s cheapest diet: feasible regions, corners, and the simplex method’s walk downhill.', walks: ['fig-linear-programming'] },
     { slug: 'advanced-lp', part: 4, adv: true, title: 'Advanced Linear Programming', blurb: 'Whole-number answers: duality’s proofs, branch and bound, and rounding.', stories: ['1939: Kantorovich’s plywood-trust problem in the USSR, linear programming before Dantzig (government)', '1984: Karmarkar’s interior-point method at Bell Labs, which was patented (company)'], walks: ['fig-advanced-lp'] },
 
-    { slug: 'np-completeness', part: 5, title: 'NP-Completeness', blurb: 'P, NP, certificates and polynomial-time reductions.', stories: ['1954: Dantzig, Fulkerson and Johnson solve a 49-city traveling-salesman tour at RAND with linear programming: arrows to Linear Programming and to Prim’s 48 capitals'], walks: ['certificate'],
-      plan: ['Checking a certificate vs. finding one', 'What a reduction promises, in both directions', 'A first reduction: Independent Set ≤ Vertex Cover', 'The NP-complete family tree'] },
+    { slug: 'np-completeness', part: 5, title: 'NP-Completeness', blurb: 'P, NP, certificates and polynomial-time reductions, from the 49-city tour of 1954.', stories: ['1954: Dantzig, Fulkerson and Johnson solve a 49-city traveling-salesman tour at RAND with linear programming: arrows to Linear Programming and to Prim’s 48 capitals'], walks: ['fig-np'] },
     { slug: 'reductions', part: 5, adv: true, title: 'Intractability and Reductions', blurb: 'Building hard instances out of gadgets: 3SAT to Vertex Cover and friends.', walks: ['fig-red', 'three-sat-vc', 'is-vc-clique', 'karp-tree'] },
     { slug: 'approximation', part: 5, adv: true, title: 'Approximation Algorithms', blurb: 'Provably-close answers: k-center, metric TSP and set cover.', walks: ['k-center', 'tsp-mst'],
       plan: ['Greedy k-center and its factor-2 proof', 'Metric TSP by doubling an MST', 'Greedy set cover and the H(n) bound'] },
@@ -62,7 +61,7 @@
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['history', 'reasoning', 'stable-matching', 'divide-and-conquer', 'fft', 'sorting', 'greedy', 'advanced-dp', 'search-trees', 'advanced-data-structures', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
+  let READY = new Set(['history', 'reasoning', 'stable-matching', 'divide-and-conquer', 'fft', 'sorting', 'greedy', 'advanced-dp', 'search-trees', 'advanced-data-structures', 'np-completeness', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {

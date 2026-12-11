@@ -1,0 +1,278 @@
+<h1>NP-Completeness</h1>
+<p class="lede">Every chapter so far found a fast method for its problem. For some problems, nobody has. This chapter is about telling those problems apart. For many of them, checking a proposed answer is fast, even though finding one seems to need a search through more possibilities than any computer could try. And thousands of such problems turn out to be one problem in disguise: a fast method for any of them would give a fast method for them all.</p>
+
+<div class="opener">
+<p>In 1954, George Dantzig, Ray Fulkerson and Selmer Johnson at the RAND Corporation took on a puzzle that mathematicians had passed around for years. A salesman starts from one city, visits each of a list of cities, and comes home: which order makes the trip shortest? Merrill Flood, they wrote, “should be credited with stimulating interest in the traveling-salesman problem in many quarters. As early as 1937, he tried to obtain near optimal solutions in reference to routing of school buses.”</p>
+<p>With n cities there are only finitely many orders to try, “so the problem is to devise a method of picking out the optimal arrangement which is reasonably efficient for fairly large values of n.” They chose a big test: 49 cities, one in each of the 48 states and Washington, D.C. “The reason for picking this particular set was that most of the road distances between them were easy to get from an atlas.” The table of distances was “part of the original one prepared by Bernice Brown of The Rand Corporation.”</p>
+<div data-walk="reel-49" data-caption="The 49 cities, in the order of the tour Dantzig, Fulkerson and Johnson found. Positions are approximate."></div>
+<p>They did it largely “by hand computation,” working on a map of the cities, and they proved no shorter tour exists. But they made no promise for the next list of cities: their method “sometimes, at least, enables one to find an optimal path and prove it so.”</p>
+<p class="source">Source: G. Dantzig, R. Fulkerson and S. Johnson, “<a href="https://doi.org/10.1287/opre.2.4.393">Solution of a Large-Scale Traveling-Salesman Problem</a>,” <i>Journal of the Operations Research Society of America</i> 2(4), 1954, read in <a href="https://www.hexaly.com/wp-content/uploads/2022/04/TSP_MIP.pdf">a scan of the article</a> (also <a href="https://www.rand.org/pubs/papers/P510.html">RAND paper P-510</a>), for the historical note on Flood, the quotations, the 49 cities and the distance table, the hand computation, and the tour's 699 units, “or 12,345 miles except for rounding errors.”</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Turn an optimization problem into a yes-or-no question, and say what a certificate for “yes” is.</li>
+    <li>Check a certificate in polynomial time, and say why finding one seems so much harder.</li>
+    <li>Say what P, NP and NP-complete mean, and what would follow if any NP-complete problem had a fast method.</li>
+    <li>Find a shortest tour using only yes-or-no answers.</li>
+    <li>Read, and say out loud, the notation: \(n!\), \(n^k\), \(2^n\), \(A \le_p B\).</li>
+  </ul>
+</div>
+
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(n!\)</td><td>“n factorial”</td><td>\(1 \times 2 \times \cdots \times n\), the number of orders of n things: <code>math.factorial(n)</code>.</td></tr>
+    <tr><td>\(n^k\)</td><td>“n to the k”</td><td>A polynomial: for a fixed k, like n² or n³. A method whose steps grow like this is called <b>polynomial time</b>, or fast.</td></tr>
+    <tr><td>\(2^n\)</td><td>“two to the n”</td><td>Doubles with each extra item: exponential.</td></tr>
+    <tr><td>\(A \le_p B\)</td><td>“A reduces to B” or “A is at most as hard as B”</td><td>A fast recipe turns any question about A into a question about B with the same answer.</td></tr>
+    <tr><td>P, NP</td><td>“P”, “N P”</td><td>The two classes of yes-or-no problems defined below.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Too many tours to try</h2>
+<p>Fix the starting city. The other n − 1 can come in any order, and each loop is counted twice, once in each direction:</p>
+\[ \text{tours} = \frac{(n-1)!}{2} \]
+<p class="say-it"><b>Say it:</b> “the number of tours is n minus one factorial, over two.”</p>
+<pre class="code">math.factorial(n - 1) // 2</pre>
+<p>For 49 cities that's about 6 × 10<sup>60</sup>. Better methods exist: Michael Held and Richard Karp's dynamic program of 1962, built like those in <a href="#dynamic-programming">Dynamic Programming</a>, takes about n² × 2<sup>n</sup> steps. That's far fewer, and still hopeless for 49 cities. Nobody knows a method for every list of cities whose steps grow only like n<sup>k</sup>.</p>
+<div class="py" data-title="Counting, and trying them all">
+<textarea class="src">import math, random, itertools, time
+
+def tours_count(n):
+    """Fix the first city, list the orders of the rest, and count each loop once, not once per direction."""
+    return math.factorial(n - 1) // 2
+
+for n in [5, 10, 20, 42, 49]:
+    print(f"{n:&gt;2} cities: {tours_count(n):.3e} tours" if n &gt; 10 else f"{n:&gt;2} cities: {tours_count(n):,} tours")
+
+def random_cities(n, seed):
+    rnd = random.Random(seed)
+    points = [(rnd.randint(0, 100), rnd.randint(0, 100)) for _ in range(n)]
+    return [[round(math.dist(p, q)) for q in points] for p in points]
+
+def tour_length(dist, tour):
+    return sum(dist[tour[i]][tour[i - 1]] for i in range(len(tour)))   # tour[-1] back to tour[0] closes the loop
+
+def brute_force(dist):
+    n = len(dist)
+    best = None
+    for rest in itertools.permutations(range(1, n)):
+        if rest[0] &gt; rest[-1]:
+            continue                                    # the same loop as one already tried, backwards
+        tour = (0,) + rest
+        if best is None or tour_length(dist, tour) &lt; tour_length(dist, best):
+            best = tour
+    return list(best)
+
+for n in [7, 8, 9]:
+    dist = random_cities(n, 1954)
+    start = time.perf_counter()
+    tour = brute_force(dist)
+    seconds = time.perf_counter() - start
+    print(f"{n} cities by brute force: length {tour_length(dist, tour)}, {seconds:.2f} s")
+print(f"At that rate, 49 cities would take about {seconds * tours_count(49) / tours_count(9) / 3.15e7:.1e} years.")</textarea>
+</div>
+<div class="py" data-title="Held and Karp's dynamic program">
+<textarea class="src">def shortest_tour_length(dist):
+    """Held and Karp's dynamic program (1962). best[(S, j)]: the shortest path that starts at city 0, visits exactly
+    the cities in the set S, and ends at j. About n² × 2ⁿ steps: far fewer than n!, but still exponential."""
+    n = len(dist)
+    best = {(1 &lt;&lt; j, j): dist[0][j] for j in range(1, n)}
+    for size in range(2, n):
+        for subset in itertools.combinations(range(1, n), size):
+            S = sum(1 &lt;&lt; j for j in subset)
+            for j in subset:
+                best[(S, j)] = min(best[(S &amp; ~(1 &lt;&lt; j), k)] + dist[k][j] for k in subset if k != j)
+    everyone = (1 &lt;&lt; n) - 2
+    return min(best[(everyone, j)] + dist[j][0] for j in range(1, n))
+
+def has_tour(dist, L):
+    """The yes-or-no question: is there a tour of length at most L?"""
+    return shortest_tour_length(dist) &lt;= L
+
+dist = random_cities(9, 1954)
+print("Held–Karp:", shortest_tour_length(dist), " brute force:", tour_length(dist, brute_force(dist)))
+for n in [12, 14, 16]:
+    d = random_cities(n, n)
+    start = time.perf_counter()
+    shortest_tour_length(d)
+    seconds = time.perf_counter() - start
+    print(f"{n} cities by Held–Karp: {seconds:.2f} s")
+years = seconds * 2 ** (49 - 16) * (49 / 16) ** 2 / 3.15e7
+print(f"49 cities: about {years:,.0f} years, and a table of about {2 ** 48 * 48:.1e} entries.")</textarea>
+</div>
+
+<h2>Checking is easy</h2>
+<p>Ask the question as yes or no: <b>is there a tour of length at most L?</b> If the answer is yes, there's a short proof: the tour itself. Anyone can check it by confirming it visits every city once and adding up n distances. Call that proof a <b>certificate</b>.</p>
+<div data-walk="certificate"></div>
+<div class="py" data-title="Checking a certificate">
+<textarea class="src">def check_certificate(dist, L, tour):
+    """Is tour a real tour of every city, with total length at most L? About n steps."""
+    n = len(dist)
+    if sorted(tour) != list(range(n)):
+        return False                                    # every city exactly once
+    return tour_length(dist, tour) &lt;= L
+
+dist = random_cities(9, 1954)
+best = brute_force(dist)
+print("best length:", tour_length(dist, best))
+print("Is there a tour of length at most 300? Certificate", best, "-&gt;", check_certificate(dist, 300, best))
+print("A bad certificate:", list(range(9)), "-&gt;", check_certificate(dist, 300, list(range(9))))
+big = random_cities(2_000, 1)
+start = time.perf_counter()
+check_certificate(big, 10**9, list(range(2_000)))
+print(f"Checking a 2,000-city certificate: {time.perf_counter() - start:.4f} s")</textarea>
+</div>
+<div data-walk="fig-growth"></div>
+
+<h2>P and NP</h2>
+<p>These definitions are about yes-or-no problems.</p>
+<ul>
+  <li><b>P</b> is the problems some method answers in polynomial time, about n<sup>k</sup> steps for some fixed k: sorting, shortest paths, maximum flow, matching.</li>
+  <li><b>NP</b> is the problems where every “yes” has a certificate that can be checked in polynomial time. “Is there a tour of length at most L?” is in NP. Every problem in P is too: no certificate is needed, since the checker can just solve the problem.</li>
+</ul>
+<p>Whether P = NP, whether every problem with fast checking also has fast solving, is the best-known open question in computer science. Most researchers believe the answer is no, and nobody has proved it either way.</p>
+
+<h2>Finding from yes-or-no answers</h2>
+<p>A yes-or-no answer seems weaker than the tour itself. It isn't, much. If you could answer “is there a tour of length at most L?” fast, you could find the shortest length by binary search, then find the tour by banning one link at a time and asking again.</p>
+<div data-walk="decide-find"></div>
+<p>That's about log₂(the longest possible tour) + n(n − 1)/2 questions: polynomially many. So the yes-or-no version is the hard core of the problem, and the rest of this chapter talks only about yes-or-no problems. You'll write this in the exercise.</p>
+
+<h2>Reductions, and the hardest problems in NP</h2>
+<p>To compare problems, turn one into another. A <b>reduction</b> from A to B is a fast recipe that turns any question about A into a question about B with the same answer:</p>
+\[ A \le_p B \]
+<p class="say-it"><b>Say it:</b> “A reduces to B,” meaning a fast method for B gives a fast method for A.</p>
+<pre class="code">def solve_A(question):
+    return solve_B(translate(question))   # translate takes polynomial time</pre>
+<p>For example, “is there a loop through every point of this network, using only its links?” reduces to the tour question: make each link cost 1 and each missing link cost 2, and ask for a tour of length at most n.</p>
+<div class="py" data-title="A loop through every point, asked as a tour question">
+<textarea class="src">def has_hamiltonian_cycle(n, edges):
+    """Is there a loop through all n points using only these links? Answer it with a TSP question:
+    links cost 1, missing links cost 2, and ask for a tour of length at most n."""
+    linked = {frozenset(e) for e in edges}
+    dist = [[0 if i == j else (1 if frozenset((i, j)) in linked else 2) for j in range(n)] for i in range(n)]
+    return has_tour(dist, n)
+
+ring = [(i, (i + 1) % 6) for i in range(6)]
+print("a ring of 6:", has_hamiltonian_cycle(6, ring))
+star = [(0, i) for i in range(1, 6)]
+print("a star of 6:", has_hamiltonian_cycle(6, star))</textarea>
+</div>
+<p>In 1971, Stephen Cook showed that every problem in NP reduces to one problem, satisfiability: given a formula of true-or-false variables joined by and, or and not, can the variables be set to make it true? Leonid Levin, in the Soviet Union, reached the same result independently and published it in 1973. A problem in NP that every NP problem reduces to is called <b>NP-complete</b>. In 1972, Richard Karp showed that 21 well-known problems are NP-complete, among them the loop through every point; the reduction above then makes the tour question NP-complete too. Thousands more have followed.</p>
+<div data-walk="fig-classes"></div>
+<p>So the NP-complete problems stand or fall together. A fast method for any one of them would give a fast method for every problem in NP, and P would equal NP. <a href="#reductions">Intractability and Reductions</a> builds Karp's family tree, one reduction at a time.</p>
+
+<div class="quiz">
+  <p>You find a fast method for a problem X, and someone shows that 3SAT ≤<sub>p</sub> X. What follows?</p>
+  <div class="opt" data-right="true" data-why="3SAT is NP-complete, so every NP problem reduces to 3SAT, and 3SAT reduces to X. Your fast method for X then solves every NP problem fast.">P = NP</div>
+  <div class="opt" data-right="false" data-why="The reduction goes from 3SAT to X: X is at least as hard as 3SAT, so a fast method for X is a fast method for 3SAT.">Nothing, because X might be easier than 3SAT</div>
+  <div class="opt" data-right="false" data-why="It's the other way: the reduction makes X at least as hard as 3SAT, which is NP-complete.">X is in P, but 3SAT is still hard</div>
+</div>
+
+<h3>Back to RAND</h3>
+<p>Dantzig, Fulkerson and Johnson's proof that their tour was shortest fit on a page: “a set of 25 relations which suffice to prove” that no tour is shorter. That's a certificate for a “no” answer, that no tour of length 698 exists. They were lucky to find one. For “no” answers in general, nobody knows how to write a certificate that can be checked fast, and that's another open question.</p>
+<p>Their method, solving a linear program and adding constraints until the answer is a real tour, grew into the methods today's tour solvers use. In the words of Vašek Chvátal and William Cook, “All successful TSP solvers echo their breakthrough.” But Karp's 1972 list settled what “reasonably efficient for fairly large values of n” would mean: a method fast for every list of cities would be a fast method for every problem in NP. The 1954 authors had been modest: “It is clear that we have left unanswered practically any question one might pose of a theoretical nature concerning the traveling-salesman problem.” That question is still open.</p>
+<p class="source">Sources: Dantzig, Fulkerson and Johnson (above), for the 25 relations and the concluding remark; V. Chvátal and W. Cook, introduction to the paper's reprint in <a href="https://doi.org/10.1007/978-3-540-68279-0_1"><i>50 Years of Integer Programming</i></a>, Springer, 2010 (<a href="https://www.cs.uleth.ca/~benkoczi/OR/read/tsp-dantzig-fulkerson-johnson-54.pdf">a copy</a>); M. Held and R. M. Karp, “<a href="https://doi.org/10.1137/0110015">A Dynamic Programming Approach to Sequencing Problems</a>,” 1962; S. A. Cook, “<a href="https://doi.org/10.1145/800157.805047">The Complexity of Theorem-Proving Procedures</a>,” 1971; R. M. Karp, “<a href="https://doi.org/10.1007/978-1-4684-2001-2_9">Reducibility among Combinatorial Problems</a>,” 1972; L. A. Levin, “<a href="https://www.mathnet.ru/eng/ppi914">Universal sequential search problems</a>,” <i>Problemy Peredachi Informatsii</i> 9(3), 1973.</p>
+
+<h2>Your turn: find a tour by asking</h2>
+<p>Write <code>find_tour(n, upper, has_tour)</code>. You never see the distances. You know they're whole numbers and every tour is at most <code>upper</code> long, and you can ask <code>has_tour(L, banned)</code>: is there a tour of length at most L that uses none of the links in <code>banned</code>, a set of pairs <code>(i, j)</code> with i &lt; j? First find the shortest length by binary search. Then ban each link in turn, and unban it if no tour of that length is left without it. The links never banned are a shortest tour: return it as a list of cities starting at 0.</p>
+<div class="py exercise" data-title="Your turn: find_tour">
+<textarea class="src">def find_tour(n, upper, has_tour):
+    """Find a shortest tour of cities 0 to n - 1 without seeing the distances. Distances are whole numbers, and
+    every tour is at most upper long. has_tour(L, banned) answers: is there a tour of length at most L that uses
+    none of the links in banned (a set of pairs (i, j) with i &lt; j)? Return the tour as a list of cities starting at 0."""
+    # Your code here</textarea>
+<pre class="tests">import math, random, itertools
+from booktest import fail
+
+def oracle_for(dist):
+    """has_tour for these distances, counting the questions asked. Held–Karp, with banned links made too long."""
+    n, calls = len(dist), [0]
+    def has_tour(L, banned=frozenset()):
+        calls[0] += 1
+        if not isinstance(L, int) and not (isinstance(L, float) and L.is_integer()):
+            fail(f"has_tour was asked about the length {L!r}. Lengths are whole numbers: ask about whole numbers only (use //).")
+        big = 10 ** 9
+        d = [[big if (min(i, j), max(i, j)) in banned else dist[i][j] for j in range(n)] for i in range(n)]
+        best = {(1 &lt;&lt; j, j): d[0][j] for j in range(1, n)}
+        for size in range(2, n):
+            for subset in itertools.combinations(range(1, n), size):
+                S = sum(1 &lt;&lt; j for j in subset)
+                for j in subset:
+                    best[(S, j)] = min(best[(S &amp; ~(1 &lt;&lt; j), k)] + d[k][j] for k in subset if k != j)
+        everyone = (1 &lt;&lt; n) - 2
+        return min(best[(everyone, j)] + d[j][0] for j in range(1, n)) &lt;= L
+    return has_tour, calls
+
+def shortest(dist):
+    n = len(dist)
+    return min(sum(dist[t[i]][t[i - 1]] for i in range(n)) for t in ((0,) + p for p in itertools.permutations(range(1, n))))
+
+def check(dist, what):
+    n = len(dist)
+    upper = sum(max(row) for row in dist)
+    has_tour, calls = oracle_for(dist)
+    tour = find_tour(n, upper, has_tour)
+    want = shortest(dist)
+    if tour is None:
+        fail(f"find_tour returned None for {what}. Return the tour: a list of the cities in order, starting at 0.")
+    tour = list(tour)
+    if sorted(tour) != list(range(n)) or tour[0] != 0:
+        fail(f"For {what}, find_tour returned {tour}, which isn't a tour: it should list every city 0 to {n - 1} once, starting at 0.\n\n"
+             "After banning, the links left form one loop. Start at 0 and keep going to the neighbour you didn't just come from.")
+    got = sum(dist[tour[i]][tour[i - 1]] for i in range(n))
+    if got != want:
+        fail(f"For {what}, your tour {tour} has length {got}, but the shortest tour has length {want}.\n\n"
+             "Find the shortest length first, by binary search with has_tour(L, set()). Then try banning each link: "
+             "if has_tour(best, banned) says no once it's banned, every shortest tour left needs that link, so unban it.")
+    limit = math.ceil(math.log2(upper + 1)) + 2 + n * (n - 1) // 2
+    if calls[0] &gt; limit:
+        fail(f"For {what}, your code asked has_tour {calls[0]} questions. It can be done in about {limit}: "
+             f"log₂ of {upper} for the length, plus one per link.\n\n"
+             "Find the length by binary search, not by trying L = 0, 1, 2, ... one at a time. Then ask once per link.")
+
+check([[0, 1, 2, 1], [1, 0, 1, 2], [2, 1, 0, 1], [1, 2, 1, 0]], "4 cities in a square")
+rnd = random.Random(1954)
+for trial in range(6):
+    n = rnd.randint(3, 7)
+    pts = [(rnd.randint(0, 60), rnd.randint(0, 60)) for _ in range(n)]
+    dist = [[round(math.dist(p, q)) for q in pts] for p in pts]
+    check(dist, f"{n} cities at {pts}")
+pts = [(rnd.randint(0, 500), rnd.randint(0, 500)) for _ in range(8)]
+check([[round(math.dist(p, q)) for q in pts] for p in pts], "8 cities spread over 500 × 500")
+print("All tests passed.")</pre>
+<pre class="solution">
+def find_tour(n, upper, has_tour):
+    # 1. The shortest length, by binary search: about log₂(upper) questions.
+    lo, hi = 0, upper
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if has_tour(mid, set()):
+            hi = mid
+        else:
+            lo = mid + 1
+    best = lo
+    # 2. Ban each link in turn; keep the ban if a shortest tour survives without it. n(n - 1)/2 questions.
+    banned = set()
+    for i in range(n):
+        for j in range(i + 1, n):
+            banned.add((i, j))
+            if not has_tour(best, banned):
+                banned.remove((i, j))             # every shortest tour left needs this link
+    # 3. The links never banned are exactly one shortest tour. Walk around it.
+    links = {i: [] for i in range(n)}
+    for i in range(n):
+        for j in range(i + 1, n):
+            if (i, j) not in banned:
+                links[i].append(j)
+                links[j].append(i)
+    tour = [0]
+    while len(tour) &lt; n:
+        tour.append(next(c for c in links[tour[-1]] if c not in tour[-2:]))
+    return tour</pre>
+</div>
