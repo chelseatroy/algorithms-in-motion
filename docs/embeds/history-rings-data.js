@@ -37,6 +37,10 @@ const RAW_EVENTS = [
     description: 'A report on measuring information, for telegraph, teletype and telemetering: shorter codes for common messages, by splitting top down. Not always the shortest code.', source: 'https://www.cs.nmsu.edu/historical-projects/Projects/18920140825Huffman.pdf' },
   { year: '1952', event: 'Minimum-redundancy codes', people: 'David Huffman, a graduate student in Fano’s class', place: 'MIT', state: 0, corp: 0, people_pow: 1, chapter: 'codes', read: 'greedy',
     description: 'Join the two rarest, again and again: always the fewest digits. The term-paper story is Huffman’s own, told in 1991.', source: 'https://doi.org/10.1109/JRPROC.1952.273898' },
+  { year: '1959', event: 'Codes that keep alphabetical order', people: 'E. N. Gilbert and E. F. Moore', place: 'Bell Telephone Laboratories', state: 0, corp: 1, people_pow: 0, chapter: 'codes', read: 'advanced-dp',
+    description: 'Short codes whose binary order is the alphabet’s, for sorting and dictionaries on data-processing machines; the best one by a table of runs, in n³ steps.', source: 'https://doi.org/10.1002/j.1538-7305.1959.tb01583.x' },
+  { year: '1971', event: 'Optimum binary search trees', people: 'Donald Knuth; T. C. Hu and A. C. Tucker the same year; Frances Yao generalised it in 1980', place: 'Stanford University', state: 0, corp: 0, people_pow: 1, chapter: 'codes', read: 'advanced-dp',
+    description: 'The best split only moves right, so try only between the neighbours’ splits: n² instead of n³.', source: 'https://doi.org/10.1007/BF00264289' },
   { year: '1962', event: 'Multiplying with three half-size products', people: 'credited to Anatoly Karatsuba; paper by Andrey Kolmogorov, perhaps with Yuri Ofman', place: 'Moscow State University', state: 0, corp: 0, people_pow: 1, chapter: 'multiplication',
     description: 'Three half-size multiplications instead of four, so multiplying takes fewer than n² steps. Karatsuba said, in 1995, that he found it at Kolmogorov’s 1960 seminar, and that Kolmogorov wrote the 1962 paper under the names Karatsuba and Ofman without telling him.', source: 'https://www.mathnet.ru/eng/dan26729' },
 
@@ -178,6 +182,8 @@ const CONNECTIONS = [
   { fromYear: '1963', fromEvent: 'Detecting Soviet', toYear: '1965', toEvent: 'The fast Fourier', type: 'provokes', note: 'Garwin had Cooley program Tukey’s idea for the seismometer recordings.' },
   { fromYear: '1890', fromEvent: 'A sorting table', toYear: '1955', toEvent: 'Sort first on', type: 'builds_on', note: 'From drawers chosen by a card’s holes to a machine that drops cards in pockets by one column.' },
   { fromYear: '1949', fromEvent: 'Splitting messages', toYear: '1952', toEvent: 'Minimum-redundancy', type: 'provokes', note: 'Fano’s top-down splitting wasn’t always shortest; Huffman built the tree bottom up.' },
+  { fromYear: '1952', fromEvent: 'Minimum-redundancy', toYear: '1959', toEvent: 'Codes that keep', type: 'builds_on', note: 'Huffman’s codes, with the letters kept in order.' },
+  { fromYear: '1959', fromEvent: 'Codes that keep', toYear: '1971', toEvent: 'Optimum binary search', type: 'builds_on', note: 'The same table of runs, with Knuth’s fence: n² instead of n³.' },
   { fromYear: '1962', fromEvent: 'College Admissions', toYear: '1984', toEvent: 'The match was stable', type: 'builds_on', note: 'Roth found the match was largely Gale and Shapley’s algorithm, hospitals proposing.' },
   { fromYear: '1971', fromEvent: 'Cook', toYear: '1972', toEvent: 'Karp', type: 'builds_on', note: 'Karp’s reductions grow the tree from Cook’s root.' },
 ];

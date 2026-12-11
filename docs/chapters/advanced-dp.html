@@ -1,0 +1,289 @@
+<h1>Advanced Dynamic Programming</h1>
+<p class="lede">Some of the table-filling solutions from <a href="#dynamic-programming">Dynamic Programming</a> try every way of splitting each piece of the problem, which adds up to about n³ steps. When the best place to split only ever moves one way as the pieces grow, most of those tries can be skipped. This chapter shows two ways to skip them, bringing the work down to about n² and to about n × log₂ n per row.</p>
+
+<div class="opener">
+<p>In September 1958, E. N. Gilbert and E. F. Moore at Bell Telephone Laboratories sent in a paper about codes for letters, made of 0s and 1s, that use fewer digits for common letters and more for rare ones. Huffman's 1952 method, from the <a href="#greedy">Greedy</a> chapter, gives the fewest digits possible. But Gilbert and Moore wanted a code with one more property: the codes should be in the same order as the letters, so that A's code is the smallest binary number, B's the next, and so on.</p>
+<p>They gave their reasons. With such a code, two coded words “could be compared for alphabetical order merely by putting the two entire phrases into a simple comparison circuit of the kind which would be used to compare binary numbers.” It “might be used as a means of saving memory space needed for names or other alphabetical data that are to be sorted into alphabetical order on a data-processing machine,” or for the words of a dictionary in “a language-translating machine.” A Huffman code doesn't keep the order:</p>
+<div data-walk="reel-alphabetical" data-caption="HAT and HEN, coded letter by letter. Comparing the coded words digit by digit, the first difference (red) decides which comes first. Both codes are the best of their kind for the letter frequencies in Gilbert and Moore's Table I."></div>
+<div class="py" data-title="Huffman codes don't keep the order">
+<textarea class="src">import heapq, itertools
+
+# Table I of Gilbert and Moore (1959): the space and the 26 letters, with how often each occurs in English.
+table = [(" ", .1859), ("A", .0642), ("B", .0127), ("C", .0218), ("D", .0317), ("E", .1031), ("F", .0208),
+         ("G", .0152), ("H", .0467), ("I", .0575), ("J", .0008), ("K", .0049), ("L", .0321), ("M", .0198),
+         ("N", .0574), ("O", .0632), ("P", .0152), ("Q", .0008), ("R", .0484), ("S", .0514), ("T", .0796),
+         ("U", .0228), ("V", .0083), ("W", .0175), ("X", .0013), ("Y", .0164), ("Z", .0005)]
+letters = [ch for ch, _ in table]
+p = [prob for _, prob in table]
+
+def huffman_codes(p):
+    # The Greedy chapter's method: join the two least likely, again and again.
+    tie = itertools.count()
+    heap = [(x, next(tie), {i: ""}) for i, x in enumerate(p)]
+    heapq.heapify(heap)
+    while len(heap) &gt; 1:
+        a, _, left = heapq.heappop(heap)
+        b, _, right = heapq.heappop(heap)
+        joined = {i: "0" + c for i, c in left.items()}
+        joined.update({i: "1" + c for i, c in right.items()})
+        heapq.heappush(heap, (a + b, next(tie), joined))
+    return [heap[0][2][i] for i in range(len(p))]
+
+def average_digits(codes):
+    return sum(prob * len(code) for prob, code in zip(p, codes))
+
+huff = huffman_codes(p)
+print(f"Huffman's code: {average_digits(huff):.4f} digits per letter; the same 5 for every letter: 5")
+
+words = ["HAT", "HEN", "HER", "BAD", "BED", "CAT", "COT", "DOG", "TAN", "TEN"]
+encode = lambda word: "".join(huff[letters.index(ch)] for ch in word)
+print("In dictionary order:     ", sorted(words))
+print("In order of Huffman code:", sorted(words, key=encode))</textarea>
+</div>
+<p>Keeping the order costs digits. For the 27 symbols of English in their Table I, the space and A to Z, Huffman's code uses 4.1195 digits per letter on average. The best code that keeps the order, they found, uses 4.1978, “so that the alphabetical restriction adds surprisingly little expense.” But they admitted that for Table I “we were somewhat lucky”: a few tricks happened to settle it. For any list of letters, they gave a general method that would take, on a computer, time “proportional to n³.” That's fine for 27 symbols. For the words of a dictionary, it isn't.</p>
+<p class="source">Source: E. N. Gilbert and E. F. Moore, “<a href="https://doi.org/10.1002/j.1538-7305.1959.tb01583.x">Variable-Length Binary Encodings</a>,” <i>Bell System Technical Journal</i> 38(4), July 1959 (manuscript received September 9, 1958; <a href="https://vtda.org/pubs/BSTJ/vol38-1959/articles/bstj38-4-933.pdf">a scan</a>), for the alphabetical property, the quotations, Table I's probabilities and its costs of 4.1195 and 4.1978, the luck, and the general method's n³.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Fill in the table for the best alphabetical code, run by run, and count its (n³ − n)/6 splits.</li>
+    <li>Say what it means for the best split to be monotone, and check it.</li>
+    <li>Use Knuth's speedup to cut the work to about n², and say why the tries add up to that.</li>
+    <li>Use divide and conquer to fill a row of a table in about n × log₂ n, when the best choice moves one way along the row.</li>
+    <li>Read, and say out loud, the notation: \(\text{cost}(i, j)\), \(\text{best}(i, j)\), \(W(i, j)\), \(\min\), and \(\sum\).</li>
+  </ul>
+</div>
+
+<h2>The best alphabetical code, run by run</h2>
+<p>An alphabetical code is a tree whose leaves, read left to right, are the letters in order. The top split divides the alphabet into two runs, A to some letter and the rest; the left run's codes start with 0 and the right run's with 1. Each run is split again, and so on down to single letters.</p>
+<p>So the best code for a run of letters, i to j, is: the best place to split it, plus the best code for each side. Splitting adds one digit to every letter in the run, which costs the run's total probability, W(i, j).</p>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(W(i, j)\)</td><td>“W of i, j”</td><td>The total probability of the letters i to j: <code>sum(p[i:j + 1])</code>.</td></tr>
+    <tr><td>\(\text{cost}(i, j)\)</td><td>“cost of i, j”</td><td>The fewest digits the letters i to j can use, weighted by their probabilities, in an alphabetical code of their own: <code>cost[i][j]</code>.</td></tr>
+    <tr><td>\(\text{best}(i, j)\)</td><td>“best of i, j”</td><td>Where that best code splits the run: the last letter of the left half, <code>best[i][j]</code>.</td></tr>
+    <tr><td>\(\min_{i \le k &lt; j}\)</td><td>“the minimum over k from i up to j”</td><td>Try every k in that range, keep the smallest: <code>min(... for k in range(i, j))</code>.</td></tr>
+    <tr><td>\(\sum_{k=1}^{n}\)</td><td>“the sum for k from 1 to n”</td><td>Add up what follows for k = 1, 2, …, n: <code>sum(... for k in range(1, n + 1))</code>.</td></tr>
+  </tbody>
+</table>
+</div>
+\[ \text{cost}(i, j) = W(i, j) + \min_{i \le k &lt; j} \big[\, \text{cost}(i, k) + \text{cost}(k+1, j) \,\big] \]
+<p class="say-it"><b>Say it:</b> “cost of i, j is W of i, j, plus the minimum, over k from i up to j, of cost of i, k plus cost of k plus one, j.” A single letter costs 0.</p>
+<pre class="code">cost[i][j] = W(i, j) + min(cost[i][k] + cost[k + 1][j] for k in range(i, j))</pre>
+<p>Every run needs the answers for shorter runs, so fill in the table by length: pairs, then threes, up to the whole alphabet. That's Gilbert and Moore's “general alphabetizing algorithm.” Here it is on the first 7 symbols of Table I:</p>
+<div data-walk="alpha-table"></div>
+<p>A run of k letters has k − 1 places to split it, and there are n − k + 1 runs of k letters. Gilbert and Moore added it up:</p>
+\[ \sum_{k=1}^{n} (k - 1)\,(n - k + 1) = \frac{n^3 - n}{6} \]
+<p class="say-it"><b>Say it:</b> “the sum, for k from 1 to n, of k minus one times n minus k plus one, is n cubed minus n, over six.”</p>
+<pre class="code">sum((k - 1) * (n - k + 1) for k in range(1, n + 1)) == (n**3 - n) // 6</pre>
+<div class="py" data-title="Gilbert and Moore's method">
+<textarea class="src">import time
+
+def best_alphabetical(p, count=False):
+    """Gilbert and Moore's method. cost[i][j]: the fewest digits per letter for an alphabetical code of the
+    letters i..j, counting only those letters. best[i][j]: the last letter of the left half."""
+    n = len(p)
+    total = [[0.0] * n for _ in range(n)]
+    for i in range(n):
+        for j in range(i, n):
+            total[i][j] = (total[i][j - 1] if j &gt; i else 0) + p[j]
+    cost = [[0.0] * n for _ in range(n)]
+    best = [[i] * n for i in range(n)]
+    tried = 0
+    for length in range(2, n + 1):                      # pairs, then threes, ...
+        for i in range(n - length + 1):
+            j = i + length - 1
+            cost[i][j] = float("inf")
+            for k in range(i, j):                        # every split
+                tried += 1
+                c = cost[i][k] + cost[k + 1][j]
+                if c &lt; cost[i][j]:
+                    cost[i][j], best[i][j] = c, k
+            cost[i][j] += total[i][j]                    # one more digit for every letter in i..j
+    return (cost[0][n - 1], best, tried) if count else cost[0][n - 1]
+
+cost, best, tried = best_alphabetical(p, count=True)
+n = len(p)
+print(f"Best alphabetical code: {cost:.4f} digits per letter, after trying {tried:,} splits; (n³ - n)/6 = {(n**3 - n) // 6:,}")
+
+import random
+rnd = random.Random(1959)
+for n in [100, 200, 300]:
+    q = [rnd.random() for _ in range(n)]
+    start = time.perf_counter()
+    best_alphabetical(q)
+    seconds = time.perf_counter() - start
+    print(f"n = {n:&gt;6,}: {seconds:6.2f} s")
+print(f"n = 10,000: about {seconds * (10_000 / 300) ** 3 / 3600:,.0f} hours")</textarea>
+</div>
+
+<h2>The best split only moves right</h2>
+<p>Look at where the best splits fall. Add a letter to the end of a run, and its best split stays put or moves right. Take a letter off the front, and the same. Here are the best splits for every run in all of Table I:</p>
+<div data-walk="fig-monotone" data-caption="Each square is a run of Table I's symbols, from the row's letter to the column's letter. Its colour says where the best split for that run falls."></div>
+\[ \text{best}(i, j-1) \;\le\; \text{best}(i, j) \;\le\; \text{best}(i+1, j) \]
+<p class="say-it"><b>Say it:</b> “best of i, j minus one is at most best of i, j, which is at most best of i plus one, j.” In the table, a cell's best split lies between the best splits of the cell to its left and the cell below it.</p>
+<pre class="code">best[i][j - 1] &lt;= best[i][j] &lt;= best[i + 1][j]</pre>
+<div class="py" data-title="Checking that the splits move right">
+<textarea class="src">def splits_move_right(best):
+    n = len(best)
+    return all(best[i][j - 1] &lt;= best[i][j] &lt;= best[i + 1][j]
+               for i in range(n) for j in range(i + 2, n))
+
+print("Table I:", splits_move_right(best))
+for trial in range(5):
+    q = [rnd.random() for _ in range(40)]
+    print("Random 40 letters:", splits_move_right(best_alphabetical(q, count=True)[1]))</textarea>
+</div>
+<p>Donald Knuth proved in 1971 that it always holds for codes like these, and used it: when filling cell (i, j), the cells to its left and below are already done, so try only the splits between their two answers. Switch the walkthrough above to “Only between neighbours' splits” and compare the count of splits tried.</p>
+<p>Why that's about n² in all: along one diagonal of the table, all the runs of one length d, the ranges tried are from best(i, i + d − 1) to best(i + 1, i + d). Each range ends where the next one starts, so they add up, end to end, to at most the whole alphabet:</p>
+\[ \sum_{i} \big[\, \text{best}(i+1, i+d) - \text{best}(i, i+d-1) + 1 \,\big] \;\le\; 2n \]
+<p class="say-it"><b>Say it:</b> “the sum over i, of best of i plus one, i plus d, minus best of i, i plus d minus one, plus one, is at most two n.” The middle terms cancel in pairs, leaving the last minus the first, plus one per run.</p>
+<pre class="code">tried_on_diagonal = sum(best[i + 1][i + d] - best[i][i + d - 1] + 1 for i in range(n - d))   # at most 2 * n</pre>
+<p>n diagonals of at most 2n tries each: about 2n² instead of n³/6. For 10,000 letters that's 200 million small steps, not 170 billion.</p>
+
+<div class="predict" data-key="knuth-n">
+  <p>For Table I's 27 symbols, Gilbert and Moore's method tries 3,276 splits. Roughly how many does Knuth's version try?</p>
+  <div class="reveal"><p><b>710.</b> That's under a quarter of 3,276. On the walkthrough's 7 symbols the saving is small, 42 tries against 56, because short runs leave little to skip. It grows with n: the fence keeps each diagonal to at most about 2n tries, while trying every split costs about n²/6 tries on a middle diagonal.</p></div>
+</div>
+
+<h2>Divide and conquer, along one row</h2>
+<p>A second speedup uses the same kind of fact on a different shape of table. Say the alphabet has to be split, in order, into K runs, with each run's total probability as close to even as possible; take a run's cost to be its total squared, and add them up. Row g of the table holds, for each j, the best way to split the first j symbols into g runs. Each cell tries every place i where its last run could start:</p>
+\[ \text{row}_g(j) = \min_{i &lt; j} \big[\, \text{row}_{g-1}(i) + W(i, j-1)^2 \,\big] \]
+<p class="say-it"><b>Say it:</b> “row g at j is the minimum, over i less than j, of row g minus one at i, plus W of i, j minus one, squared.”</p>
+<pre class="code">row[g][j] = min(row[g - 1][i] + (pre[j] - pre[i]) ** 2 for i in range(j))</pre>
+<p>That's about n × n tries per row. But here too, the best starting place only moves right as j grows. So fill the middle cell of the row first, trying everything. Its answer fences in both halves: cells to its left start no later, cells to its right no earlier. Then do the same to each half.</p>
+<div data-walk="dc-opt"></div>
+<p>Each level of halving tries about n starting places in all, because the fences of the cells on one level only overlap at their ends, and there are about log₂ n levels: about n × log₂ n tries per row, instead of n × n.</p>
+<div class="py" data-title="Even runs, divide and conquer">
+<textarea class="src">def even_runs(p, K):
+    """Split the letters, in order, into K runs, making the sum of each run's total, squared, as small as
+    possible: runs as even as they can be. Divide and conquer fills each row of the table."""
+    n = len(p)
+    pre = [0.0]
+    for x in p:
+        pre.append(pre[-1] + x)
+    cost = lambda i, j: (pre[j] - pre[i]) ** 2            # the run from letter i up to, not including, j
+    INF = float("inf")
+    prev = [0.0] + [INF] * n                              # 0 runs: only 0 letters is possible
+    starts = []
+    for g in range(1, K + 1):
+        cur, start = [INF] * (n + 1), [0] * (n + 1)
+
+        def solve(lo, hi, olo, ohi):
+            if lo &gt; hi:
+                return
+            mid = (lo + hi) // 2
+            for i in range(olo, min(ohi, mid - 1) + 1):  # only inside the fence
+                c = prev[i] + cost(i, mid)
+                if c &lt; cur[mid]:
+                    cur[mid], start[mid] = c, i
+            solve(lo, mid - 1, olo, start[mid])
+            solve(mid + 1, hi, start[mid], ohi)
+
+        solve(1, n, 0, n - 1)
+        prev = cur
+        starts.append(start)
+    # Read the runs back from the end.
+    runs, j = [], n
+    for g in range(K - 1, -1, -1):
+        i = starts[g][j]
+        runs.append("".join(letters[i:j]).replace(" ", "␣"))
+        j = i
+    return runs[::-1]
+
+for K in [2, 3, 4]:
+    runs = even_runs(p, K)
+    print(K, "runs:", runs, [round(sum(p[letters.index(c if c != "␣" else " ")] for c in r), 3) for r in runs])</textarea>
+</div>
+
+<h3>Back to Bell Labs</h3>
+<p>Gilbert and Moore's method was right; it was just slow, and they said so. Twelve years later, in “Optimum Binary Search Trees,” Knuth brought it down to about n². An alphabetical code is a search tree in disguise: reading a code's digits one by one, left for 0 and right for 1, is going down a tree of letters in order, which is how the <a href="#search-trees">Search Trees</a> chapter's trees are searched. The same year, T. C. Hu and A. C. Tucker gave a different method for alphabetical codes alone that takes about n × log₂ n. In 1980 Frances Yao showed that Knuth's fence works for any cost that behaves like a sum of weights over runs, which is why the speedup is now often called the Knuth–Yao speedup.</p>
+<p class="source">Sources: Gilbert and Moore (above); D. E. Knuth, “<a href="https://doi.org/10.1007/BF00264289">Optimum Binary Search Trees</a>,” <i>Acta Informatica</i> 1, 1971; T. C. Hu and A. C. Tucker, “<a href="https://doi.org/10.1137/0121057">Optimal Computer Search Trees and Variable-Length Alphabetical Codes</a>,” <i>SIAM Journal on Applied Mathematics</i> 21(4), 1971; F. Frances Yao, “<a href="https://doi.org/10.1145/800141.804691">Efficient Dynamic Programming Using Quadrangle Inequalities</a>,” <i>Proceedings of the Twelfth Annual ACM Symposium on Theory of Computing</i>, 1980.</p>
+
+<h2>Your turn: Knuth's speedup</h2>
+<p>Write <code>best_alphabetical_fast(p)</code>. It gets the letters' probabilities, in alphabetical order, and returns the same cost as <code>best_alphabetical</code>, but for each run i..j it tries only the splits k from <code>best[i][j - 1]</code> to <code>best[i + 1][j]</code>, both ends included, and never past j − 1. Fill the runs in order of length, so both of those cells are done first, and record <code>best[i][j]</code>.</p>
+<div class="py exercise" data-title="Your turn: best_alphabetical_fast">
+<textarea class="src">def best_alphabetical_fast(p):
+    """p: the letters' probabilities, in alphabetical order. Return the fewest digits per letter that any
+    alphabetical code can use, like best_alphabetical, but trying only the splits from best[i][j - 1]
+    to best[i + 1][j] for each run i..j."""
+    # Your code here</textarea>
+<pre class="tests">import random
+from booktest import expect, fail, line_budget, TooSlow
+
+def slow(p):
+    n = len(p); pre = [0.0]
+    for x in p: pre.append(pre[-1] + x)
+    cost = [[0.0] * n for _ in range(n)]
+    for length in range(2, n + 1):
+        for i in range(n - length + 1):
+            j = i + length - 1
+            cost[i][j] = min(cost[i][k] + cost[k + 1][j] for k in range(i, j)) + pre[j + 1] - pre[i]
+    return cost[0][n - 1]
+
+def check(p, what):
+    got = best_alphabetical_fast(list(p))
+    want = slow(p)
+    if got is None:
+        fail(f"best_alphabetical_fast({what}) returned None. Return the cost, cost[0][n - 1].")
+    if abs(got - want) &gt; 1e-9:
+        lower = abs(got - (want - sum(p))) &lt; 1e-9
+        fail(f"best_alphabetical_fast({what}) returned {got}, but the best alphabetical code costs {want}.\n\n" +
+             ("That's short by exactly the total of all the probabilities. After choosing the best split for i..j, "
+              "add the total of p[i..j]: joining the two halves adds one digit to every letter in i..j."
+              if lower else
+              "For each run i..j, try every split k from best[i][j - 1] to best[i + 1][j], including both ends, and "
+              "never past j - 1. Fill the runs in order of length, so both of those cells are done first, and record "
+              "best[i][j] as the k that won."))
+
+check([.5, .5], "[0.5, 0.5]")
+check([1.0], "[1.0]")
+table_p = [.1859, .0642, .0127, .0218, .0317, .1031, .0208, .0152, .0467, .0575, .0008, .0049, .0321, .0198,
+           .0574, .0632, .0152, .0008, .0484, .0514, .0796, .0228, .0083, .0175, .0013, .0164, .0005]
+got = best_alphabetical_fast(table_p)
+if got is None or abs(got - 4.1978) &gt; 5e-5:
+    check(table_p, "Gilbert and Moore's Table I")
+rnd = random.Random(1971)
+for trial in range(60):
+    n = rnd.randint(1, 25)
+    q = [rnd.randint(1, 50) for _ in range(n)]
+    check(q, str(q))
+
+# The approach: 400 letters. Trying every split is (400³ - 400)/6, more than 10 million.
+q = [rnd.random() for _ in range(400)]
+try:
+    got, lines = line_budget(best_alphabetical_fast, 3_000_000, q)
+except TooSlow:
+    fail("With 400 letters, your code ran more than 3,000,000 lines of Python, and the tests stopped it.\n\n"
+         "Trying every split takes about 400³/6 steps. Keep best[i][j] for every run, and for i..j try only the "
+         "splits from best[i][j - 1] to best[i + 1][j]. Added up over a whole diagonal, those ranges cover about "
+         "n splits, not n × n.")
+print(f"400 letters: your code ran {lines:,} lines of Python.")
+print("All tests passed.")</pre>
+<pre class="solution">
+def best_alphabetical_fast(p):
+    n = len(p)
+    if n == 1:
+        return 0.0
+    pre = [0.0]
+    for x in p:
+        pre.append(pre[-1] + x)
+    cost = [[0.0] * n for _ in range(n)]
+    best = [[i] * n for i in range(n)]
+    for length in range(2, n + 1):
+        for i in range(n - length + 1):
+            j = i + length - 1
+            lo, hi = best[i][j - 1], min(best[i + 1][j], j - 1)   # Knuth's fence
+            c_best, k_best = float("inf"), lo
+            for k in range(lo, hi + 1):
+                c = cost[i][k] + cost[k + 1][j]
+                if c &lt; c_best:
+                    c_best, k_best = c, k
+            cost[i][j] = c_best + pre[j + 1] - pre[i]
+            best[i][j] = k_best
+    return cost[0][n - 1]</pre>
+</div>

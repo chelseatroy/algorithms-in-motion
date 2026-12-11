@@ -29,8 +29,7 @@
     { slug: 'sorting', part: 1, title: 'Sorting', blurb: 'Why no comparison sort beats n log n, and how counting and radix sort get around it by not comparing.', stories: ['2015: formal verification finds a bug in Timsort, Python’s sort (people; arrow to Reasoning): not yet used, check the paper first'], walks: ['fig-sorting'] },
     { slug: 'greedy', part: 1, title: 'Greedy Algorithms', blurb: 'Take the best-looking choice and never look back, and the exchange argument that proves when that works.', walks: ['fig-greedy'] },
     { slug: 'dynamic-programming', part: 1, title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', stories: ['1950s: Bellman at RAND names “dynamic programming,” by his own 1984 account to hide that he was doing mathematics (government). Treat as his story only: Dreyfus (Operations Research, 2002) dates the start differently, and check whether the Secretary of Defense he blames was even in office yet', '1976: Hunt and McIlroy’s diff, dynamic programming on text (company)'], walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
-    { slug: 'advanced-dp', part: 1, adv: true, title: 'Advanced Dynamic Programming', blurb: 'Knuth’s optimization and divide-and-conquer optimization.', walks: ['dc-opt'],
-      plan: ['Monotone optimal split points', 'Divide-and-conquer optimization', 'Knuth’s optimization for optimal BSTs'] },
+    { slug: 'advanced-dp', part: 1, adv: true, title: 'Advanced Dynamic Programming', blurb: 'Gilbert and Moore’s alphabetical codes, Knuth’s speedup to n², and divide-and-conquer optimization.', walks: ['fig-advanced-dp'] },
 
     { slug: 'hashing', part: 2, title: 'Hashing', blurb: 'Hash tables, collisions and load factor, and why a random hash function stops a flood.', walks: ['fig-hashing'] },
     { slug: 'search-trees', part: 2, title: 'Search Trees', blurb: 'Binary search trees, keeping them balanced, and the B-trees under databases.', stories: ['1970: Bayer and McCreight’s B-trees at Boeing’s research labs, for indexes too big for memory (company)'], walks: ['bst', 'rotations'],
@@ -65,7 +64,7 @@
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['history', 'reasoning', 'stable-matching', 'divide-and-conquer', 'fft', 'sorting', 'greedy', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
+  let READY = new Set(['history', 'reasoning', 'stable-matching', 'divide-and-conquer', 'fft', 'sorting', 'greedy', 'advanced-dp', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {
