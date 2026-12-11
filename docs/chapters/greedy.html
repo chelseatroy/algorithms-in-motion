@@ -1,0 +1,293 @@
+<h1>Greedy Algorithms</h1>
+<p class="lede">A greedy algorithm builds its answer one choice at a time, always taking whatever looks best right now, and never goes back to change a choice. Sometimes that finds the best answer, and sometimes it doesn't. This chapter shows how to tell the difference, with a kind of proof called an exchange argument, and uses it on scheduling a room and on making codes as short as possible.</p>
+
+<div class="opener">
+<p>In March 1949, Robert Fano, at the Research Laboratory of Electronics at the Massachusetts Institute of Technology, wrote a report on how to measure information. He had in mind telegraph, telephone and television, as well as teletype, telecontrol and telemetering. A message on such a line can be sent as a string of binary digits, 0s and 1s, and every digit takes time on the line. So the fewer digits a message needs, the more messages the line can carry.</p>
+<p>Some letters are used much more than others, so it pays to give them shorter codes. Fano's report gave a method for choosing the codes. Put the letters in order, most common first. Split them into two groups whose totals are as nearly equal as possible, and give one group a 0 and the other a 1. In Fano's words, “This procedure of division and selection is repeated over and over again until the desired message has been separated from the others.”</p>
+<p>Here's Fano's method on a short message, 39 letters long, in which A is used 16 times and B, C, D and E 5 or 6 times each:</p>
+<div data-walk="reel-fano" data-caption="Each split puts the letters into two groups with totals as close as possible, and adds a 0 (blue group) or a 1 (yellow group) to their codes. The splitting stops when every letter is alone."></div>
+<p>Each split is a choice that looks best right then: the most even split available. It never goes back to reconsider one. Here it is as code:</p>
+<div class="py" data-title="Fano's method">
+<textarea class="src">counts = {"A": 16, "B": 6, "C": 6, "D": 6, "E": 5}     # how often each letter appears in a 39-letter message
+
+def fano(items):
+    """items: (letter, count) pairs, most common first. Split where the two sides' totals are closest."""
+    if len(items) == 1:
+        return {items[0][0]: ""}
+    total, run, best = sum(c for _, c in items), 0, None
+    for i in range(1, len(items)):
+        run += items[i - 1][1]
+        if best is None or abs(total - 2 * run) &lt; best[0]:
+            best = (abs(total - 2 * run), i)
+    i = best[1]
+    codes = {k: "0" + c for k, c in fano(items[:i]).items()}
+    codes.update({k: "1" + c for k, c in fano(items[i:]).items()})
+    return codes
+
+def bits(codes, counts):
+    return sum(counts[k] * len(codes[k]) for k in counts)
+
+codes = fano(sorted(counts.items(), key=lambda kc: -kc[1]))
+print("Fano's codes:", codes)
+print("Binary digits for the message:", bits(codes, counts), " (3 digits for every letter:", 3 * sum(counts.values()), ")")</textarea>
+</div>
+<p>89 digits, against 117 for giving every letter three. But Fano's method didn't always find the shortest code, and nobody yet knew one that did. Is there a way of choosing the codes, one decision at a time, that's guaranteed to use the fewest digits?</p>
+<p class="source">Sources: Robert M. Fano, <i>The Transmission of Information</i>, Technical Report No. 65, Research Laboratory of Electronics, MIT, March 17, 1949, for the list of systems, the method and the quotation; Inna Pivkina, “<a href="https://www.cs.nmsu.edu/historical-projects/Projects/18920140825Huffman.pdf">Discovery of Huffman Codes</a>,” a classroom project at New Mexico State University built on quotations from Fano's and Huffman's papers, for the method's not always being optimal. The 39-letter message is made up.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say what makes an algorithm greedy, and run earliest-finish-first scheduling by hand and in code.</li>
+    <li>Find an input where a greedy rule fails, for scheduling with the wrong rule and for making change with coins.</li>
+    <li>Prove a greedy algorithm right with an exchange argument.</li>
+    <li>Build a Huffman code by joining the two smallest counts, and explain why it uses the fewest digits.</li>
+    <li>Read, and say out loud, the notation: \(f(r)\), \(\text{count}(x)\), \(\text{depth}(x)\), and \(\sum\).</li>
+  </ul>
+</div>
+
+<h2>Scheduling a room: earliest finish first</h2>
+<p>A simpler problem first, where a greedy rule does work. One room, and a list of requests to use it, each from a start time to a finish time. Two requests that overlap can't both have the room. Which requests should get it, to fit in as many as possible?</p>
+<p>The greedy rule that works: go through the requests in order of when they finish, earliest first, and take each one that doesn't clash with what's already taken.</p>
+<div data-walk="interval-scheduling"></div>
+<p>Other rules look just as reasonable and don't work. Earliest start first can take a long request that blocks many short ones. Shortest first can take a short request that straddles two others:</p>
+<div class="py" data-title="Three greedy rules">
+<textarea class="src">import itertools
+requests = {"P": (1, 4), "Q": (3, 5), "R": (0, 6), "S": (5, 7), "T": (3, 9), "U": (5, 9),
+            "V": (6, 10), "W": (8, 11), "X": (8, 12), "Y": (2, 14), "Z": (12, 16)}
+
+def clash(a, b):
+    return a[0] &lt; b[1] and b[0] &lt; a[1]
+
+def greedy(requests, rule):
+    """Go through the requests in the order the rule gives, taking each one that doesn't clash."""
+    chosen = []
+    for name in sorted(requests, key=lambda r: rule(*requests[r])):
+        if not any(clash(requests[name], requests[c]) for c in chosen):
+            chosen.append(name)
+    return chosen
+
+def best_by_checking_everything(requests):
+    for size in range(len(requests), 0, -1):
+        for group in itertools.combinations(requests, size):
+            if not any(clash(requests[a], requests[b]) for a, b in itertools.combinations(group, 2)):
+                return list(group)
+
+earliest_finish = lambda s, f: f
+earliest_start = lambda s, f: s
+shortest = lambda s, f: f - s
+
+print("Earliest finish first:", greedy(requests, earliest_finish))
+print("Checking all 2,048 groups:", best_by_checking_everything(requests))
+print("Earliest start first: ", greedy(requests, earliest_start), "  (R starts first, and blocks a lot)")
+small = {"a": (0, 5), "b": (4, 6), "c": (5, 10)}
+print("Shortest first, on", small, ":", greedy(small, shortest), "but", best_by_checking_everything(small), "fit")</textarea>
+</div>
+
+<h2>Why earliest finish first is right: the exchange argument</h2>
+<p>Write f(r) for the time request r finishes. Take any best plan: as many requests as possible, none clashing. Compare its first request, the one that finishes first in that plan, with the first request greedy takes, g. Greedy's g finishes first of all the requests, so</p>
+<div data-walk="fig-exchange" data-caption="Some best plan starts with Q. Swap Q for P, the request that finishes earliest of all: everything after Q still starts after P ends."></div>
+\[ f(g) \le f(r_1) \]
+<p class="say-it"><b>Say it:</b> “f of g is at most f of r-one.” g finishes no later than the best plan's first request, r₁.</p>
+<pre class="code">finish[g] &lt;= finish[plan[0]]</pre>
+<p>So swap r₁ out and g in. Everything else in the plan started after r₁ finished, so it starts after g finishes too. The plan has as many requests as before, with no clash: it's still a best plan, and now it starts the way greedy does. Now look only at the requests that start after g finishes. Greedy's next choice is the earliest finisher among them, and the same swap works again. One swap at a time, the best plan turns into greedy's plan without ever getting smaller. So greedy's plan is a best plan.</p>
+<p>That's an <b>exchange argument</b>: show that any best answer can be changed, one swap at a time, into the greedy answer without getting worse. It's the usual way to prove a greedy algorithm right.</p>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(f(r)\)</td><td>“f of r”</td><td>The time request r finishes: <code>requests[r][1]</code>.</td></tr>
+    <tr><td>\(r_1\)</td><td>“r one”</td><td>The first request in a plan, the one that finishes first.</td></tr>
+    <tr><td>\(\text{count}(x)\)</td><td>“count of x”</td><td>How many times letter x appears in the message: <code>counts[x]</code>.</td></tr>
+    <tr><td>\(\text{depth}(x)\)</td><td>“depth of x”</td><td>How far down the code tree x's leaf is: the length of its code, <code>len(codes[x])</code>.</td></tr>
+    <tr><td>\(\sum_x\)</td><td>“the sum over x”</td><td>Add up what follows, once for every letter x: <code>sum(... for x in counts)</code>.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>When greedy fails: coins</h2>
+<p>Making change with as few coins as possible, the greedy rule is to take the biggest coin that fits, again and again. With coins worth 1, 5, 10 and 25, that always gives the fewest coins. With coins worth 1, 3 and 4, it doesn't:</p>
+<div data-walk="fig-coins" data-caption="The biggest coin that fits in 6 is 4, and then 1 and 1. But two 3s do it with two coins."></div>
+<p>The exchange argument breaks down here: you can't swap the 4 into the best answer, 3 + 3, without making it worse. A coin system has to be checked, and the way to check one is to work out the true fewest coins for every amount, with the table method from <a href="#dynamic-programming">Dynamic Programming</a>:</p>
+<div class="py" data-title="Biggest coin first">
+<textarea class="src">def biggest_first(amount, coins):
+    used = []
+    for c in sorted(coins, reverse=True):
+        while amount &gt;= c:
+            amount -= c
+            used.append(c)
+    return used
+
+def fewest(amount, coins):
+    # The fewest coins, by filling in a table from 0 up (the Dynamic Programming chapter's method).
+    best = [[]] + [None] * amount
+    for a in range(1, amount + 1):
+        options = [best[a - c] + [c] for c in coins if c &lt;= a and best[a - c] is not None]
+        best[a] = min(options, key=len) if options else None
+    return best[amount]
+
+for coins in [[1, 5, 10, 25], [1, 3, 4]]:
+    bad = [a for a in range(1, 100) if len(biggest_first(a, coins)) &gt; len(fewest(a, coins))]
+    print(f"Coins {coins}: biggest first is beaten at", bad[:6] if bad else "no amount under 100")
+print("6 with [1, 3, 4]:", biggest_first(6, [1, 3, 4]), "versus", fewest(6, [1, 3, 4]))</textarea>
+</div>
+<p>The same thing happens with the knapsack problem: taking the most valuable item per kilogram first can leave room that a better combination would have used. <a href="#dynamic-programming">Dynamic Programming</a> and <a href="#advanced-lp">Advanced Linear Programming</a> solve it exactly.</p>
+
+<div class="quiz">
+  <div class="q"><p>A greedy rule finds the best answer on every example you try. What does that prove?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="Biggest-coin-first with coins 1, 3 and 4 works for 1, 2, 3, 4, 5, 7, 8 and more, and fails at 6. Passing examples can't show there's no failing one.">That it always finds the best answer.</button>
+    <button class="opt" data-right data-why="Examples can show a greedy rule is wrong, with one failing input, but never that it's right. For that you need a proof, such as an exchange argument that holds for every input.">Nothing yet: it needs a proof, like an exchange argument.</button>
+    <button class="opt" data-why="Greedy rules don't fail only on big inputs. Shortest-first scheduling fails on just three requests.">That it works for small inputs, and might fail only on big ones.</button>
+  </div>
+</div>
+
+<h2>Codes: what the digits cost</h2>
+<p>Back to codes. A code can be drawn as a tree: start at the top, go left for a 0 and right for a 1, and each letter is a leaf. Because letters are only at leaves, no letter's code is the start of another's, so a reader can always tell where one letter ends and the next begins. Such a code is called <b>prefix-free</b>.</p>
+<p>A letter's code is as long as its leaf is deep, and the letter costs that many digits every time it appears. So the whole message costs</p>
+\[ \text{digits} = \sum_x \text{count}(x) \times \text{depth}(x) \]
+<p class="say-it"><b>Say it:</b> “the digits are the sum, over every letter x, of the count of x times the depth of x.”</p>
+<pre class="code">digits = sum(counts[x] * len(codes[x]) for x in counts)</pre>
+<p>Fano's method decides the tree from the top down: the first split is made before anything is known about the levels below it, and it's never undone. In 1951, a student in Fano's class found a way to build the tree from the bottom up instead.</p>
+
+<h2>Huffman's method: join the two smallest</h2>
+<p>Take the two letters with the smallest counts, and join them under a new box whose count is their sum. From then on, treat the box like a letter. Repeat until one tree is left. Reading down the tree gives the codes.</p>
+<div data-walk="huffman"></div>
+<p>Each join adds one digit to the code of every letter below it, and the box's count is how many times those letters appear in all. So the total digits are the sum of the joined boxes' counts, 11 + 12 + 23 + 39 = 85. Here are both codes, checked:</p>
+<div class="py" data-title="Checking the codes">
+<textarea class="src">def prefix_free(codes):
+    """True if no letter's code is the start of another letter's code."""
+    cs = sorted(codes.values())
+    return all(not b.startswith(a) for a, b in zip(cs, cs[1:]))
+
+huffman_from_walk = {"A": "0", "E": "100", "B": "101", "C": "110", "D": "111"}
+for name, codes in [("Fano", fano(sorted(counts.items(), key=lambda kc: -kc[1]))), ("Huffman", huffman_from_walk)]:
+    print(f"{name}: {bits(codes, counts)} digits, prefix-free: {prefix_free(codes)}")
+
+# Decoding reads digits until they spell a whole code. With a prefix-free code there's never a doubt.
+message = "ABACADAE"
+sent = "".join(huffman_from_walk[ch] for ch in message)
+back, word = "", ""
+reverse = {v: k for k, v in huffman_from_walk.items()}
+for digit in sent:
+    word += digit
+    if word in reverse:
+        back, word = back + reverse[word], ""
+print(sent, "-&gt;", back)</textarea>
+</div>
+<p>Why joining the two smallest is right is another exchange argument. In a best tree, the deepest level has two leaves side by side. Swap the two letters with the smallest counts into those places. Each swap moves a less common letter down and a more common one up, which can't add digits. So some best tree has the two smallest as partners at the bottom, which is exactly what Huffman's first join assumes. After the join, the box is just a letter with their combined count, and the same argument applies to the smaller problem. One join at a time, the method never gives up a best tree.</p>
+<p>To find the two smallest counts quickly, again and again, keep the counts in a <b>heap</b>: Python's <code>heapq.heappush</code> adds one, and <code>heapq.heappop</code> takes out the smallest, each in about log₂ n steps. The <a href="#heaps">Heaps</a> chapter shows how it works inside.</p>
+
+<h3>Back to MIT</h3>
+<p>The student was David Huffman, and his method came out in the <i>Proceedings of the I.R.E.</i> in September 1952 as “A Method for the Construction of Minimum-Redundancy Codes.” Fano's split was greedy, and so was Huffman's join, but only Huffman's could be proved to give the fewest digits every time.</p>
+<p>The story of how he found it is Huffman's own, told to Gary Stix of <i>Scientific American</i> in 1991. As he told it, Fano gave the graduate class on information theory a choice between a final exam and a term paper, and the term paper was to find the most efficient binary code. Huffman worked on it for months, gave up, and decided to study for the final, and then, “Just as he was throwing his notes in the garbage, the solution came to him.” He said he might not have tried if he had known that Fano and Claude Shannon, who had founded the field, had struggled with it. That last part is in his telling, and so is the idea that Fano didn't mention it. What's on paper is the 1949 report and the 1952 paper.</p>
+<p>Huffman's codes are still one step of how computers squeeze files: the DEFLATE format, used in ZIP files and PNG images, codes its output with them.</p>
+<p class="source">Sources: D. A. Huffman, “<a href="https://doi.org/10.1109/JRPROC.1952.273898">A Method for the Construction of Minimum-Redundancy Codes</a>,” <i>Proceedings of the I.R.E.</i> 40(9), 1952; Gary Stix, “Profile: David A. Huffman. Encoding the ‘Neatness’ of Ones and Zeroes,” <i>Scientific American</i>, September 1991, quoted at length in Pivkina (above), for the term paper, the months, the garbage, and Fano and Shannon; P. Deutsch, “<a href="https://www.rfc-editor.org/rfc/rfc1951">DEFLATE Compressed Data Format Specification version 1.3</a>,” RFC 1951, 1996.</p>
+
+<h2>Your turn: Huffman codes</h2>
+<p>Write <code>huffman_codes(counts)</code>. It gets a dict from each letter to its count, and returns a dict from each letter to its code, a string of 0s and 1s, prefix-free and using as few digits in total as possible.</p>
+<p>Keep the counts in a heap as tuples, with a code dict for each tree: <code>(count, tiebreak, {letter: code so far})</code>. Pop the two smallest, put a 0 in front of every code in one and a 1 in front of every code in the other, and push the joined tree back. When two counts are equal, Python compares the next thing in the tuple, and it can't compare dicts: that's what the tiebreak number, from <code>itertools.count()</code>, is for. A message with only one letter still needs a one-digit code.</p>
+<div class="py exercise" data-title="Your turn: huffman_codes">
+<textarea class="src">import heapq, itertools
+
+def huffman_codes(counts):
+    """counts: {letter: how often it appears}, at least one letter. Return {letter: code}, codes made of
+    "0" and "1", none the start of another, using as few digits in total as possible."""
+    # Your code here</textarea>
+<pre class="tests">import heapq, random
+from booktest import expect, fail, line_budget, TooSlow
+
+def best_total(counts):
+    h = list(counts.values()); heapq.heapify(h); total = 0
+    if len(h) == 1:
+        return h[0]
+    while len(h) &gt; 1:
+        a, b = heapq.heappop(h), heapq.heappop(h)
+        total += a + b
+        heapq.heappush(h, a + b)
+    return total
+
+def fano_total(counts):
+    items = sorted(counts.items(), key=lambda kc: -kc[1])
+    def go(items, depth):
+        if len(items) == 1:
+            return items[0][1] * max(depth, 1)
+        total, run, best = sum(c for _, c in items), 0, None
+        for i in range(1, len(items)):
+            run += items[i - 1][1]
+            if best is None or abs(total - 2 * run) &lt; best[0]:
+                best = (abs(total - 2 * run), i)
+        return go(items[:best[1]], depth + 1) + go(items[best[1]:], depth + 1)
+    return go(items, 0)
+
+def check(counts, what=None):
+    what = what or str(counts)
+    try:
+        got = huffman_codes(dict(counts))
+    except TypeError as e:
+        if "&lt;" in str(e):
+            fail(f"huffman_codes({what}) crashed: {e}\n\nWhen two entries in the heap have the same count, "
+                 "Python compares the next thing in the tuple, and it can't compare dicts or trees. Put a "
+                 "tie-breaking number second in each tuple, from itertools.count().")
+        raise
+    if not isinstance(got, dict) or sorted(got) != sorted(counts):
+        fail(f"huffman_codes({what}) returned {got!r}. It should return a dict with a code for every letter.")
+    for k, code in got.items():
+        if not isinstance(code, str) or not code or set(code) - {"0", "1"}:
+            fail(f"huffman_codes({what}) gave {k} the code {code!r}. Each code should be a string of at least one "
+                 "digit, all 0s and 1s." + (" Even a single letter needs one digit to send." if len(counts) == 1 else ""))
+    cs = sorted(got.values())
+    for a, b in zip(cs, cs[1:]):
+        if b.startswith(a):
+            fail(f"huffman_codes({what}) returned {got}. The code {a!r} is the start of {b!r}, so a reader couldn't "
+                 "tell where one letter ends. Every letter should be a leaf of the tree, never a box on the way down.")
+    total, want = sum(counts[k] * len(got[k]) for k in counts), best_total(counts)
+    if total &gt; want:
+        hint = ("That's what Fano's splitting gives. Build the tree from the bottom instead: join the two smallest "
+                "counts, put the joined count back, and repeat."
+                if total == fano_total(counts) else
+                "Each time, take the two smallest counts, join them, and put the joined count back in with the others, "
+                "so it can be picked again.")
+        fail(f"huffman_codes({what}) returned {got}, which uses {total} digits; the fewest possible is {want}.\n\n{hint}")
+
+check({"A": 16, "B": 6, "C": 6, "D": 6, "E": 5})
+check({"A": 5})
+check({"A": 1, "B": 1})
+check({"x": 1, "y": 2, "z": 4, "w": 8, "v": 16})
+rnd = random.Random(1952)
+for trial in range(100):
+    letters = "ABCDEFGHIJKLMNOP"[: rnd.randint(1, 16)]
+    check({k: rnd.randint(1, 30) for k in letters})
+
+# The approach: 3,000 different symbols.
+counts = {f"s{i}": rnd.randint(1, 1000) for i in range(3000)}
+try:
+    got, lines = line_budget(huffman_codes, 300_000, counts)
+except TooSlow:
+    fail("With 3,000 symbols, your code ran more than 300,000 lines of Python, and the tests stopped it.\n\n"
+         "Finding the two smallest by looking through everything left takes about 3,000 steps each time, and "
+         "there are 2,999 joins. Keep the counts in a heap, with heapq.heappush and heapq.heappop, so the "
+         "smallest comes out in a few steps (the Heaps chapter shows how).")
+total = sum(counts[k] * len(got[k]) for k in counts)
+if total != best_total(counts):
+    fail("With 3,000 symbols, your code doesn't use the fewest digits.")
+print(f"3,000 symbols: your code ran {lines:,} lines of Python.")
+print("All tests passed.")</pre>
+<pre class="solution">
+import heapq, itertools
+
+def huffman_codes(counts):
+    if len(counts) == 1:
+        return {letter: "0" for letter in counts}       # one letter still needs a digit to send
+    tiebreak = itertools.count()                         # so equal counts never compare the dicts
+    heap = [(c, next(tiebreak), {letter: ""}) for letter, c in counts.items()]
+    heapq.heapify(heap)
+    while len(heap) &gt; 1:
+        c1, _, left = heapq.heappop(heap)                # the two smallest
+        c2, _, right = heapq.heappop(heap)
+        joined = {k: "0" + code for k, code in left.items()}
+        joined.update({k: "1" + code for k, code in right.items()})
+        heapq.heappush(heap, (c1 + c2, next(tiebreak), joined))
+    return heap[0][2]</pre>
+</div>

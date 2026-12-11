@@ -7,6 +7,7 @@ const SLICES = [
   // key: slice, part: the book's part (1-based) whose opening page zooms to it, title, three short theme lines
   { key: 'matching', part: 1, read: 'stable-matching', title: 'Matching', theme: ['Interns and hospitals,', 'without the race', 'to ask first'] },
   { key: 'multiplication', part: 2, read: 'divide-and-conquer', title: 'Multiplying', theme: ['Fewer than n² digit', 'multiplications, by', 'splitting in halves'] },
+  { key: 'codes', part: 2, read: 'greedy', title: 'Short codes', theme: ['Fewer digits for', 'common letters,', 'from the bottom up'] },
   { key: 'sorting', part: 2, read: 'sorting', title: 'Sorting', theme: ['Pivots, pockets,', 'and the limit on', 'comparing'] },
   { key: 'hashing', part: 3, read: 'hashing', title: 'Hash tables', theme: ['Fast lookups, and', 'attackers who fill', 'one bucket'] },
   { key: 'heaps', part: 3, read: 'heaps', title: 'Priority queues', theme: ['Always knowing', 'the smallest item', 'in O(log n)'] },
@@ -32,6 +33,10 @@ const RAW_EVENTS = [
     description: 'After a punched card was read, the sorting table told the operator which drawer to drop it in: sorting by pockets, with no comparing.', source: 'https://www.census.gov/about/history/bureau-history/census-innovations/technology/hollerith-machine.html' },
   { year: '1955', event: 'Sort first on the units column', people: 'IBM, and the sorter operators the manual never names', place: 'IBM, New York', state: 0, corp: 1, people_pow: 0, chapter: 'sorting', read: 'sorting',
     description: 'The 83 Sorter’s manual: radix sort, one column a pass at 1,000 cards a minute; 20,000 sales cards by six digits take two hours.', source: 'https://ibm1401.computerhistory.org/pictures/IBM_83_Sorter_Manual_of_Operation_222_6639_5.pdf' },
+  { year: '1949', event: 'Splitting messages into equally likely groups', people: 'Robert Fano', place: 'Research Laboratory of Electronics, MIT', state: 0, corp: 0, people_pow: 1, chapter: 'codes', read: 'greedy',
+    description: 'A report on measuring information, for telegraph, teletype and telemetering: shorter codes for common messages, by splitting top down. Not always the shortest code.', source: 'https://www.cs.nmsu.edu/historical-projects/Projects/18920140825Huffman.pdf' },
+  { year: '1952', event: 'Minimum-redundancy codes', people: 'David Huffman, a graduate student in Fano’s class', place: 'MIT', state: 0, corp: 0, people_pow: 1, chapter: 'codes', read: 'greedy',
+    description: 'Join the two rarest, again and again: always the fewest digits. The term-paper story is Huffman’s own, told in 1991.', source: 'https://doi.org/10.1109/JRPROC.1952.273898' },
   { year: '1962', event: 'Multiplying with three half-size products', people: 'credited to Anatoly Karatsuba; paper by Andrey Kolmogorov, perhaps with Yuri Ofman', place: 'Moscow State University', state: 0, corp: 0, people_pow: 1, chapter: 'multiplication',
     description: 'Three half-size multiplications instead of four, so multiplying takes fewer than n² steps. Karatsuba said, in 1995, that he found it at Kolmogorov’s 1960 seminar, and that Kolmogorov wrote the 1962 paper under the names Karatsuba and Ofman without telling him.', source: 'https://www.mathnet.ru/eng/dan26729' },
 
@@ -172,6 +177,7 @@ const CONNECTIONS = [
   { fromYear: '1805', fromEvent: 'Splitting a Fourier', toYear: '1965', toEvent: 'The fast Fourier', type: 'anticipates', note: 'The same splitting, 160 years earlier, found only after the FFT was famous.' },
   { fromYear: '1963', fromEvent: 'Detecting Soviet', toYear: '1965', toEvent: 'The fast Fourier', type: 'provokes', note: 'Garwin had Cooley program Tukey’s idea for the seismometer recordings.' },
   { fromYear: '1890', fromEvent: 'A sorting table', toYear: '1955', toEvent: 'Sort first on', type: 'builds_on', note: 'From drawers chosen by a card’s holes to a machine that drops cards in pockets by one column.' },
+  { fromYear: '1949', fromEvent: 'Splitting messages', toYear: '1952', toEvent: 'Minimum-redundancy', type: 'provokes', note: 'Fano’s top-down splitting wasn’t always shortest; Huffman built the tree bottom up.' },
   { fromYear: '1962', fromEvent: 'College Admissions', toYear: '1984', toEvent: 'The match was stable', type: 'builds_on', note: 'Roth found the match was largely Gale and Shapley’s algorithm, hospitals proposing.' },
   { fromYear: '1971', fromEvent: 'Cook', toYear: '1972', toEvent: 'Karp', type: 'builds_on', note: 'Karp’s reductions grow the tree from Cook’s root.' },
 ];
