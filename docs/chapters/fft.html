@@ -1,0 +1,337 @@
+<h1>The Fast Fourier Transform</h1>
+<p class="lede">A recording, of sound or of the ground shaking, is a long list of numbers, and the Fourier transform breaks it into the waves it's made of. Done directly, that takes n × n multiplications for n numbers. The fast Fourier transform, or FFT, does it in about n × log₂ n, by splitting the work in halves the way <a href="#divide-and-conquer">Divide and Conquer</a> does. The same trick multiplies huge numbers fast.</p>
+
+<div class="opener">
+<p>In the early 1960s the United States, Britain and the Soviet Union were trying to agree on a ban on testing nuclear weapons. What held it up was tests underground. The Soviet Union has frequent earthquakes, and without inspectors on the ground, there was no way to tell whether the shaking from inside it was an earthquake or a test. The United States and Britain wanted on-site inspections. The Soviet Union saw them as a way to spy. In 1963 the three countries signed a treaty that banned tests in the air, in space and under water, and left underground tests out.</p>
+<p>That year, at a meeting of President Kennedy's Science Advisory Committee, one of the topics was how to detect Soviet tests from outside the country. Richard Garwin, a physicist at IBM, had the idea, in the words of the IBM mathematician James Cooley, “of setting seismometers all around the Soviet Union.” A seismometer records the ground's shaking as a long list of numbers. The plan meant breaking every recording down into its waves, how much slow shaking and how much fast: a calculation called a <b>Fourier transform</b>. The recordings were long and there would be many of them. In Cooley's words, “the computing power at the time was not enough to process all of the signals.”</p>
+<p>Here is what a Fourier transform does, on a made-up recording small enough to see:</p>
+<div data-walk="reel-waves" data-caption="Three waves, each rising and falling a different number of times, add up to one recording. The bars at the end were worked out from the recording's 64 numbers alone, by the code below: they find each wave and its size."></div>
+<p>The direct way to do it takes, for each of n answers, a sum over all n numbers of the recording. That's n × n multiplications:</p>
+<div class="py" data-title="The direct way">
+<textarea class="src">import math, time
+
+def point(k, n):
+    # The point k/n of a turn round a circle, as a Python complex number. The next section explains these.
+    return complex(math.cos(2 * math.pi * k / n), math.sin(2 * math.pi * k / n))
+
+def transform_directly(x):
+    # One answer for each k, and each answer adds up all n numbers of the recording: n × n multiplications.
+    n = len(x)
+    return [sum(x[j] * point(j * k, n) for j in range(n)) for k in range(n)]
+
+def recording(n):
+    # The made-up recording from the picture: waves with 2, 5 and 11 rises and falls, sampled n times.
+    return [math.cos(2 * math.pi * 2 * t / n) + 0.6 * math.cos(2 * math.pi * 5 * t / n)
+            + 0.35 * math.cos(2 * math.pi * 11 * t / n) for t in range(n)]
+
+X = transform_directly(recording(64))
+print("How much of each wave, from 64 numbers:", {k: round(2 * abs(X[k]) / 64, 2) for k in (2, 5, 11)})
+
+for n in [128, 256, 512, 1024]:
+    start = time.perf_counter()
+    transform_directly(recording(n))
+    seconds = time.perf_counter() - start
+    print(f"n = {n:&gt;5,}: {n * n:&gt;9,} multiplications, {seconds:.2f} s")
+print(f"n = 8,192: {8192 * 8192:,} multiplications, about {seconds * 64:.0f} s, for one recording")</textarea>
+</div>
+<p>Doubling the length of the recording makes the work four times as big. The largest examples Cooley and Tukey later ran had 8,192 numbers each. At the 1963 meeting was John Tukey, a statistician at Princeton University, and he had been working on a way to do it with much less work. How can n answers, each of which depends on all n numbers, take much less than n × n work?</p>
+<p class="source">Sources: Office of the Historian, U.S. Department of State, “<a href="https://history.state.gov/milestones/1961-1968/limited-ban">The Limited Test Ban Treaty, 1963</a>,” for the inspections dispute, the frequent seismic activity, and what the treaty banned; James W. Cooley, <a href="https://ethw.org/Oral-History:James_W._Cooley">oral history</a> conducted by Andrew Goldstein, IEEE History Center, 1997, for Garwin's seismometers; Kathy Pretz, “<a href="https://spectrum.ieee.org/fft-algorithm-ieee-milestone">The 60-Year Old Algorithm Underlying Today's Tech</a>,” <i>IEEE Spectrum</i>, 2025, which quotes Cooley's oral history on the computing power; Engineering and Technology History Wiki, “<a href="https://ethw.org/Milestones:First_Demonstration_of_the_Fast_Fourier_Transform_(FFT),_1964">Milestones: First Demonstration of the Fast Fourier Transform (FFT), 1964</a>,” for the 1963 committee meeting, Tukey, and the examples of 2,048, 4,096 and 8,192 numbers. The recording in the picture is made up.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Picture the n points spaced evenly round a circle, and multiply them by adding their turns.</li>
+    <li>Say what the Fourier transform computes: a polynomial's values at those n points.</li>
+    <li>Split a polynomial into its even and odd halves, and explain why the halves need only half as many points.</li>
+    <li>Trace the FFT's butterflies by hand, code it, and show it does about n × log₂ n work.</li>
+    <li>Multiply polynomials and big numbers by going through their values, and say why that beats multiplying digit by digit.</li>
+    <li>Read, and say out loud, the notation: \(\omega\), \(\omega^k\), \(i\), \(p(z)\), \(a_j\), \(E(z^2)\), and \(\log_2 n\).</li>
+  </ul>
+</div>
+
+<h2>Points on a circle</h2>
+<p>The Fourier transform is built from points on a circle. Take the circle of radius 1 around the point (0, 0), and put n points evenly round it, starting at (1, 0). The first point after (1, 0), a 1/n of a turn round, is called ω, the Greek letter omega. The point k steps round is ω<sup>k</sup>.</p>
+<p>There's a way to multiply two points: multiply their distances from the centre, and add their angles. Every point on this circle is at distance 1, so multiplying two of them just adds their turns. That's where the powers come from: ω<sup>k</sup> really is ω multiplied by itself k times, k steps round.</p>
+<p>Points you can multiply this way are called <b>complex numbers</b>. A point (x, y) is written x + y<i>i</i>, where <i>i</i> is the point (0, 1), a quarter of a turn. Two quarter turns make a half turn, to (−1, 0), so <i>i</i> × <i>i</i> = −1. Python has complex numbers built in, and writes <i>i</i> as <code>1j</code>.</p>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(\omega\)</td><td>“omega”</td><td>The point 1/n of a turn round the circle from 1. <code>point(1, n)</code>.</td></tr>
+    <tr><td>\(\omega^k\)</td><td>“omega to the k”</td><td>The point k/n of a turn round: ω multiplied by itself k times. <code>point(k, n)</code>.</td></tr>
+    <tr><td>\(i\)</td><td>“i”</td><td>The point (0, 1), a quarter turn. Python writes it <code>1j</code>.</td></tr>
+    <tr><td>\(a_j\)</td><td>“a sub j”</td><td>The coefficient in position j, counting from 0: <code>a[j]</code>.</td></tr>
+    <tr><td>\(p(z)\)</td><td>“p of z”</td><td>The polynomial p's value at the point z: <code>p(z)</code>.</td></tr>
+    <tr><td>\(E(z^2)\)</td><td>“E of z squared”</td><td>The polynomial E's value at the point z × z.</td></tr>
+    <tr><td>\(\log_2 n\)</td><td>“log base two of n”</td><td>How many times n can be halved before it gets to 1: 3 for 8, 13 for 8,192.</td></tr>
+  </tbody>
+</table>
+</div>
+<div data-walk="fig-circle" data-caption="The 8 points for n = 8. Multiplying two points adds their turns."></div>
+\[ \omega^j \times \omega^k = \omega^{j+k} \]
+<p class="say-it"><b>Say it:</b> “omega to the j, times omega to the k, is omega to the j plus k.” j steps round, then k more.</p>
+<pre class="code">point(j, n) * point(k, n)   # the same point as point(j + k, n), up to rounding</pre>
+<p>Two facts from the picture do all the work later. Going all the way round gets back to the start, so ω<sup>n</sup> = 1. And half a turn lands on the opposite point, so ω<sup>k + n/2</sup> = −ω<sup>k</sup>. The <code>point</code> function from the opening makes these points; here they are, multiplied:</p>
+<div class="py" data-title="Multiplying points">
+<textarea class="src">def show(z):
+    # Python's way of writing a point, with the tiny errors from storing cos and sin as decimals rounded away.
+    x, y = round(z.real, 3) + 0.0, round(z.imag, 3) + 0.0
+    return f"{x:g}" if y == 0 else f"{y:g}j" if x == 0 else f"{x:g}{y:+g}j"
+
+w = point(1, 8)           # ω: an eighth of a turn
+print("ω       =", show(w))
+print("ω² × ω³ =", show(w**2 * w**3), "   ω⁵ =", show(point(5, 8)))
+print("ω⁴      =", show(w**4), "   (half a turn: -1)")
+print("ω⁸      =", show(w**8), "   (a whole turn: 1)")
+print("i × i   =", show(1j * 1j))</textarea>
+</div>
+
+<h2>The transform is a polynomial, at every point</h2>
+<p>Look back at <code>transform_directly</code>. Call the recording's numbers a<sub>0</sub>, a<sub>1</sub>, up to a<sub>n−1</sub>. Its kth answer adds up a<sub>j</sub> × ω<sup>jk</sup> for every j. And ω<sup>jk</sup> is (ω<sup>k</sup>)<sup>j</sup>, so the kth answer is the value of the polynomial with those numbers as its <b>coefficients</b>,</p>
+\[ p(z) = a_0 + a_1 z + a_2 z^2 + \cdots + a_{n-1} z^{n-1} \]
+<p class="say-it"><b>Say it:</b> “p of z is a-zero, plus a-one z, plus a-two z squared, and so on, up to a sub n minus one, times z to the n minus one.”</p>
+<pre class="code">def p(z):
+    return sum(a[j] * z ** j for j in range(n))</pre>
+<p>at the point z = ω<sup>k</sup>. So the Fourier transform is one polynomial, evaluated at all n points of the circle. Done directly, that's one multiplication per coefficient per point:</p>
+<div data-walk="fig-grid" data-caption="For n = 8: each row is one point, each column one coefficient, and each square one multiplication. A row adds up to p at that point."></div>
+<p>Every square in a row is a different power of the same point, and the whole table uses only 8 different points. The fast way avoids repeating work by splitting the polynomial.</p>
+
+<h2>Split into evens and odds</h2>
+<p>Put the coefficients in even positions in one polynomial, E, and the ones in odd positions in another, O. Then the terms of p with even powers of z make up E(z<sup>2</sup>). The terms with odd powers are z times O(z<sup>2</sup>):</p>
+<div data-walk="fig-split" data-caption="The 8 coefficients a₀ to a₇ split into E (even positions, blue) and O (odd positions, yellow), 4 each."></div>
+\[ p(z) = E(z^2) + z \times O(z^2) \]
+<p class="say-it"><b>Say it:</b> “p of z is E of z squared, plus z times O of z squared.”</p>
+<pre class="code">E, O = a[0::2], a[1::2]         # even positions, odd positions
+p(z) == E_at(z * z) + z * O_at(z * z)</pre>
+<p>E and O have half as many coefficients as p. But that only halves the work if they also need values at half as many points.</p>
+
+<div class="predict" data-key="fft-squares">
+  <p>p needs its value at all 8 points ω<sup>0</sup> to ω<sup>7</sup>, so E and O are needed at the squares of those 8 points. How many <i>different</i> points is that?</p>
+  <div class="reveal"><p><b>4.</b> Squaring a point doubles its turn, so a point and the one opposite it, half a turn further, have squares a whole turn apart: the same point. The 8 squares are the 4 points a quarter of a turn apart. Step through it below.</p></div>
+</div>
+
+<div data-walk="fig-squares"></div>
+<p>The 4 squares are the 4 points evenly spaced round the circle, so E and O are exactly the same problem, half the size: a polynomial with 4 coefficients, at the 4 points of its own circle. That's what lets the split happen again, and again, down to one coefficient.</p>
+<p>Putting the halves back together takes one pair of lines. ω<sup>k</sup> and the opposite point ω<sup>k + n/2</sup> = −ω<sup>k</sup> have the same square, ω<sup>2k</sup>, so they share E's and O's values there, and only the sign in front of O changes:</p>
+\[ p(\omega^k) = E(\omega^{2k}) + \omega^k \times O(\omega^{2k}) \qquad p(\omega^{k+n/2}) = E(\omega^{2k}) - \omega^k \times O(\omega^{2k}) \]
+<p class="say-it"><b>Say it:</b> “p at omega to the k is E at omega to the two k, plus omega to the k times O at omega to the two k. At the opposite point, it's the same, with minus instead of plus.”</p>
+<pre class="code">t = point(k, n) * O[k]
+out[k], out[k + n // 2] = E[k] + t, E[k] - t</pre>
+<p>One multiplication, by ω<sup>k</sup>, gives two of p's values. Drawn out, those two lines in and two lines out look like a butterfly, which is what everyone calls them.</p>
+
+<h2>The butterfly</h2>
+<p>Here's the whole FFT on the 8 coefficients 3, 1, 4, 1, 5, 9, 2, 6. Splitting into evens and odds, over and over, leaves the coefficients in the order down the left. Then each column of butterflies puts pieces back together: pieces of 2, then 4, then all 8.</p>
+<div data-walk="fft-butterfly"></div>
+<p>As code, the split is two recursive calls and the combining is a loop of butterflies. The FFT is the <a href="#divide-and-conquer">divide and conquer</a> of that chapter: split, solve both halves, combine.</p>
+<div class="py" data-title="The FFT">
+<textarea class="src">def fft(a, invert=False):
+    """The values of the polynomial with coefficients a at the n points of the circle, n = len(a), which
+    must be a power of 2. With invert=True, the points go round the other way."""
+    n = len(a)
+    if n == 1:
+        return [a[0]]                        # no z at all: the value is the number itself
+    E = fft(a[0::2], invert)                 # even positions, at the n/2 squared points
+    O = fft(a[1::2], invert)                 # odd positions, at the same n/2 points
+    out = [0] * n
+    for k in range(n // 2):
+        t = point(-k if invert else k, n) * O[k]
+        out[k] = E[k] + t                    # p(ω^k)
+        out[k + n // 2] = E[k] - t           # p(ω^(k + n/2)), the opposite point
+    return out
+
+a = [3, 1, 4, 1, 5, 9, 2, 6]
+print("FFT:     ", [show(v) for v in fft(a)])
+print("Directly:", [show(v) for v in transform_directly(a)])
+
+import time
+for n in [256, 1024, 8192, 65536]:
+    x = recording(n)
+    start = time.perf_counter()
+    fft(x)
+    fast = time.perf_counter() - start
+    if n &lt;= 1024:
+        start = time.perf_counter()
+        transform_directly(x)
+        slow = f"{time.perf_counter() - start:.3f} s"
+    else:
+        slow = "(too slow to wait for)"
+    print(f"n = {n:&gt;6,}: FFT {fast:.3f} s, directly {slow}")</textarea>
+</div>
+<p>A transform of n numbers does two transforms of n/2 numbers, and then n/2 butterflies, each of a multiplication, an addition and a subtraction. That's the same shape as merge sort:</p>
+\[ \text{work}(n) = 2 \times \text{work}(n/2) + n \quad\Longrightarrow\quad \text{work}(n) \approx n \times \log_2 n \]
+<p class="say-it"><b>Say it:</b> “the work for n is twice the work for n over two, plus n; so the work for n is about n times log base two of n.”</p>
+<pre class="code">steps = n * int(math.log2(n))   # n per column of butterflies, log₂ n columns</pre>
+<p>The picture is the butterfly walkthrough's last step: log₂ n columns of butterflies, each touching all n values once. The recursion-tree argument from <a href="#divide-and-conquer">Divide and Conquer</a> adds up the same thing level by level.</p>
+
+<div class="quiz">
+  <div class="q"><p>Why does the FFT use points spaced evenly round a circle, and not any n points?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="Complex numbers take more work to multiply than ordinary ones, not less. The circle matters because of what happens when you square its points.">Because complex numbers are faster to multiply.</button>
+    <button class="opt" data-right data-why="Squaring n evenly spaced points gives n/2 evenly spaced points, each twice. So E and O are the same problem at half the size, and they can be split again. For most sets of n points, the n squares are n different points, and splitting saves nothing.">Because their squares are half as many points, spaced evenly again, so the split can repeat.</button>
+    <button class="opt" data-why="Try it with the points 1, 2, 3 and 4: their squares, 1, 4, 9 and 16, are 4 different points, so E and O would each still need 4 values. Nothing gets halved.">Any n points would work; the circle just makes the pictures nicer.</button>
+  </div>
+</div>
+
+<h3>Back to 1963</h3>
+<p>That splitting was Tukey's idea. Garwin saw how widely it could be used, and asked IBM's research division for someone to program it. They sent him Cooley. Garwin didn't tell Cooley what it was for. As Cooley remembered it, Garwin “described another problem, looking for periodicities in the spin orientations of Helium-3 in a crystal.” Cooley, busy with other work, started the program in late 1963, by his own guess. The FFT was first run in 1964 at IBM's research center in Yorktown Heights, New York, in FORTRAN on an IBM 7094. Cooley and Tukey's paper came out in April 1965.</p>
+<p>Cooley and Tukey ran examples of 2,048, 4,096 and 8,192 numbers, and the FFT cut the work by factors of about 186, 341 and 630. Those are n × n divided by n × log₂ n:</p>
+<div class="py" data-title="186, 341 and 630">
+<textarea class="src">import math
+for n in [2048, 4096, 8192]:
+    print(f"n = {n:,}: n × n = {n * n:&gt;10,}, n × log₂ n = {n * int(math.log2(n)):&gt;7,}, "
+          f"ratio = {n * n / (n * math.log2(n)):.0f}")</textarea>
+</div>
+<p>The direct way grows four times bigger when n doubles, and the FFT a little over two times, so the gap keeps widening. In the 2025 IEEE article, Harold Stone, one of the people who proposed the IEEE milestone for the FFT, put the 1964 demonstration this way: “It was so fast that it could keep up with the seismic data.”</p>
+<p>Cooley and Tukey weren't the first. Their paper itself credited earlier related work by the statistician I. J. Good. Others later found the same splitting in older work. In 1942 G. C. Danielson and Cornelius Lanczos used it to analyse X-ray measurements of liquids. The times they reported were 10 minutes for 8 coefficients and 140 minutes for 64. In 1932 the statistician Frank Yates published a special case for analysing experiments. The earliest is Carl Friedrich Gauss, who worked it out around 1805 to calculate the orbits of asteroids, and never published it. It appeared only in his collected works, and in 1984 M. T. Heideman, D. H. Johnson and C. S. Burrus traced the FFT back to it.</p>
+<p>And Cooley and Tukey weren't the only ones in 1964 either. Gordon Sande, one of Tukey's students, in Cooley's words “picked up the idea and programmed it almost simultaneously as I did.” Sande published his version in 1966 with W. M. Gentleman. What made the FFT spread wasn't who found it first. It was a paper and a working program, arriving just as computers and electronic recordings were producing far more data than anyone could transform the direct way.</p>
+<p class="source">Sources: Cooley's oral history (above), for Garwin's other problem, the late-1963 start, and Sande; ETHW, “Milestones” (above), for Garwin's request to IBM, the IBM 7094, FORTRAN (from Garwin's recollection), Yorktown Heights, the three example sizes and the factors of about 186, 341 and 630, and Good; IBM Research, “<a href="https://research.ibm.com/blog/how-ibm-research-first-demonstrated-the-revolutionary-cooley-tukey-fft">How IBM Research first demonstrated the revolutionary Cooley-Tukey FFT</a>,” 2025; Pretz (above) for Stone's words; J. W. Cooley and J. W. Tukey, “<a href="https://doi.org/10.1090/S0025-5718-1965-0178586-1">An Algorithm for the Machine Calculation of Complex Fourier Series</a>,” <i>Mathematics of Computation</i> 19(90), April 1965; Daniel N. Rockmore, “<a href="https://doi.org/10.1109/5992.814659">The FFT: An Algorithm the Whole Family Can Use</a>,” <i>Computing in Science &amp; Engineering</i> 2(1), 2000 (<a href="https://math.dartmouth.edu/archive/m56s13/public_html/Rockmore1999CSE_FFT_review.pdf">preprint</a>), for the meeting's topic of offshore seismometers, Garwin's other problem, Cooley's other projects, Gauss's asteroid orbits and collected works, Yates, Danielson and Lanczos's times, which it quotes, and Gentleman and Sande's 1966 paper; G. C. Danielson and C. Lanczos, “<a href="https://doi.org/10.1016/S0016-0032(42)90767-1">Some Improvements in Practical Fourier Analysis and Their Application to X-ray Scattering from Liquids</a>,” <i>Journal of the Franklin Institute</i> 233(4), 1942; M. T. Heideman, D. H. Johnson and C. S. Burrus, “<a href="https://doi.org/10.1109/MASSP.1984.1162257">Gauss and the History of the Fast Fourier Transform</a>,” <i>IEEE ASSP Magazine</i> 1(4), 1984, and a longer version in <i><a href="https://doi.org/10.1007/BF00348431">Archive for History of Exact Sciences</a></i> 34, 1985.</p>
+
+<h2>Multiplying through the values</h2>
+<p>The FFT finds a polynomial's values from its coefficients. That's also the fast way to multiply polynomials, and big numbers too.</p>
+<p>Multiplying two polynomials coefficient by coefficient takes every coefficient of one times every coefficient of the other: n × n multiplications for two polynomials of n coefficients. But at any single point z, the product's value is just p(z) × q(z), one multiplication. So go through the values: transform both, multiply the values point by point, and transform back.</p>
+<p>Transforming back is the FFT again, with the points going round the other way, and then a division by n. It works because, for any k that isn't a multiple of n, the n points' kth powers are evenly spaced round the circle and add up to 0, so every term but the one you want cancels out.</p>
+<p>A whole number is a polynomial too: its digits are the coefficients, and z is 10. 12 is 2 + 1 × 10, digits [2, 1] with the ones first. Here's 12 × 13, through the values at the 4 points 1, <i>i</i>, −1 and −<i>i</i>:</p>
+<div data-walk="fig-multiply" data-caption="Digits in, ones first. The FFT gives each number's values at the 4 points; multiplying straight down gives the product's values; the FFT with the points going the other way, divided by 4, gives the product's coefficients."></div>
+<div class="py" data-title="Multiplying polynomials">
+<textarea class="src">def multiply_polys(p, q):
+    """The coefficients of p × q, through the values."""
+    want = len(p) + len(q) - 1               # how many coefficients the product has
+    size = 1
+    while size &lt; want:
+        size *= 2                            # the FFT needs a power of 2, and room for every coefficient
+    P = fft(p + [0] * (size - len(p)))
+    Q = fft(q + [0] * (size - len(q)))
+    back = fft([u * v for u, v in zip(P, Q)], invert=True)
+    return [round(v.real / size) for v in back][:want]
+
+print("12 × 13, digits ones first:", multiply_polys([2, 1], [3, 1]))
+print("99 × 99, digits ones first:", multiply_polys([9, 9], [9, 9]))</textarea>
+</div>
+<p>The product's coefficients can be bigger than 9, as 99 × 99's are. They still give the right number when each is multiplied by its power of 10: 81 + 162 × 10 + 81 × 100 = 9,801.</p>
+
+<div class="predict" data-key="fft-wrap">
+  <p><code>multiply_polys</code> picks a size of at least <code>len(p) + len(q) - 1</code>. What would go wrong with 12 × 13 if it used a size of 2, enough for each number's own digits?</p>
+  <div class="reveal"><p><b>The answer comes out as 57, not 156.</b> The product needs 3 coefficients, 6, 5 and 1, and 2 points can only pin down 2. With 2 points, 1 and −1, z<sup>2</sup> is 1 at both, so the coefficient of z<sup>2</sup> wraps round and adds onto the coefficient of 1: 6 + 1 = 7, then 5. That's 7 + 5 × 10 = 57.</p></div>
+</div>
+
+<p>Digit by digit, two n-digit numbers take n × n multiplications. <a href="#divide-and-conquer">Karatsuba's</a> splitting takes about n<sup>1.58</sup>. Going through the FFT takes about n × log₂ n, for three transforms and n multiplications of values. The FFT's values are decimals with tiny rounding errors, so this version stops being safe when the numbers are very long. Fast multiplication done exactly uses the same butterflies with whole-number arithmetic in place of points on a circle.</p>
+
+<h2>Your turn: multiply big numbers</h2>
+<p>Write <code>multiply(x, y)</code> for whole numbers x and y, 0 or more, using <code>fft</code> from this chapter, which is ready to use in the exercise. Turn each number into its digits, ones first; pick a size that's a power of 2 and at least the number of coefficients the product has; pad both with zeros; transform both; multiply the values; transform back with <code>invert=True</code>; and divide by the size and round. Python's whole numbers can do the carrying for you: add up each coefficient times its power of 10.</p>
+<div class="py exercise" data-title="Your turn: multiply">
+<textarea class="src">def multiply(x, y):
+    """x and y are whole numbers, 0 or more. Return x × y, worked out with fft from this chapter
+    (it's ready to use here), not with Python's own *."""
+    # Your code here</textarea>
+<pre class="tests">import math, random
+from booktest import expect, fail, line_budget, TooSlow
+
+def point(k, n):
+    return complex(math.cos(2 * math.pi * k / n), math.sin(2 * math.pi * k / n))
+
+def _fft(a, invert=False):
+    n = len(a)
+    if n == 1:
+        return [a[0]]
+    E, O = _fft(a[0::2], invert), _fft(a[1::2], invert)
+    out = [0] * n
+    for k in range(n // 2):
+        t = point(-k if invert else k, n) * O[k]
+        out[k], out[k + n // 2] = E[k] + t, E[k] - t
+    return out
+
+calls = [0]
+def fft(a, invert=False):
+    n = len(a)
+    if n == 0 or n &amp; (n - 1):
+        fail(f"fft was called with a list of length {n}. Its length has to be a power of 2 (1, 2, 4, 8, ...): "
+             "pad the digits with zeros.")
+    calls[0] += 1
+    return _fft(a, invert)
+
+def digits(x):
+    return [int(d) for d in reversed(str(x))]
+
+def mistake(x, y, size_rule="enough", divide=True, back=True):
+    # What a multiply with one common slip would return, so the tests can name the slip.
+    a, b = digits(x), digits(y)
+    want = len(a) + len(b) - 1 if size_rule == "enough" else max(len(a), len(b))
+    size = 1
+    while size &lt; want:
+        size *= 2
+    A, B = _fft(a + [0] * (size - len(a))), _fft(b + [0] * (size - len(b)))
+    c = _fft([u * v for u, v in zip(A, B)], invert=back)
+    return sum(round(v.real / (size if divide else 1)) * 10 ** i for i, v in enumerate(c))
+
+def check(x, y):
+    calls[0] = 0
+    got = multiply(x, y)
+    if calls[0] == 0:
+        fail(f"multiply({x}, {y}) didn't call fft. Turn each number's digits into coefficients, take both "
+             "numbers' values with fft, multiply the values, and transform back with fft(..., invert=True).")
+    if got == x * y:
+        if not isinstance(got, int):
+            fail(f"multiply({x}, {y}) returned {got!r}, which is a {type(got).__name__}. Return a whole number: "
+                 "round each coefficient with round(v.real / size), which gives an int.")
+        return
+    if isinstance(got, complex) or isinstance(got, float):
+        fail(f"multiply({x}, {y}) returned {got!r}. The transform's values are complex numbers with tiny errors, "
+             "so take each coefficient's real part, divide by the size, and round it to a whole number.")
+    if got == mistake(x, y, size_rule="max"):
+        fail(f"multiply({x}, {y}) returned {got}, but it should be {x * y}.\n\nThe product has more digits than "
+             "either number: len(a) + len(b) - 1 coefficients. If the size is too small, the top coefficients "
+             "wrap round and land on the bottom ones. Pad to a power of 2 that's at least len(a) + len(b) - 1.")
+    if got == mistake(x, y, divide=False):
+        fail(f"multiply({x}, {y}) returned {got}, but it should be {x * y}.\n\nTransforming back with "
+             "invert=True gives each coefficient times the size. Divide by the size.")
+    if got == mistake(x, y, back=False):
+        fail(f"multiply({x}, {y}) returned {got}, but it should be {x * y}.\n\nTo get coefficients back from "
+             "values, call fft with invert=True, so the points go round the other way.")
+    fail(f"multiply({x}, {y}) returned {got}, but it should be {x * y}.\n\nCheck the digits go in ones first "
+         "(reversed(str(x))), that each digit's coefficient goes back times 10 to the power of its position, "
+         "and that both numbers are padded to the same size.")
+
+# 1. The chapter's example, then the small cases.
+check(12, 13)
+check(99, 99)
+check(7, 8)
+check(0, 12345)
+check(1, 1)
+check(10, 100)
+
+# 2. Random numbers of different lengths.
+rnd = random.Random(1965)
+for trial in range(60):
+    check(rnd.randrange(10 ** rnd.randint(1, 40)), rnd.randrange(10 ** rnd.randint(1, 40)))
+check(10 ** 50 - 1, 10 ** 50 - 1)
+
+# 3. The approach: two 2,000-digit numbers. Digit by digit is 4,000,000 small multiplications; the FFT
+#    needs three transforms of size 4,096.
+x, y = rnd.randrange(10 ** 1999, 10 ** 2000), rnd.randrange(10 ** 1999, 10 ** 2000)
+calls[0] = 0
+try:
+    got, lines = line_budget(multiply, 2_000_000, x, y)
+except TooSlow:
+    fail("With two 2,000-digit numbers, your code ran more than 2,000,000 lines of Python, and the tests "
+         "stopped it.\n\nMultiplying digit by digit takes 2,000 × 2,000 = 4,000,000 steps. Use fft three times "
+         "instead: once for each number, and once with invert=True to get the product's coefficients back.")
+if got != x * y:
+    fail("With two 2,000-digit numbers, your product is wrong. Is the size at least len(a) + len(b) - 1?")
+print(f"Two 2,000-digit numbers: your code ran {lines:,} lines of Python.")
+print("All tests passed.")</pre>
+<pre class="solution">
+def multiply(x, y):
+    a = [int(d) for d in reversed(str(x))]   # digits, ones first: the coefficients
+    b = [int(d) for d in reversed(str(y))]
+    want = len(a) + len(b) - 1
+    size = 1
+    while size &lt; want:
+        size *= 2
+    A = fft(a + [0] * (size - len(a)))
+    B = fft(b + [0] * (size - len(b)))
+    c = fft([u * v for u, v in zip(A, B)], invert=True)
+    coeffs = [round(v.real / size) for v in c]
+    return sum(coef * 10 ** i for i, coef in enumerate(coeffs))   # Python's whole numbers do the carrying</pre>
+</div>

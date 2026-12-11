@@ -22,6 +22,12 @@ const SLICES = [
 
 const RAW_EVENTS = [
   // Multiplying
+  { year: '1805', event: 'Splitting a Fourier series to find asteroid orbits', people: 'Carl Friedrich Gauss', place: 'Germany; printed only in his collected works', state: 0, corp: 0, people_pow: 1, chapter: 'multiplication', read: 'fft',
+    description: 'The FFT’s even-and-odd splitting, worked out to interpolate asteroid orbits and never published by Gauss himself. Heideman, Johnson and Burrus traced the FFT back to it in 1984.', source: 'https://doi.org/10.1007/BF00348431' },
+  { year: '1963', event: 'Detecting Soviet underground tests from outside', people: 'President Kennedy’s Science Advisory Committee, including John Tukey and Richard Garwin', place: 'Washington, D.C.', state: 1, corp: 0, people_pow: 0, chapter: 'multiplication', read: 'fft',
+    description: 'A test-ban treaty needed a way to tell underground tests from earthquakes without inspections. Garwin’s idea was seismometers all around the Soviet Union, and transforming their recordings needed far more computing than there was.', source: 'https://ethw.org/Oral-History:James_W._Cooley' },
+  { year: '1965', event: 'The fast Fourier transform', people: 'James Cooley and John Tukey; Gordon Sande programmed it at almost the same time', place: 'IBM Research, Yorktown Heights, and Princeton University', state: 1, corp: 1, people_pow: 0, chapter: 'multiplication', read: 'fft',
+    description: 'Transforming 8,192 numbers with about 630 times less work. Garwin, at IBM, had Cooley program Tukey’s idea, telling him it was for a helium-3 crystal rather than for detecting nuclear tests.', source: 'https://doi.org/10.1090/S0025-5718-1965-0178586-1' },
   { year: '1962', event: 'Multiplying with three half-size products', people: 'credited to Anatoly Karatsuba; paper by Andrey Kolmogorov, perhaps with Yuri Ofman', place: 'Moscow State University', state: 0, corp: 0, people_pow: 1, chapter: 'multiplication',
     description: 'Three half-size multiplications instead of four, so multiplying takes fewer than n² steps. Karatsuba said, in 1995, that he found it at Kolmogorov’s 1960 seminar, and that Kolmogorov wrote the 1962 paper under the names Karatsuba and Ofman without telling him.', source: 'https://www.mathnet.ru/eng/dan26729' },
 
@@ -159,6 +165,8 @@ const CONNECTIONS = [
   { fromYear: '1944', fromEvent: 'Internships two years', toYear: '1949', toEvent: 'Twelve hours', type: 'builds_on', note: 'Stopping early offers started a race to answer fast.' },
   { fromYear: '1949', fromEvent: 'Twelve hours', toYear: '1952', toEvent: 'The intern match', type: 'provokes', note: 'The scramble over deadlines led to a central clearinghouse.' },
   { fromYear: '1952', fromEvent: 'The intern match', toYear: '1984', toEvent: 'The match was stable', type: 'builds_on', note: 'Roth studied the match’s method.' },
+  { fromYear: '1805', fromEvent: 'Splitting a Fourier', toYear: '1965', toEvent: 'The fast Fourier', type: 'anticipates', note: 'The same splitting, 160 years earlier, found only after the FFT was famous.' },
+  { fromYear: '1963', fromEvent: 'Detecting Soviet', toYear: '1965', toEvent: 'The fast Fourier', type: 'provokes', note: 'Garwin had Cooley program Tukey’s idea for the seismometer recordings.' },
   { fromYear: '1962', fromEvent: 'College Admissions', toYear: '1984', toEvent: 'The match was stable', type: 'builds_on', note: 'Roth found the match was largely Gale and Shapley’s algorithm, hospitals proposing.' },
   { fromYear: '1971', fromEvent: 'Cook', toYear: '1972', toEvent: 'Karp', type: 'builds_on', note: 'Karp’s reductions grow the tree from Cook’s root.' },
 ];

@@ -24,8 +24,7 @@
 
     { slug: 'divide-and-conquer', part: 1, title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
       plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
-    { slug: 'fft', part: 1, adv: true, title: 'The Fast Fourier Transform', blurb: 'Multiplying polynomials in O(n log n) by evaluating them at the roots of unity.', stories: ['1965: Cooley and Tukey’s FFT, motivated partly, by Cooley’s own later account, by detecting Soviet nuclear tests (government + company): check against a source other than Cooley', '1805: Gauss’s unpublished version'], walks: ['fft-butterfly'],
-      plan: ['Polynomials as coefficients and as values', 'Roots of unity, drawn on the circle', 'The FFT’s divide and conquer, as a butterfly', 'Multiplying big numbers with the FFT'] },
+    { slug: 'fft', part: 1, adv: true, title: 'The Fast Fourier Transform', blurb: 'Breaking a recording into waves in about n log n steps, by splitting a polynomial into evens and odds; then multiplying big numbers the same way.', walks: ['fig-fft'] },
     { slug: 'randomized', part: 1, title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', stories: ['1946–49: the Monte Carlo method at Los Alamos (government). Ulam’s story of thinking of it on a car ride is his own recollection. Documented: Klara von Neumann wrote the code, in her handwriting, for the first Monte Carlo run on ENIAC in April 1948, and ran it and later runs (Haigh, Priestley and Rope, IEEE Annals of the History of Computing, 2014: https://www.tomandmaria.com/Tom/Writing/LosAlamosBetsOnENIAC.pdf)'], walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
     { slug: 'sorting', part: 1, title: 'Sorting', blurb: 'Why no comparison sort beats n log n, and how counting and radix sort get around it by not comparing.', stories: ['1890: Hollerith’s tabulating machines for the US census, the start of punched-card sorting and an ancestor of radix sort (government)', '2015: formal verification finds a bug in Timsort, Python’s sort (people; arrow to Reasoning)'], walks: ['decision-tree', 'radix-sort'],
       plan: ['Insertion, merge and quicksort side by side', 'The decision tree: every comparison sort is one', 'Why the tree needs height n log n', 'Counting sort', 'Radix sort, digit by digit', 'Which sort to reach for'] },
@@ -68,7 +67,7 @@
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['history', 'reasoning', 'stable-matching', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
+  let READY = new Set(['history', 'reasoning', 'stable-matching', 'divide-and-conquer', 'fft', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {
