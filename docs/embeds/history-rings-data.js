@@ -21,12 +21,12 @@ const SLICES = [
 
 const RAW_EVENTS = [
   // Multiplying
-  { year: '1960', event: 'Karatsuba multiplies with three half-size products', people: 'Anatoly Karatsuba', place: 'Soviet Union', state: 0, corp: 0, people_pow: 1, chapter: 'multiplication',
-    description: 'Schoolbook multiplication splits into four half-size multiplications; Karatsuba found a way to get by with three, so multiplying takes fewer than n² steps.', source: '' },
+  { year: '1962', event: 'Multiplying with three half-size products', people: 'credited to Anatoly Karatsuba; paper by Andrey Kolmogorov, perhaps with Yuri Ofman', place: 'Moscow State University', state: 0, corp: 0, people_pow: 1, chapter: 'multiplication',
+    description: 'Three half-size multiplications instead of four, so multiplying takes fewer than n² steps. Karatsuba said, in 1995, that he found it at Kolmogorov’s 1960 seminar, and that Kolmogorov wrote the 1962 paper under the names Karatsuba and Ofman without telling him.', source: 'https://www.mathnet.ru/eng/dan26729' },
 
   // Sorting
-  { year: '1959', event: 'Hoare thinks of quicksort', people: 'Tony Hoare', place: 'Moscow', state: 0, corp: 0, people_pow: 1, chapter: 'sorting',
-    description: 'A graduate student translating Russian by computer wanted a sentence’s words in alphabetical order, so the dictionary on tape could be read in one pass. His published paper already suggested a random pivot.', source: 'https://doi.org/10.1093/comjnl/5.1.10' },
+  { year: '1961', event: 'Quicksort published', people: 'credited to Tony Hoare', place: 'Elliott Brothers, London', state: 0, corp: 1, people_pow: 0, chapter: 'sorting',
+    description: 'Published while Hoare was a programmer at Elliott Brothers; the 1962 paper already suggested a random pivot. His story that he thought of it as a student in Moscow in 1959 is his own, told later.', source: 'https://doi.org/10.1093/comjnl/5.1.10' },
   { year: '1991', event: 'A standard qsort stalls on an organ-pipe list', people: 'Allan Wilks; Rick Becker', place: 'Bell Labs, New Jersey', state: 0, corp: 1, people_pow: 0, chapter: 'sorting',
     description: 'A sort that should have taken minutes ran for hours, on the input 1, 2, …, n, n, …, 2, 1. The C library’s qsort had worked for almost twenty years.', source: 'https://doi.org/10.1002/spe.4380231105' },
   { year: '1993', event: 'Engineering a Sort Function', people: 'Jon Bentley; Doug McIlroy', place: 'Bell Labs, New Jersey', state: 0, corp: 1, people_pow: 0, chapter: 'sorting',
@@ -71,6 +71,8 @@ const RAW_EVENTS = [
     description: 'Two depth-first searches, the second on the reversed graph, find every strongly connected component. Applied to data flow analysis in compilers.', source: 'https://doi.org/10.1016/0898-1221(81)90008-0' },
 
   // Shortest routes
+  { year: '1957', event: 'Shortest routes in a report for the US Army', people: 'M. Leyzorek; R. S. Gray; A. A. Johnson; W. C. Ladew; S. R. Meaker Jr.; R. M. Petry; R. N. Seitz', place: 'Case Institute of Technology, Cleveland', state: 1, corp: 0, people_pow: 0, chapter: 'shortest-paths',
+    description: 'For the Combat Development Department of the Army Electronic Proving Ground: a method equivalent to Dijkstra’s, two years before his paper. Several people found such methods independently.', source: 'https://ems.press/books/dms/251/4930' },
   { year: '1959', event: 'A note on two problems in connexion with graphs', people: 'Edsger Dijkstra', place: 'Netherlands', state: 0, corp: 0, people_pow: 1, chapter: 'shortest-paths',
     description: 'Grow outward from the start, finishing one place at a time: always the closest place reached but not yet finished.', source: 'https://doi.org/10.1007/BF01386390' },
   { year: '2006', event: 'Shortest paths on the whole US road map', people: 'DIMACS Implementation Challenge', place: 'Rutgers University, New Jersey', state: 0, corp: 0, people_pow: 1, chapter: 'shortest-paths', read: 'heaps',
@@ -116,7 +118,7 @@ const RAW_EVENTS = [
 // Arrows. Inside a slice: one improvement building on another. Across slices: an idea from one problem
 // unlocking another. fromEvent / toEvent match the start of an event's title.
 const CONNECTIONS = [
-  { fromYear: '1959', fromEvent: 'Hoare', toYear: '1991', toEvent: 'A standard qsort', type: 'builds_on', note: 'The C library’s qsort was a quicksort with a fixed pivot rule.' },
+  { fromYear: '1961', fromEvent: 'Quicksort published', toYear: '1991', toEvent: 'A standard qsort', type: 'builds_on', note: 'The C library’s qsort was a quicksort with a fixed pivot rule.' },
   { fromYear: '1991', fromEvent: 'A standard qsort', toYear: '1993', toEvent: 'Engineering', type: 'provokes', note: 'The stalled sort sent Bentley and McIlroy looking for a better one.' },
   { fromYear: '1993', fromEvent: 'Engineering', toYear: '1999', toEvent: 'A killer', type: 'builds_on', note: 'Every fixed pivot rule has an input that defeats it; McIlroy showed how to build one for any of them.' },
   { fromYear: '2003', fromEvent: 'Hash flooding', toYear: '2011', toEvent: 'The flood', type: 'builds_on', note: 'The advisory called the 2011 attack “practically identical” to the one from 2003.' },
@@ -126,6 +128,7 @@ const CONNECTIONS = [
   { fromYear: '1957', fromEvent: 'Percolation', toYear: '2000', toEvent: 'Percolation measured', type: 'builds_on', note: 'Newman and Ziff measured the threshold that Broadbent and Hammersley’s question asks for.' },
   { fromYear: '1964', fromEvent: 'Union–find, for', toYear: '1975', toEvent: 'Union–find costs', type: 'builds_on', note: 'Tarjan worked out what the structure really costs.' },
   { fromYear: '1975', fromEvent: 'Union–find costs', toYear: '2000', toEvent: 'Percolation measured', type: 'enables', note: 'Weighted union–find with path compression is what makes their method linear.' },
+  { fromYear: '1957', fromEvent: 'Shortest routes in', toYear: '1959', toEvent: 'A note on two', type: 'anticipates', note: 'An equivalent method, found independently, two years before Dijkstra’s paper.' },
   { fromYear: '1959', fromEvent: 'A note on two', toYear: '2006', toEvent: 'Shortest paths on', type: 'builds_on', note: 'The classic way to find shortest routes, run on 24 million intersections.' },
   { fromYear: '1964', fromEvent: 'Heapsort', toYear: '2006', toEvent: 'Shortest paths on', type: 'enables', note: 'With a heap as its to-do list, Dijkstra’s algorithm takes seconds on the map instead of a week.' },
   { fromYear: '1926', fromEvent: 'On a minimal', toYear: '1956', toEvent: 'The shortest spanning', type: 'competes', note: 'Kruskal knew Borůvka’s paper and called its construction inferior to his own.' },

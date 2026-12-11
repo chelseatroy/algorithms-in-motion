@@ -98,7 +98,8 @@ for n in [1_000, 10_000, 100_000]:
 </div>
 
 <h2>Karatsuba multiplication</h2>
-<p>Schoolbook multiplication of two \(n\)-digit numbers takes about \(n^2\) single-digit multiplications. Splitting each number into halves doesn't help on its own: it makes four half-size multiplications, and four calls on halves is the thick-outer-rings tree, with \(4^{\log_2 n} = n^2\) leaves, the same \(n^2\). In 1960, Anatoly Karatsuba found a way to get by with <b>three</b>.</p>
+<p>Schoolbook multiplication of two \(n\)-digit numbers takes about \(n^2\) single-digit multiplications. Splitting each number into halves doesn't help on its own: it makes four half-size multiplications, and four calls on halves is the thick-outer-rings tree, with \(4^{\log_2 n} = n^2\) leaves, the same \(n^2\). The method credited to Anatoly Karatsuba gets by with <b>three</b>.</p>
+<p class="aside">Here's how Karatsuba told it, <a href="https://www.mathnet.ru/eng/tm1120">in 1995</a>. In the fall of 1960, Andrey Kolmogorov started a seminar at Moscow State University and conjectured that multiplying two n-digit numbers needs about n² steps. Karatsuba, a student of 23, says he found a faster method exactly one week later. He told Kolmogorov, who presented it at the next meeting himself, and then the seminar stopped. In 1962 Kolmogorov wrote a short paper about it, perhaps with Yuri Ofman, and published it under the names <a href="https://www.mathnet.ru/eng/dan26729">Karatsuba and Ofman</a>. Karatsuba says he learned the paper existed when he was handed the reprints. So the man the method is named after says he didn't write the paper with his name on it. Exactly one week? That's his account too, and I'd take it the way I take every story like it.</p>
 
 <div data-walk="karatsuba"></div>
 

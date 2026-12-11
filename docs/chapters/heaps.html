@@ -83,7 +83,7 @@ print(f"slot {i} holds {heap[i]}; its children hold {heap[2*i + 1]} and {heap[2*
 # Pop everything: the smallest comes out each time, so the items come out sorted.
 print("popped in order:", [heapq.heappop(heap) for _ in range(8)])</textarea>
 </div>
-<p>Popping everything returns the items in sorted order, so a heap is also a sorting algorithm: <b>heapsort</b>, n pops at O(log n) each, O(n log n) in all. The heap was invented for exactly this: J. W. J. Williams published it in 1964 as “<a href="https://doi.org/10.1145/512274.3734138">Algorithm 232: Heapsort</a>.”</p>
+<p>Popping everything returns the items in sorted order, so a heap is also a sorting algorithm: <b>heapsort</b>, n pops at O(log n) each, O(n log n) in all. The heap was first published for exactly this: J. W. J. Williams published it in 1964 as “<a href="https://doi.org/10.1145/512274.3734138">Algorithm 232: Heapsort</a>.”</p>
 
 <div class="quiz">
   <div class="q"><p>A min-heap holds 1,000 items in slots 0 to 999. Where can the largest item be?</p></div>
