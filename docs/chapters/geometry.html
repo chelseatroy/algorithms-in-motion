@@ -1,0 +1,311 @@
+<h1>Computational Geometry</h1>
+<p class="lede">Many questions about maps and shapes come down to points and lines. Which pump is nearest to this house? What is the smallest fence around these points? Do any two of these roads cross? This chapter answers them with one small calculation, the direction of a turn, and builds three tools on it: the convex hull, the sweep line, and the Voronoi diagram, which divides a map into regions by which point is nearest.</p>
+
+<div class="opener">
+<p>In late summer 1854, cholera killed hundreds of people within a few streets of Golden Square in London. The physician John Snow believed cholera spread through drinking water. Most authorities believed it spread through bad air from rotting matter, and he set out to persuade them otherwise. He mapped the deaths house by house, with the public pumps where people drew their water.</p>
+<div data-walk="reel-snow" data-caption="The deaths and pumps from Snow's map, as digitized in 1992. The shaded region is everywhere closer, in a straight line, to the Broad Street pump than to any other pump."></div>
+<p>The map alone did not settle it. Edmund Parkes, a respected cholera authority, read it the other way: the deaths were “scattered all round this nearly in a circle, becoming less numerous as the exterior of the circle is approached. This certainly looks more like the effect of an atmospheric cause than any other.” So for the parish's Cholera Inquiry Committee, Snow added a line to his map: “The inner dotted line on the map shows the various points which have been found by careful measurement to be at an equal distance by the nearest road from the pump in Broad Street and the surrounding pumps.” Bad air would not stop at that line. He reported that “the deaths either very much diminish, or cease altogether, at every point where it becomes decidedly nearer to go to another pump than to the one in Broad Street.”</p>
+<div class="py" data-title="Which pump is nearest to each death?">
+<textarea class="src">from collections import Counter
+from snow import PUMPS, DEATHS
+
+def nearest_pump(x, y):
+    """The pump closest to (x, y) in a straight line. (Snow measured walking distance along the streets.)"""
+    return min(PUMPS, key=lambda p: (p[1] - x) ** 2 + (p[2] - y) ** 2)[0]
+
+counts = Counter(nearest_pump(x, y) for x, y in DEATHS)
+print(f"{len(DEATHS)} deaths, {len(PUMPS)} pumps. Deaths by nearest pump:")
+for name, c in counts.most_common(5):
+    print(f"  {name:&lt;14} {c:&gt;3}")
+print(f"Asking every pump about every death: {len(DEATHS) * len(PUMPS):,} distance calculations")</textarea>
+</div>
+<p class="source">Sources: J. Snow's report to the Cholera Inquiry Committee, 1855, quoted on the <a href="https://epi-snow.ph.ucla.edu/Stream2_BSPoutbreak_a.html">UCLA John Snow site</a>; E. A. Parkes, quoted in H. Brody, M. R. Rip, P. Vinten-Johansen, N. Paneth and S. Rachman, “<a href="https://doi.org/10.1016/S0140-6736(00)02442-9">Map-making and Myth-making in Broad Street: The London Cholera Epidemic, 1854</a>,” <i>The Lancet</i> 356, 2000 (<a href="https://epi-snow.ph.ucla.edu/Stream2_BSPoutbreak_f.html">reprinted on the UCLA site</a>). Data: digitized in 1992 by Rusty Dodson at the NCGIA, distributed by Waldo Tobler and in the R package <a href="https://vincentarelbundock.github.io/Rdatasets/doc/HistData/Snow.deaths.html">HistData</a>.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Tell whether three points turn left, turn right or lie on a line, with one formula and no division.</li>
+    <li>Use that to test whether two segments cross.</li>
+    <li>Find the convex hull of n points in time proportional to n log n, with Andrew's monotone chain.</li>
+    <li>Sweep a line across the plane to find a crossing among n segments without checking every pair.</li>
+    <li>Build Voronoi cells by cutting along bisectors, and say how the Delaunay triangulation relates to them.</li>
+    <li>Read, and say out loud, the notation: \((x, y)\), \(\overrightarrow{ab}\), \(|ab|\).</li>
+  </ul>
+</div>
+
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(a = (a_x, a_y)\)</td><td>“a is the point a x, a y”</td><td>A point, written in code as the tuple <code>(ax, ay)</code>.</td></tr>
+    <tr><td>\(\overrightarrow{ab}\)</td><td>“the vector from a to b”</td><td>How far to go from a to reach b: \((b_x - a_x,\; b_y - a_y)\).</td></tr>
+    <tr><td>\(|ab|\)</td><td>“the distance from a to b”</td><td>The straight-line length: <code>math.dist(a, b)</code>.</td></tr>
+    <tr><td>\(\text{orient}(a, b, c)\)</td><td>“orient of a, b, c”</td><td>Positive for a left turn, negative for a right turn, 0 for a straight line.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Which way does it turn?</h2>
+<p>Walk from a to b, then on to c. Do you turn left or right? Almost every geometric algorithm asks this question, and it can be answered exactly, using only multiplication and subtraction.</p>
+<div data-walk="fig-orient"></div>
+\[ \text{orient}(a, b, c) = (b_x - a_x) \times (c_y - a_y) - (b_y - a_y) \times (c_x - a_x) \]
+<p class="say-it"><b>Say it:</b> “orient of a, b, c equals b x minus a x, times c y minus a y, minus b y minus a y, times c x minus a x.”</p>
+<pre class="code">(b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])</pre>
+<p>It's twice the area of the triangle a, b, c, with a sign: positive when the corners go counterclockwise. With whole-number coordinates there's no rounding at all, so “exactly on the line” is really 0. Two segments cross when each one's ends lie on opposite sides of the other's line, which is four turn tests.</p>
+<div class="py" data-title="Turns and crossings">
+<textarea class="src">def orient(a, b, c):
+    """Positive if a → b → c turns left (counterclockwise), negative if it turns right, 0 if they're on one line.
+    It's the cross product of b − a and c − a: twice the signed area of the triangle a, b, c."""
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+print(orient((0, 0), (4, 0), (4, 3)), "  left turn")
+print(orient((0, 0), (4, 0), (4, -3)), " right turn")
+print(orient((0, 0), (4, 0), (8, 0)), "   straight on")
+
+def segments_cross(p, q, r, s):
+    """Do segments pq and rs cross? Each one's ends must lie on opposite sides of the other's line."""
+    return orient(p, q, r) * orient(p, q, s) &lt; 0 and orient(r, s, p) * orient(r, s, q) &lt; 0
+
+print("(0,0)-(4,4) and (0,4)-(4,0) cross:", segments_cross((0, 0), (4, 4), (0, 4), (4, 0)))
+print("(0,0)-(1,1) and (2,0)-(3,1) cross:", segments_cross((0, 0), (1, 1), (2, 0), (3, 1)))</textarea>
+</div>
+
+<h2>The convex hull</h2>
+<p>The convex hull of a set of points is the smallest convex shape that contains them all: stretch a rubber band around the points and let it go. Ronald Graham (1972) found it by sorting the points by angle around the lowest one. A. M. Andrew (1979) sorted them left to right instead, which needs only turn tests. Build the lower edge of the hull left to right, keeping a chain of points. Before adding each new point, pop points off the chain until the last two points and the new one turn left. Then do the same right to left for the upper edge.</p>
+<div data-walk="convex-hull"></div>
+<p>Each point is pushed once and popped at most once, so after sorting the two passes take time proportional to n. Sorting takes n log n, so the whole method does too.</p>
+
+<h2>Sweeping a line</h2>
+<p>Do any two of n segments cross? Checking every pair takes n × (n − 1) / 2 tests. Michael Shamos and Dan Hoey (1976) swept a vertical line across the plane from left to right. At any moment the line cuts some segments, in order from bottom to top. Two segments that cross must be next to each other in that order just before they cross, so only neighbours need checking. Neighbours change only when a segment starts or ends.</p>
+<div data-walk="sweep"></div>
+<p>With 2n events and a few checks per event, the sweep does about n checks instead of n²/2. Keep the order in a balanced search tree (<a href="#search-trees">Search Trees</a>) and each event takes log n steps. The code below uses a plain list instead, which is simpler and still makes few checks. Jon Bentley and Thomas Ottmann (1979) extended the sweep to report every crossing, not just the first.</p>
+<div class="py" data-title="A sweep over 2,000 segments">
+<textarea class="src">import random, bisect
+
+def any_crossing(segments):
+    """Shamos and Hoey's sweep: move a vertical line left to right, keeping the segments it currently cuts in order
+    from bottom to top. Two segments can only cross after being neighbours in that order, so check only neighbours.
+    Each segment is ((x1, y1), (x2, y2)) with x1 &lt; x2. Returns a crossing pair, or None. (No two ends share an x.)"""
+    events = []
+    for i, (p, q) in enumerate(segments):
+        events.append((p[0], 0, i))      # left end: the segment starts
+        events.append((q[0], 1, i))      # right end: it stops
+    events.sort()
+    def y_at(i, x):
+        (x1, y1), (x2, y2) = segments[i]
+        return y1 + (y2 - y1) * (x - x1) / (x2 - x1)
+    def cross(i, j):
+        return segments_cross(*segments[i], *segments[j])
+    active, checks = [], 0               # segment numbers, bottom to top
+    for x, kind, i in events:
+        if kind == 0:
+            pos = bisect.bisect([y_at(j, x) for j in active], y_at(i, x))
+            active.insert(pos, i)
+            for j in active[max(0, pos - 1):pos] + active[pos + 1:pos + 2]:
+                checks += 1
+                if cross(i, j):
+                    return (i, j), checks
+        else:
+            pos = active.index(i)
+            active.pop(pos)
+            if 0 &lt; pos &lt; len(active):
+                checks += 1
+                if cross(active[pos - 1], active[pos]):
+                    return (active[pos - 1], active[pos]), checks
+    return None, checks
+
+rnd = random.Random(1976)
+n = 2000
+segs = []
+for k in range(n):                       # n short, flat, stacked segments that don't cross...
+    x = rnd.uniform(0, 100)
+    segs.append(((x, k + rnd.random() * 0.1), (x + rnd.uniform(1, 30), k + rnd.random() * 0.1)))
+print("No crossings:", any_crossing(segs), f"(every pair would be {n * (n - 1) // 2:,} checks)")
+segs[700] = ((10.5, 690.0), (90.5, 710.0))  # ...then one that climbs across twenty others
+print("One steep segment:", any_crossing(segs))</textarea>
+</div>
+
+<h2>Voronoi cells, and back to Broad Street</h2>
+<p>The region closer to one point than to any other is that point's Voronoi cell. Closer to a than to b is one side of the line that cuts ab in half at a right angle, its perpendicular bisector. So a's cell is what's left of the map after cutting along a's bisector with every other point.</p>
+\[ \text{cell}(a) = \{\, p : |pa| \le |pb| \text{ for every other point } b \,\} \]
+<p class="say-it"><b>Say it:</b> “the cell of a is the set of points p such that the distance from p to a is at most the distance from p to b, for every other point b.”</p>
+<pre class="code">all(math.dist(p, a) &lt;= math.dist(p, b) for b in points if b != a)</pre>
+<div class="py" data-title="Voronoi cells of the 13 pumps">
+<textarea class="src">def clip(poly, a, b):
+    """Keep the part of the polygon closer to point a than to point b: cut it along their perpendicular bisector."""
+    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    side = lambda p: (p[0] - mx) * dx + (p[1] - my) * dy     # negative on a's side
+    out = []
+    for i, p in enumerate(poly):
+        q = poly[(i + 1) % len(poly)]
+        sp, sq = side(p), side(q)
+        if sp &lt;= 0:
+            out.append(p)
+        if sp * sq &lt; 0:                                      # the edge crosses the bisector
+            t = sp / (sp - sq)
+            out.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+    return out
+
+def area(poly):
+    return abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(poly, poly[1:] + poly[:1]))) / 2
+
+def voronoi_cell(i, sites, box):
+    """Site i's Voronoi cell: the box, cut by the bisector with every other site."""
+    cell = box
+    for j, s in enumerate(sites):
+        if j != i:
+            cell = clip(cell, sites[i], s)
+    return cell
+
+box = [(8, 4), (20, 4), (20, 19), (8, 19)]
+sites = [(x, y) for _, x, y in PUMPS]
+for i, (name, _, _) in enumerate(PUMPS):
+    cell = voronoi_cell(i, sites, box)
+    if name in ("Broad St", "So Soho", "Crown Chapel"):
+        inside = sum(nearest_pump(x, y) == name for x, y in DEATHS)
+        print(f"{name:&lt;13} cell: {len(cell)} corners, area {area(cell):5.1f}, {inside} deaths inside")</textarea>
+</div>
+<p>Join every pair of points whose cells share a side, and you get the Delaunay triangulation, named for Boris Delaunay, who studied it in 1934. Its triangles are the ones whose circle through all three corners has no other point inside. Steven Fortune (1987) built the whole Voronoi diagram with a sweep line in time proportional to n log n. The slow version below checks every triple, which is fine for 13 pumps.</p>
+<div data-walk="fig-voronoi"></div>
+<div class="py" data-title="The Delaunay triangulation, slowly">
+<textarea class="src">from itertools import combinations
+
+def in_circle(a, b, c, d):
+    """Positive if d is inside the circle through a, b, c (given counterclockwise)."""
+    rows = [(p[0] - d[0], p[1] - d[1]) for p in (a, b, c)]
+    m = [(x, y, x * x + y * y) for x, y in rows]
+    return (m[0][0] * (m[1][1] * m[2][2] - m[2][1] * m[1][2]) - m[0][1] * (m[1][0] * m[2][2] - m[2][0] * m[1][2])
+            + m[0][2] * (m[1][0] * m[2][1] - m[2][0] * m[1][1]))
+
+def delaunay_slow(pts):
+    """Every triangle whose circumcircle has no other point inside. Checks all triples: fine for 13 pumps."""
+    tris = []
+    for a, b, c in combinations(range(len(pts)), 3):
+        if orient(pts[a], pts[b], pts[c]) == 0:
+            continue
+        if orient(pts[a], pts[b], pts[c]) &lt; 0:
+            b, c = c, b
+        if all(in_circle(pts[a], pts[b], pts[c], pts[d]) &lt;= 0 for d in range(len(pts)) if d not in (a, b, c)):
+            tris.append((a, b, c))
+    return tris
+
+tris = delaunay_slow(sites)
+edges = {tuple(sorted(e)) for t in tris for e in [(t[0], t[1]), (t[1], t[2]), (t[0], t[2])]}
+print(f"{len(tris)} Delaunay triangles, {len(edges)} edges")
+b = [p[0] for p in PUMPS].index("Broad St")
+print("Broad St's Delaunay neighbours, which are exactly the pumps whose cells touch its cell:")
+print("  ", sorted(PUMPS[j][0] for e in edges if b in e for j in e if j != b))</textarea>
+</div>
+<p>Snow's dotted line was the boundary of the Broad Street pump's cell, measured by walking along the streets, not in a straight line. Historians have called his second map the first known use of the idea. The map did not lead him to the pump, though. Brody and his co-authors show that both versions were drawn after the pump handle had been removed, on 8 September 1854, to make a case he had already made on foot, house by house. And another member of the Inquiry Committee, Henry Whitehead, a young curate who had doubted Snow, found what may have started the outbreak. Sarah Lewis, who lived at 40 Broad Street, had soaked the soiled nappies of her five-month-old daughter Frances in water that she then emptied into a cesspool. That cesspool turned out to be less than three feet from the well. Whitehead later showed that deaths were already falling before the handle came off.</p>
+<p class="source">Sources: Brody and others (above), and the UCLA John Snow site on <a href="https://epi-snow.ph.ucla.edu/Stream2_BSPoutbreak_e.html">Whitehead and the first case</a>; R. L. Graham, “<a href="https://doi.org/10.1016/0020-0190(72)90045-2">An Efficient Algorithm for Determining the Convex Hull of a Finite Planar Set</a>,” 1972; A. M. Andrew, “<a href="https://doi.org/10.1016/0020-0190(79)90072-3">Another Efficient Algorithm for Convex Hulls in Two Dimensions</a>,” 1979; M. I. Shamos and D. Hoey, “<a href="https://doi.org/10.1109/SFCS.1976.16">Geometric Intersection Problems</a>,” 1976; J. L. Bentley and T. A. Ottmann, “<a href="https://doi.org/10.1109/TC.1979.1675432">Algorithms for Reporting and Counting Geometric Intersections</a>,” 1979; S. Fortune, “<a href="https://doi.org/10.1007/BF01840357">A Sweepline Algorithm for Voronoi Diagrams</a>,” 1987.</p>
+
+<h2>Your turn: the convex hull</h2>
+<p>Write <code>convex_hull(points)</code> with Andrew's method. Remove repeated points and sort the rest. Build the lower chain left to right, popping while the last two points and the new one don't turn left (orient ≤ 0). Build the upper chain the same way, right to left. Join them, dropping the last point of each, since it's the first point of the other. Return the corners counterclockwise, starting from the lowest point, or the leftmost of the lowest if several tie.</p>
+<div class="py exercise" data-title="Your turn: convex_hull">
+<textarea class="src">def convex_hull(points):
+    """Return the corners of the convex hull, counterclockwise, starting from the lowest point (leftmost if tied).
+    Leave out points in the middle of a hull edge. points is a list of (x, y) tuples, possibly with repeats.
+    orient(a, b, c) from earlier in the chapter is available."""
+    # Your code here</textarea>
+<pre class="tests">import random, math
+from itertools import combinations
+from booktest import fail, line_budget, TooSlow
+
+def brute(points):
+    pts = sorted(set(points))
+    if len(pts) &lt;= 2:
+        return pts
+    corners = []
+    for p in pts:
+        # p is a corner if it's not inside or on a segment/triangle of the others
+        others = [q for q in pts if q != p]
+        on = any(orient(a, b, p) == 0 and min(a[0], b[0]) &lt;= p[0] &lt;= max(a[0], b[0]) and min(a[1], b[1]) &lt;= p[1] &lt;= max(a[1], b[1])
+                 for a, b in combinations(others, 2))
+        inside = any((orient(a, b, p) &gt; 0) == (orient(b, c, p) &gt; 0) == (orient(c, a, p) &gt; 0) and 0 not in (orient(a, b, p), orient(b, c, p), orient(c, a, p))
+                     for a, b, c in combinations(others, 3) if orient(a, b, c) != 0)
+        if not on and not inside:
+            corners.append(p)
+    cx = sum(x for x, _ in corners) / len(corners); cy = sum(y for _, y in corners) / len(corners)
+    corners.sort(key=lambda p: math.atan2(p[1] - cy, p[0] - cx))
+    start = min(range(len(corners)), key=lambda i: (corners[i][1], corners[i][0]))
+    return corners[start:] + corners[:start]
+
+def check(points, label):
+    got = convex_hull(list(points))
+    want = brute(points)
+    if got is None:
+        fail(f"convex_hull({label}) returned None. Return the list of corners.")
+    got = [tuple(p) for p in got]
+    if got == want:
+        return
+    if sorted(got) == sorted(want) and len(got) &gt; 2:
+        if got == [want[0]] + want[:0:-1]:
+            fail(f"convex_hull({label}) returned {got}: the right corners, but clockwise. Expected {want}.\n\n"
+                 "Keep a point only while the chain makes left turns: pop while orient(chain[-2], chain[-1], p) &lt;= 0.")
+        fail(f"convex_hull({label}) returned the right corners in the wrong order or from the wrong start: {got}. Expected {want}.\n\n"
+             "Go counterclockwise, starting from the lowest point (the leftmost of the lowest, if several tie).")
+    extra = [p for p in got if p not in want]
+    missing = [p for p in want if p not in got]
+    if len(set(got)) &lt; len(got):
+        fail(f"convex_hull({label}) returned {got}, which repeats a point. Expected {want}.\n\n"
+             "Remove repeated input points first (sorted(set(points))), and when joining the two halves, drop the last "
+             "point of each: it's the first point of the other.")
+    if extra and all(any(orient(a, b, p) == 0 for a, b in zip(want, want[1:] + want[:1])) for p in extra):
+        fail(f"convex_hull({label}) returned {got}, including {extra}, which lie in the middle of a hull edge. Expected {want}.\n\n"
+             "Pop when the turn is straight as well as when it's right: orient(...) &lt;= 0, not &lt; 0.")
+    fail(f"convex_hull({label}) returned {got}. Expected {want}." + (f" Missing corners: {missing}." if missing else "")
+         + (f" Not corners: {extra}." if extra else ""))
+
+check([(0, 0), (4, 0), (4, 4), (0, 4)], "a square")
+check([(0, 0), (4, 0), (4, 4), (0, 4), (2, 2), (1, 3)], "a square with two points inside")
+check([(2, 2), (0, 4), (4, 0), (0, 0), (4, 4)], "a square given out of order, with its centre")
+check([(0, 0), (2, 0), (4, 0), (4, 4), (0, 4), (0, 2)], "a square with points in the middle of two edges")
+check([(1, 1)], "a single point")
+check([(1, 1), (1, 1), (1, 1)], "one point three times")
+check([(0, 0), (3, 1)], "two points")
+check([(0, 0), (1, 1), (2, 2), (3, 3)], "four points on one line")
+check([(0, 0), (4, 0), (4, 4), (0, 4)] * 2, "a square, every corner twice")
+check([(5, 1), (3, 0), (6, 3), (0, 2), (3, 5), (1, 4)], "a hexagon whose lowest point isn't leftmost")
+check([(0, 1), (1, 0), (2, 0), (3, 1)], "a shape with two lowest points")
+for seed in range(25):
+    rnd = random.Random(seed)
+    pts = [(rnd.randint(0, 6), rnd.randint(0, 6)) for _ in range(rnd.randint(3, 14))]
+    check(pts, f"{len(pts)} random grid points (seed {seed}): {pts}")
+
+from snow import DEATHS
+hull = convex_hull(list(DEATHS))
+print(f"The hull of Snow's 578 deaths has {len(hull)} corners.")
+
+rnd = random.Random(1979)
+ring = [(i, i * i) for i in range(-1500, 1500)]   # points on a parabola: every one is a corner
+rnd.shuffle(ring)
+try:
+    got, lines = line_budget(convex_hull, 200_000, ring)
+except TooSlow:
+    fail("3,000 points on a curve (all of them corners) ran more than 200,000 lines of Python, and the tests stopped it.\n\n"
+         "Sort the points once, then build each half of the hull in one pass: each point is pushed once and popped at "
+         "most once. Wrapping around the hull one corner at a time looks at every point for every corner.")
+if len(got) != len(ring):
+    fail(f"Every one of the 3,000 points on the curve is a corner, but convex_hull returned {len(got)}.")
+print(f"3,000 points on a curve in {lines:,} lines of Python.")
+print("All tests passed.")</pre>
+<pre class="solution">
+def convex_hull(points):
+    pts = sorted(set(points))
+    if len(pts) &lt;= 2:
+        return pts
+    def half(seq):
+        chain = []
+        for p in seq:
+            while len(chain) &gt;= 2 and orient(chain[-2], chain[-1], p) &lt;= 0:
+                chain.pop()                      # chain[-1] is not a left turn: not on the hull
+            chain.append(p)
+        return chain
+    lower, upper = half(pts), half(reversed(pts))
+    hull = lower[:-1] + upper[:-1]               # each half ends where the other begins
+    start = min(range(len(hull)), key=lambda i: (hull[i][1], hull[i][0]))
+    return hull[start:] + hull[:start]</pre>
+</div>
