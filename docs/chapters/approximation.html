@@ -1,0 +1,255 @@
+<h1>Approximation Algorithms</h1>
+<p class="lede"><a href="#np-completeness">NP-Completeness</a> showed that for many problems nobody knows a fast method that always finds the best answer. This chapter's methods are fast and settle for close: each comes with a proof that its answer is never worse than some fixed factor, such as twice the best. The trick is that the proof never needs the best answer itself, only a bound the best answer can't beat.</p>
+
+<div class="opener">
+<p>In 1966, Ron Graham at Bell Telephone Laboratories wrote about computers built from several identical processors working in parallel. “It is generally true,” he wrote, “that a set of tasks may be processed in less time by following this type of multiprocessing.” Bell Labs engineers were writing about how to control such machines. A natural rule hands out the work. Keep a list of the tasks in some order; some tasks must wait for others to finish; whenever a processor is free, it takes the first task on the list that's ready to start.</p>
+<p>But “it is known,” Graham wrote, “that in multiprocessing systems composed of many identical processing units operating in parallel, certain timing anomalies may occur; e.g., an increase in the number of processing units can cause an increase in the total length of time needed to process a fixed set of tasks.” He credited the first examples to P. Richards, in a 1960 report, and thanked G. K. Manacher, “who originally brought these questions to my attention.” Here is such an anomaly, run with the rule above:</p>
+<div data-walk="reel-anomaly" data-caption="Nine tasks, the same list, the same rule. With three processors, everything is done at time 12. With four, the long task T9 starts later and everything is done at 15."></div>
+<p>If a sensible rule can get worse with more help, how far from the best schedule can it be?</p>
+<p class="source">Source: R. L. Graham, “<a href="https://doi.org/10.1002/j.1538-7305.1966.tb01709.x">Bounds for Certain Multiprocessing Anomalies</a>,” <i>Bell System Technical Journal</i> 45(9), November 1966 (<a href="https://vtda.org/pubs/BSTJ/vol45-1966/articles/bstj45-9-1563.pdf">a scan</a>), for the quotation, the rule, the credit to Richards and Manacher, and the reference to B. P. Ochsner's “Controlling a Multiprocessor System,” <i>Bell Laboratories Record</i>, 1966. The nine-task example is ours, checked by the code below.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Prove that Graham's list rule finishes within 2 − 1/m times the best schedule, using lower bounds instead of the best schedule.</li>
+    <li>Pick k centers by going farthest first, and prove the radius is at most twice the best.</li>
+    <li>Turn a minimum spanning tree into a tour at most twice the shortest.</li>
+    <li>Run greedy set cover and say why it can use about ln n times too many sets.</li>
+    <li>Read, and say out loud, the notation: \(\omega\), \(\omega_0\), \(\sum\), \(\max\), \(H(n)\), \(\ln n\).</li>
+  </ul>
+</div>
+
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(\omega\)</td><td>“omega”</td><td>Graham's letter for when the last task finishes, with the rule's schedule.</td></tr>
+    <tr><td>\(\omega_0\)</td><td>“omega nought”</td><td>When the last task finishes in the best possible schedule.</td></tr>
+    <tr><td>\(t_j\), \(m\)</td><td>“t j”, “m”</td><td>How long task j takes; how many processors.</td></tr>
+    <tr><td>\(\sum_j t_j\)</td><td>“the sum over j of t j”</td><td>All the work added up: <code>sum(times)</code>.</td></tr>
+    <tr><td>\(\max_j t_j\)</td><td>“the max over j of t j”</td><td>The longest task: <code>max(times)</code>.</td></tr>
+    <tr><td>\(H(n)\)</td><td>“H of n”, the n-th harmonic number</td><td>\(1 + \frac12 + \frac13 + \cdots + \frac1n\): <code>sum(1 / i for i in range(1, n + 1))</code>.</td></tr>
+    <tr><td>\(\ln n\)</td><td>“natural log of n”</td><td>The power e must be raised to, to get n: <code>math.log(n)</code>. H(n) is within 1 of it.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Compare with what the best can't beat</h2>
+<p>Finding the best schedule is NP-hard, so there's no hope of computing ω₀ to compare with. But two things are certain about it, at least when the tasks don't wait on each other. The best schedule can't finish before the work is spread evenly, and it can't finish before the longest task does:</p>
+\[ \omega_0 \;\ge\; \frac{1}{m}\sum_j t_j \qquad\text{and}\qquad \omega_0 \;\ge\; \max_j t_j \]
+<p class="say-it"><b>Say it:</b> “omega nought is at least one over m times the sum over j of t j, and at least the max over j of t j.”</p>
+<pre class="code">best &gt;= sum(times) / m and best &gt;= max(times)</pre>
+<p>Now look at the rule's last task to finish, of length t. When it started, every processor was busy, or it would have started sooner. So it started no later than the other work divided by m, and</p>
+\[ \omega \;\le\; \frac{1}{m}\sum_j t_j + \left(1 - \frac{1}{m}\right) t \;\le\; \omega_0 + \left(1 - \frac{1}{m}\right)\omega_0 = \left(2 - \frac{1}{m}\right)\omega_0 \]
+<p class="say-it"><b>Say it:</b> “omega is at most one over m times the total, plus one minus one over m times t, which is at most two minus one over m, times omega nought.”</p>
+<pre class="code">finish &lt;= (2 - 1 / m) * best</pre>
+<p>Graham proved the same factor, 2 − 1/m, with tasks that wait on each other too, and showed examples that come as close to it as you like. Any list, any order: never worse than twice the best.</p>
+<div class="py" data-title="Graham's rule, the anomaly, and the bound">
+<textarea class="src">import random, itertools, math
+
+def list_schedule(times, before, order, m):
+    """Graham's rule: whenever a processor is free, it takes the first task in the list whose predecessors are all
+    finished. times: {task: how long}; before: {task: tasks that must finish first}. Returns (finish time, log)."""
+    free_at = [0] * m
+    done_at, started, log, t = {}, set(), [], 0
+    while len(started) &lt; len(times):
+        for p in range(m):
+            if free_at[p] &lt;= t:
+                for task in order:
+                    ready = all(q in done_at and done_at[q] &lt;= t for q in before.get(task, ()))
+                    if task not in started and ready:
+                        started.add(task)
+                        done_at[task] = free_at[p] = t + times[task]
+                        log.append((p, task, t, t + times[task]))
+                        break
+        t = min(x for x in free_at + list(done_at.values()) if x &gt; t)   # jump to the next moment something finishes
+    return max(done_at.values()), log
+
+times = {1: 3, 2: 2, 3: 2, 4: 2, 5: 4, 6: 4, 7: 4, 8: 4, 9: 9}
+before = {9: {1}, 5: {4}, 6: {4}, 7: {4}, 8: {4}}
+for m in [3, 4]:
+    finish, log = list_schedule(times, before, list(times), m)
+    print(f"{m} processors: everything done at time {finish}")
+
+# Independent tasks: compare with two things no schedule can beat.
+rnd = random.Random(1966)
+worst = 0
+for trial in range(2_000):
+    m = rnd.randint(2, 5)
+    t = {i: rnd.randint(1, 20) for i in range(rnd.randint(1, 12))}
+    finish, _ = list_schedule(t, {}, list(t), m)
+    lower = max(sum(t.values()) / m, max(t.values()))   # the average load, and the longest task
+    worst = max(worst, finish / lower / (2 - 1 / m))
+print(f"Worst (finish / lower bound) / (2 - 1/m) over 2,000 random cases: {worst:.3f}  (never above 1)")</textarea>
+</div>
+
+<h2>k centers, farthest first</h2>
+<p>Put k fire stations among n towns so the farthest any town is from its nearest station, the <b>radius</b>, is as small as possible. That's NP-hard too. Teofilo Gonzalez's rule of 1985: pick any town, then repeatedly add the town farthest from every station so far.</p>
+<div data-walk="k-center"></div>
+<p>The proof uses the same move: a bound the best can't beat. When the rule stops, the next town it would pick is at distance r from every station, and the k stations plus that town are k + 1 towns, all at least r apart. With only k stations, some station serves two of them, so the best radius is at least r/2:</p>
+\[ r \;\le\; 2 \times r_{\text{best}} \]
+<p class="say-it"><b>Say it:</b> “r is at most two times r best.”</p>
+<pre class="code">radius &lt;= 2 * best_radius</pre>
+<div class="py" data-title="Farthest first, against the best">
+<textarea class="src">def farthest_first(points, k):
+    """Gonzalez's greedy k-center: start anywhere, then keep adding the point farthest from every center so far."""
+    centers = [points[0]]
+    near = [math.dist(p, centers[0]) for p in points]          # each point's distance to its nearest center
+    while len(centers) &lt; k:
+        i = max(range(len(points)), key=near.__getitem__)
+        centers.append(points[i])
+        near = [min(d, math.dist(p, points[i])) for d, p in zip(near, points)]
+    return centers, max(near)
+
+def best_radius(points, k):
+    """Try every set of k centers: the true optimum, for small cases only."""
+    return min(max(min(math.dist(p, c) for c in cs) for p in points) for cs in itertools.combinations(points, k))
+
+worst = 0
+for trial in range(200):
+    pts = [(rnd.randint(0, 100), rnd.randint(0, 100)) for _ in range(rnd.randint(3, 10))]
+    k = rnd.randint(1, min(4, len(pts)))
+    _, r = farthest_first(pts, k)
+    opt = best_radius(pts, k)
+    worst = max(worst, r / opt if opt else 1)
+print(f"Worst greedy radius / best radius over 200 random cases: {worst:.3f}  (never above 2)")</textarea>
+</div>
+<p>Dorit Hochbaum and David Shmoys gave another factor-2 method the same year, and showed that, unless P = NP, no fast method can promise better than 2.</p>
+
+<h2>A tour from a spanning tree</h2>
+<p>Back to the traveling salesman, when distances obey the triangle rule: going straight from a to c is never longer than going through b. Remove one link from the best tour and you get a spanning tree, so the <a href="#mst">minimum spanning tree</a> is shorter than the best tour. Walk around the tree, then skip cities you've seen.</p>
+<div data-walk="tsp-mst"></div>
+\[ \text{tour} \;\le\; 2 \times \text{tree} \;\le\; 2 \times \text{best tour} \]
+<p class="say-it"><b>Say it:</b> “the tour is at most two times the tree, which is at most two times the best tour.”</p>
+<pre class="code">length(points, tour) &lt;= 2 * tree &lt;= 2 * best</pre>
+<div class="py" data-title="The tree tour">
+<textarea class="src">def mst_tour(points):
+    """Build a minimum spanning tree (Prim), walk around it, and skip cities already visited."""
+    n = len(points)
+    parent, in_tree, cost = [None] * n, [False] * n, [math.inf] * n
+    cost[0] = 0
+    children = {i: [] for i in range(n)}
+    for _ in range(n):
+        u = min((i for i in range(n) if not in_tree[i]), key=cost.__getitem__)
+        in_tree[u] = True
+        if parent[u] is not None:
+            children[parent[u]].append(u)
+        for v in range(n):
+            if not in_tree[v] and math.dist(points[u], points[v]) &lt; cost[v]:
+                cost[v], parent[v] = math.dist(points[u], points[v]), u
+    tour, stack = [], [0]
+    while stack:                                   # visiting in this order is the walk around the tree, with repeats skipped
+        u = stack.pop()
+        tour.append(u)
+        stack.extend(reversed(children[u]))
+    return tour, sum(cost)
+
+def length(points, tour):
+    return sum(math.dist(points[tour[i]], points[tour[i - 1]]) for i in range(len(tour)))
+
+worst = 0
+for trial in range(100):
+    pts = [(rnd.randint(0, 100), rnd.randint(0, 100)) for _ in range(rnd.randint(3, 8))]
+    tour, tree = mst_tour(pts)
+    best = min(length(pts, (0,) + p) for p in itertools.permutations(range(1, len(pts))))
+    worst = max(worst, length(pts, tour) / best)
+print(f"Worst MST-tour / best tour over 100 random cases: {worst:.3f}  (never above 2)")</textarea>
+</div>
+
+<h2>Greedy set cover</h2>
+<p>A list of sets, each a group of elements; choose as few sets as possible so every element is in at least one. The greedy rule: repeatedly pick the set that covers the most elements not yet covered. It can be fooled:</p>
+<div data-walk="fig-trap" data-caption="Fourteen elements. The two dashed green halves cover them with 2 sets. Greedy first takes the red block, 8 new elements, more than either half’s 7; then the yellow block (4 new), then the blue (2 new): 3 sets."></div>
+<p>But not by much. David Johnson in 1974, László Lovász in 1975 and Vašek Chvátal in 1979 showed that greedy never uses more than H(d) times the fewest sets, where d is the size of the biggest set:</p>
+\[ \text{greedy} \;\le\; H(d) \times \text{best}, \qquad H(d) = 1 + \frac12 + \frac13 + \cdots + \frac1d \approx \ln d \]
+<p class="say-it"><b>Say it:</b> “greedy is at most H of d times best, where H of d is one plus a half plus a third, up to one over d, about the natural log of d.”</p>
+<pre class="code">len(greedy_cover(universe, sets)) &lt;= harmonic(max(map(len, sets))) * best_cover(universe, sets)</pre>
+<p>The idea of the proof: charge each pick's cost of 1 evenly to the elements it newly covers. When k elements are still uncovered, the best cover's sets cover them all, so one of its sets covers at least k/best of them, and greedy's pick does at least as well: each element is charged at most best/k. Adding up those charges as k falls from n to 1 gives best × H(n), and a sharper count gives H(d). Unlike the factor of 2 above, this factor grows with the problem: about 14 for a million elements.</p>
+<div class="py" data-title="Harmonic numbers">
+<textarea class="src">def harmonic(n):
+    return sum(1 / i for i in range(1, n + 1))
+
+def best_cover(universe, sets):
+    """The fewest sets that cover everything, by trying all combinations: small cases only."""
+    for size in range(1, len(sets) + 1):
+        for pick in itertools.combinations(range(len(sets)), size):
+            if set().union(*(sets[i] for i in pick)) &gt;= universe:
+                return size
+
+for n in [10, 100, 1_000, 1_000_000]:
+    print(f"H({n:,}) = {harmonic(n):.2f}   ln {n:,} = {math.log(n):.2f}")</textarea>
+</div>
+
+<h3>Back to Bell Labs</h3>
+<p>Graham answered his own question: any list, with the tasks' waiting rules, finishes within 2 − 1/m times the best schedule. Ordering the list cleverly doesn't fix that in general: always starting the task at the head of the longest remaining chain still allows 2 − 2/(m + 1). Without waiting rules, that chain rule, which then simply starts the longest task first, is within 4/3 − 1/(3m), with the proof promised for a later paper. And how bad are typical cases? Simulations by Manacher, he reported, showed schedules at least 1.1 times the best were “quite common.”</p>
+<p>A promise of “within a factor” became the standard for hard problems. David Johnson's 1974 paper, “Approximation Algorithms for Combinatorial Problems,” studied many of them, set cover among them. For tours, the factor 2 above was improved to 3/2 in 1976 by Nicos Christofides, in a report at Carnegie Mellon. Anatoliy Serdyukov published the same method independently in the Soviet Union in 1978. Only recently have some authors begun calling it the Christofides–Serdyukov algorithm; in 2020, René van Bevern and Viktoriia Slugina published the background and an English translation of Serdyukov's paper.</p>
+<p class="source">Sources: Graham (above), for the theorem, the chain rule's 2 − 2/(m + 1), the 4/3 − 1/(3m), and Manacher's simulations; T. F. Gonzalez, “<a href="https://doi.org/10.1016/0304-3975(85)90224-5">Clustering to Minimize the Maximum Intercluster Distance</a>,” 1985; D. S. Hochbaum and D. B. Shmoys, “<a href="https://doi.org/10.1287/moor.10.2.180">A Best Possible Heuristic for the k-Center Problem</a>,” 1985; D. J. Rosenkrantz, R. E. Stearns and P. M. Lewis II, “<a href="https://doi.org/10.1137/0206041">An Analysis of Several Heuristics for the Traveling Salesman Problem</a>,” 1977; D. S. Johnson, “<a href="https://doi.org/10.1016/S0022-0000(74)80044-9">Approximation Algorithms for Combinatorial Problems</a>,” 1974; L. Lovász, “<a href="https://doi.org/10.1016/0012-365X(75)90058-8">On the Ratio of Optimal Integral and Fractional Covers</a>,” 1975; V. Chvátal, “<a href="https://doi.org/10.1287/moor.4.3.233">A Greedy Heuristic for the Set-Covering Problem</a>,” 1979; R. van Bevern and V. A. Slugina, “<a href="https://doi.org/10.1016/j.hm.2020.04.003">A Historical Note on the 3/2-Approximation Algorithm for the Metric Traveling Salesman Problem</a>,” <i>Historia Mathematica</i>, 2020 (<a href="https://arxiv.org/abs/2004.02437">free copy</a>).</p>
+
+<h2>Your turn: greedy set cover</h2>
+<p>Write <code>greedy_cover(universe, sets)</code>. <code>universe</code> is a set of elements and <code>sets</code> a list of sets that together cover it. Keep a set of the elements not yet covered. Until it's empty, pick the index i whose set covers the most of them, <code>len(sets[i] &amp; uncovered)</code>, and remove those elements. Return the indexes picked, in order.</p>
+<div class="py exercise" data-title="Your turn: greedy_cover">
+<textarea class="src">def greedy_cover(universe, sets):
+    """Cover every element of universe with sets from the list sets. Repeatedly pick the set that covers the most
+    elements not yet covered. Return the indexes of the sets picked, in the order picked."""
+    # Your code here</textarea>
+<pre class="tests">import random
+from booktest import fail, line_budget, TooSlow
+
+def run(universe, sets, what):
+    try:
+        picked, lines = line_budget(greedy_cover, 2_000_000, set(universe), [set(s) for s in sets])
+    except TooSlow:
+        fail(f"For {what}, your code ran more than 2,000,000 lines of Python, and the tests stopped it.\n\n"
+             "Keep a set of the elements not yet covered, and remove each picked set's elements from it, so the loop "
+             "ends when nothing is left. Count a set's new elements with len(sets[i] &amp; uncovered).")
+    if picked is None:
+        fail(f"greedy_cover returned None for {what}. Return the list of indexes of the sets you picked.")
+    picked = list(picked)
+    if not all(isinstance(i, int) and 0 &lt;= i &lt; len(sets) for i in picked):
+        fail(f"For {what}, greedy_cover returned {picked[:6]}. Return indexes into sets (0 to {len(sets) - 1}), not the sets themselves.")
+    uncovered = set(universe)
+    for step, i in enumerate(picked):
+        best = max(len(set(s) &amp; uncovered) for s in sets)
+        got = len(set(sets[i]) &amp; uncovered)
+        if got &lt; best:
+            hint = ("At each step, pick a set that covers the most elements not yet covered. Count only the elements "
+                    "a set would newly cover, len(sets[i] &amp; uncovered), not its whole size, and look at every set each time.")
+            fail(f"For {what}, pick number {step + 1} was set {i}, which covers {got} new element{'s' if got != 1 else ''}, "
+                 f"but some set covers {best}.\n\n" + hint)
+        uncovered -= set(sets[i])
+    if uncovered:
+        fail(f"For {what}, after your picks {picked}, these are still uncovered: {sorted(uncovered)[:8]}.\n\n"
+             "Keep picking until every element is covered.")
+    return picked
+
+run({1, 2, 3}, [{1, 2, 3}], "one set that covers everything")
+run({1, 2, 3, 4}, [{1, 2}, {3}, {4}, {2, 3, 4}], "a small example")
+# A case where greedy is fooled: two halves cover everything, but greedy takes the big blocks first.
+universe = set(range(1, 15))
+halves = [{1, 2, 3, 4, 5, 6, 7}, {8, 9, 10, 11, 12, 13, 14}]
+blocks = [{1, 2, 8, 9}, {3, 4, 5, 6, 10, 11, 12, 13}, {7, 14}]
+picked = run(universe, halves + blocks, "the trap")
+rnd = random.Random(1974)
+for trial in range(40):
+    u = set(range(rnd.randint(1, 30)))
+    sets = [set(rnd.sample(sorted(u), rnd.randint(1, len(u)))) for _ in range(rnd.randint(1, 10))]
+    sets.append(set(u) - set().union(*sets) or {0})
+    run(u, sets, f"a random case with {len(u)} elements and {len(sets)} sets")
+u = set(range(3_000))
+sets = [set(rnd.sample(range(3_000), 60)) for _ in range(400)] + [{x} for x in range(3_000)]
+run(u, sets, "3,000 elements and 3,400 sets")
+print(f"The trap: greedy picked {len(picked)} sets, {picked}; the two halves alone would do.")
+print("All tests passed.")</pre>
+<pre class="solution">
+def greedy_cover(universe, sets):
+    uncovered = set(universe)
+    picked = []
+    while uncovered:
+        i = max(range(len(sets)), key=lambda i: len(sets[i] &amp; uncovered))   # the most new elements
+        if not sets[i] &amp; uncovered:
+            raise ValueError("the sets don't cover the universe")
+        picked.append(i)
+        uncovered -= sets[i]
+    return picked</pre>
+</div>
