@@ -7,7 +7,7 @@ const SLICES = [
   // key: slice, part: the book's part (1-based) whose opening page zooms to it, title, three short theme lines
   { key: 'matching', part: 1, read: 'stable-matching', title: 'Matching', theme: ['Interns and hospitals,', 'without the race', 'to ask first'] },
   { key: 'multiplication', part: 2, read: 'divide-and-conquer', title: 'Multiplying', theme: ['Fewer than n² digit', 'multiplications, by', 'splitting in halves'] },
-  { key: 'sorting', part: 2, read: 'randomized', title: 'Sorting', theme: ['Quicksort’s pivot, and', 'the inputs that', 'defeat a fixed one'] },
+  { key: 'sorting', part: 2, read: 'sorting', title: 'Sorting', theme: ['Pivots, pockets,', 'and the limit on', 'comparing'] },
   { key: 'hashing', part: 3, read: 'hashing', title: 'Hash tables', theme: ['Fast lookups, and', 'attackers who fill', 'one bucket'] },
   { key: 'heaps', part: 3, read: 'heaps', title: 'Priority queues', theme: ['Always knowing', 'the smallest item', 'in O(log n)'] },
   { key: 'union-find', part: 3, read: 'union-find', title: 'Grouping', theme: ['Which group is', 'this in? From compilers', 'to percolation'] },
@@ -28,6 +28,10 @@ const RAW_EVENTS = [
     description: 'A test-ban treaty needed a way to tell underground tests from earthquakes without inspections. Garwin’s idea was seismometers all around the Soviet Union, and transforming their recordings needed far more computing than there was.', source: 'https://ethw.org/Oral-History:James_W._Cooley' },
   { year: '1965', event: 'The fast Fourier transform', people: 'James Cooley and John Tukey; Gordon Sande programmed it at almost the same time', place: 'IBM Research, Yorktown Heights, and Princeton University', state: 1, corp: 1, people_pow: 0, chapter: 'multiplication', read: 'fft',
     description: 'Transforming 8,192 numbers with about 630 times less work. Garwin, at IBM, had Cooley program Tukey’s idea, telling him it was for a helium-3 crystal rather than for detecting nuclear tests.', source: 'https://doi.org/10.1090/S0025-5718-1965-0178586-1' },
+  { year: '1890', event: 'A sorting table beside every tabulator', people: 'Herman Hollerith, and the Census Office’s clerks', place: 'U.S. Census Office, Washington, D.C.', state: 1, corp: 0, people_pow: 0, chapter: 'sorting', read: 'sorting',
+    description: 'After a punched card was read, the sorting table told the operator which drawer to drop it in: sorting by pockets, with no comparing.', source: 'https://www.census.gov/about/history/bureau-history/census-innovations/technology/hollerith-machine.html' },
+  { year: '1955', event: 'Sort first on the units column', people: 'IBM, and the sorter operators the manual never names', place: 'IBM, New York', state: 0, corp: 1, people_pow: 0, chapter: 'sorting', read: 'sorting',
+    description: 'The 83 Sorter’s manual: radix sort, one column a pass at 1,000 cards a minute; 20,000 sales cards by six digits take two hours.', source: 'https://ibm1401.computerhistory.org/pictures/IBM_83_Sorter_Manual_of_Operation_222_6639_5.pdf' },
   { year: '1962', event: 'Multiplying with three half-size products', people: 'credited to Anatoly Karatsuba; paper by Andrey Kolmogorov, perhaps with Yuri Ofman', place: 'Moscow State University', state: 0, corp: 0, people_pow: 1, chapter: 'multiplication',
     description: 'Three half-size multiplications instead of four, so multiplying takes fewer than n² steps. Karatsuba said, in 1995, that he found it at Kolmogorov’s 1960 seminar, and that Kolmogorov wrote the 1962 paper under the names Karatsuba and Ofman without telling him.', source: 'https://www.mathnet.ru/eng/dan26729' },
 
@@ -167,6 +171,7 @@ const CONNECTIONS = [
   { fromYear: '1952', fromEvent: 'The intern match', toYear: '1984', toEvent: 'The match was stable', type: 'builds_on', note: 'Roth studied the match’s method.' },
   { fromYear: '1805', fromEvent: 'Splitting a Fourier', toYear: '1965', toEvent: 'The fast Fourier', type: 'anticipates', note: 'The same splitting, 160 years earlier, found only after the FFT was famous.' },
   { fromYear: '1963', fromEvent: 'Detecting Soviet', toYear: '1965', toEvent: 'The fast Fourier', type: 'provokes', note: 'Garwin had Cooley program Tukey’s idea for the seismometer recordings.' },
+  { fromYear: '1890', fromEvent: 'A sorting table', toYear: '1955', toEvent: 'Sort first on', type: 'builds_on', note: 'From drawers chosen by a card’s holes to a machine that drops cards in pockets by one column.' },
   { fromYear: '1962', fromEvent: 'College Admissions', toYear: '1984', toEvent: 'The match was stable', type: 'builds_on', note: 'Roth found the match was largely Gale and Shapley’s algorithm, hospitals proposing.' },
   { fromYear: '1971', fromEvent: 'Cook', toYear: '1972', toEvent: 'Karp', type: 'builds_on', note: 'Karp’s reductions grow the tree from Cook’s root.' },
 ];

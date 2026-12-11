@@ -1,0 +1,265 @@
+<h1>Sorting</h1>
+<p class="lede">Insertion sort, merge sort and quicksort all work by comparing two items at a time. This chapter proves that no method that works that way can beat about n × log₂ n comparisons. Then it gets under that limit anyway, with sorts that never compare two items: they look at one digit at a time.</p>
+
+<div class="opener">
+<p>In the 1950s, businesses that used IBM's machines kept their records on punched cards, one card per sale, payment or hour worked, with each detail punched as holes in its own columns. Reports came from an accounting machine that read the cards in order and printed a total every time a group changed: when the cards moved from one customer to the next, it printed that customer's total. So before a report, the cards had to be put in order.</p>
+<p>IBM's manual for its 83 Sorter, first printed in 1955, works through a typical job. 20,000 cards record sales, and the report has to show sales by customer and by state. Each card has a two-column state code and a four-column customer number, so the cards have to go in order by a six-digit number.</p>
+<p>The sorter couldn't compare two cards. It read one column of each card, at 1,000 cards a minute, and dropped the card into the pocket for the digit punched there. That's all it did:</p>
+<div data-walk="reel-sorter" data-caption="Fifteen cards with two-digit numbers go through once, with the sorter reading the tens column. Each card drops behind the cards already in its pocket."></div>
+<p>Here's one pass in code:</p>
+<div class="py" data-title="One pass of the sorter">
+<textarea class="src">import random
+rnd = random.Random(1955)
+cards = [f"{rnd.randrange(100):02d}" for _ in range(15)]     # two-digit numbers, as punched cards
+print("In the hopper:      ", cards)
+
+# One pass of the sorter, on the tens column (position 0): each card drops into the pocket for its digit.
+pockets = [[] for _ in range(10)]
+for c in cards:
+    pockets[int(c[0])].append(c)
+print("After the tens pass:", [c for pocket in pockets for c in pocket])</textarea>
+</div>
+<p>One pass groups the cards by one column, and leaves them in any order inside each group. How do you put 20,000 cards in order by six digits with a machine that can only do that? And would it be slower or faster than sorting by comparing cards?</p>
+<p class="source">Source: International Business Machines Corporation, <a href="https://ibm1401.computerhistory.org/pictures/IBM_83_Sorter_Manual_of_Operation_222_6639_5.pdf"><i>IBM 83 Sorter</i></a>, form 222-6639-5, © 1955 and 1957, revised December 1959 (a scan kept by the Computer History Museum's IBM 1401 restoration team), for the accounting machine's group totals, the 20,000 sales cards by customer and state, the two-column state code and four-column customer number, the speed of 1,000 cards a minute, and the pockets. The fifteen cards in the picture are made up.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Count the comparisons insertion sort, merge sort and quicksort make, and compare them.</li>
+    <li>Draw any comparison sort as a decision tree, and prove that its worst case needs at least log₂(n!) comparisons, which is about n × log₂ n.</li>
+    <li>Run counting sort by hand and in code, and say what makes a sort stable.</li>
+    <li>Run radix sort one digit at a time, explain why it starts with the last digit, and code it.</li>
+    <li>Say when a sort that never compares beats one that does.</li>
+    <li>Read, and say out loud, the notation: \(n!\), \(\log_2\), \(2^h\), \(k\), and \(d\).</li>
+  </ul>
+</div>
+
+<h2>Sorting by comparing</h2>
+<p>The sorts in this book so far work by comparing two items and acting on the answer. <a href="#reasoning">Insertion sort</a> compares each new item with the ones before it until it finds its place. <a href="#divide-and-conquer">Merge sort</a> compares the fronts of two sorted halves. <a href="#randomized">Quicksort</a> compares every item with a pivot. A sort that learns about the order only by comparing two items at a time is called a <b>comparison sort</b>.</p>
+<p>Here's how many comparisons each makes on the same 1,000 numbers:</p>
+<div data-walk="fig-compare" data-caption="All three, run on the same 1,000 numbers in random order, each comparison counted. The green line is a limit this chapter proves: no comparison sort can do better than it on every input."></div>
+<p>Insertion sort's n × n behaviour leaves it far behind. Merge sort and quicksort both do about n × log₂ n. Python's own <code>sorted</code> is a comparison sort too, and on random numbers it lands about 1% above the line:</p>
+<div class="py" data-title="Python's sorted, counted">
+<textarea class="src">import functools, math, random
+rnd = random.Random(4)
+
+def comparisons_used_by_sorted(items):
+    count = 0
+    def compare(x, y):
+        nonlocal count
+        count += 1
+        return (x &gt; y) - (x &lt; y)
+    sorted(items, key=functools.cmp_to_key(compare))
+    return count
+
+for n in [10, 100, 1000, 20000]:
+    items = rnd.sample(range(10 * n), n)
+    used = comparisons_used_by_sorted(items)
+    print(f"n = {n:&gt;6,}: Python's sorted used {used:&gt;8,} comparisons; log₂(n!) = {math.log2(math.factorial(n)):&gt;10,.0f}")</textarea>
+</div>
+<p>Is that line a real limit, or just the best anyone has found so far?</p>
+
+<h2>Every comparison sort is a decision tree</h2>
+<p>A comparison sort chooses what to compare next using only the answers it has had so far. So you can draw all of its possible runs, on n items, as a tree. Each box is a comparison, each branch is an answer, and each leaf at the bottom is a finished order.</p>
+<div data-walk="decision-tree"></div>
+<p>Every one of the n! (“n factorial”, 1 × 2 × ⋯ × n) possible orders of the items has to end at its own leaf, so the tree needs at least n! leaves. Each comparison has two answers, so a tree whose longest path asks h questions has at most 2<sup>h</sup> leaves, two per box on the level above, all the way up.</p>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(n!\)</td><td>“n factorial”</td><td>1 × 2 × ⋯ × n: the number of different orders of n items. <code>math.factorial(n)</code>.</td></tr>
+    <tr><td>\(h\)</td><td>“h”</td><td>The height of a decision tree: the most comparisons the sort ever makes on n items.</td></tr>
+    <tr><td>\(2^h\)</td><td>“two to the h”</td><td>2 × 2 × ⋯ × 2, h times: the most leaves a tree of height h can have. <code>2 ** h</code>.</td></tr>
+    <tr><td>\(\log_2 x\)</td><td>“log base two of x”</td><td>The power you raise 2 to, to get x; how many times x can be halved down to 1. <code>math.log2(x)</code>.</td></tr>
+    <tr><td>\(k\)</td><td>“k”</td><td>How many different keys there can be: 10 for one decimal digit.</td></tr>
+    <tr><td>\(d\)</td><td>“d”</td><td>How many digits (columns) each key has.</td></tr>
+  </tbody>
+</table>
+</div>
+\[ 2^h \ge n! \quad\Longrightarrow\quad h \ge \log_2(n!) \]
+<p class="say-it"><b>Say it:</b> “two to the h is at least n factorial, so h is at least log base two of n factorial.”</p>
+<pre class="code">h &gt;= math.log2(math.factorial(n))</pre>
+<p>That's the line in the bar chart. For 3 items, log₂(6) is about 2.6, so some order always needs 3 comparisons, which is what insertion sort's tree uses. For 1,000 items it's about 8,529. The proof doesn't depend on how clever the sort is, only on its learning the order two items at a time.</p>
+<p>How big is log₂(n!)? Half of the numbers multiplied together in n! are at least n/2:</p>
+<div data-walk="fig-factorial" data-caption="The factors of 16!, from 1 to 16. The top half, 9 to 16, are each more than 8, so their product alone is more than 8 to the 8th."></div>
+\[ n! \ge \left(\tfrac{n}{2}\right)^{n/2} \quad\Longrightarrow\quad \log_2(n!) \ge \tfrac{n}{2} \times \log_2 \tfrac{n}{2} \]
+<p class="say-it"><b>Say it:</b> “n factorial is at least n over two to the power n over two; so log base two of n factorial is at least n over two, times log base two of n over two.”</p>
+<pre class="code">math.factorial(n) &gt;= (n / 2) ** (n / 2)</pre>
+<p>And n! is at most n<sup>n</sup>, so log₂(n!) is at most n × log₂ n. Between half of that and all of it: about n × log₂ n.</p>
+<div class="py" data-title="How big log₂(n!) is">
+<textarea class="src">import math
+for n in [8, 16, 1000, 20000]:
+    exact = math.log2(math.factorial(n))
+    print(f"n = {n:&gt;6,}: log₂(n!) = {exact:&gt;9,.0f}   (n/2) × log₂(n/2) = {n / 2 * math.log2(n / 2):&gt;9,.0f}"
+          f"   n × log₂ n = {n * math.log2(n):&gt;9,.0f}")</textarea>
+</div>
+<p>So merge sort can't be beaten by more than a constant factor, by any comparison sort. But the sorter in the opening never compared two cards. The limit is about comparisons, and it says nothing about a sort that doesn't make any.</p>
+
+<div class="quiz">
+  <div class="q"><p>A comparison sort claims to sort any 10 items in at most 20 comparisons. Why can't that be true?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="That's how insertion sort behaves, but the argument is about every comparison sort, including ones nobody has invented yet. It doesn't look at how the sort works at all.">Because some items have to be compared with every other item.</button>
+    <button class="opt" data-right data-why="20 comparisons can lead to at most 2²⁰ = 1,048,576 different outcomes, and 10 items have 10! = 3,628,800 possible orders. Two orders would have to get the same answer, and one would come out wrong. It needs at least log₂(10!) ≈ 21.8, so 22.">Because 20 yes-or-no answers can tell apart at most 2²⁰ orders, fewer than the 10! possible orders.</button>
+    <button class="opt" data-why="10 × log₂ 10 is about 33, but that's an approximation, not the exact limit. The exact limit is log₂(10!) ≈ 21.8, so 22 comparisons. 20 is too few, but 25 could be possible.">Because sorting 10 items always needs at least 10 × log₂ 10 ≈ 33 comparisons.</button>
+  </div>
+</div>
+
+<h2>Counting sort: no comparisons at all</h2>
+<p>If the keys are small whole numbers, from 0 to k − 1, there's no need to compare them. Count how many cards have each key; that tells you where each key's cards start in the output; then put each card in the next free place for its key.</p>
+<div data-walk="counting-sort"></div>
+<p>That's one pass over the cards to count, one pass over the k keys to find where each starts, and one more pass over the cards to place them:</p>
+\[ \text{steps} \approx n + k + n \]
+<p class="say-it"><b>Say it:</b> “the steps are about n, plus k, plus n.” No log, and no comparisons.</p>
+<div class="py" data-title="Counting sort">
+<textarea class="src">def counting_sort(items, k):
+    """items: (key, name) pairs, keys from 0 to k - 1. Never compares two keys."""
+    count = [0] * k
+    for key, _ in items:                     # n steps
+        count[key] += 1
+    start, total = [0] * k, 0
+    for key in range(k):                     # k steps
+        start[key] = total
+        total += count[key]
+    out = [None] * len(items)
+    for key, name in items:                  # n steps, in the original order: that's what keeps it stable
+        out[start[key]] = (key, name)
+        start[key] += 1
+    return out
+
+cards = [(2, "Ada"), (0, "Bo"), (3, "Cy"), (2, "Di"), (1, "Ed"), (0, "Flo"), (3, "Gus"), (2, "Hal")]
+print(counting_sort(cards, 4))</textarea>
+</div>
+<p>Placing the cards in their original order makes counting sort <b>stable</b>: cards with equal keys come out in the order they went in. Ada, Di and Hal all have key 2, and come out in that order. It matters in the next section.</p>
+<p>Counting sort only helps when k is small. Six-digit customer numbers have a million possible keys, and a million counters, most of them zero, would cost far more than sorting 20,000 cards.</p>
+
+<h2>Radix sort: one column at a time</h2>
+<p>The sorter's pockets do what counting sort does, for one column: ten keys, 0 to 9, and each pocket keeps its cards in the order they arrived, so each pass is stable. The manual gives the method for longer numbers: “The normal method of sorting is to sort first on the units column,” then stack the pockets in order and sort again on the tens column, “then repeated for the columns of hundreds, thousands, and so on.” Sorting one digit at a time is called <b>radix sort</b>; radix is another word for the base, here 10.</p>
+
+<div class="predict" data-key="radix-order">
+  <p>Starting with the units column seems backwards. Wouldn't it make more sense to sort by the tens column first, since that matters most? Predict what happens with tens first, then try both below.</p>
+  <div class="reveal"><p><b>Tens first doesn't work.</b> The second pass, on the units column, regroups everything by units digit, and the tens order is lost. The last pass decides the order most, so it must be the column that matters most. Units first works because each pass is stable: when the tens pass puts 21 and 23 in the same pocket, they stay in the order the units pass left them.</p></div>
+</div>
+
+<div data-walk="radix-sort"></div>
+<p>Why it works, in general: after sorting on the last j columns, the cards are in order by those j columns. The next pass sorts by the column to their left. Cards that differ there go in the right order. Cards that tie there keep the order the earlier passes gave them, because the pass is stable, and that order is by the j columns to the right. So after the pass, they're in order by j + 1 columns.</p>
+<p>Each pass is a counting sort with k = 10 pockets, and there's one pass per column:</p>
+\[ \text{steps} \approx d \times (n + k) \]
+<p class="say-it"><b>Say it:</b> “the steps are about d times, n plus k.” d passes, each looking at all n cards and k pockets.</p>
+<pre class="code">for col in reversed(range(d)):       # d passes
+    cards = sort_by_column(cards, col)   # n cards, k = 10 pockets</pre>
+
+<h3>Back to the sorter</h3>
+<p>So the answer is units first, and the manual does the sum. 20,000 cards, six columns, six passes:</p>
+<div class="py" data-title="20,000 cards, two ways">
+<textarea class="src">import math
+n, columns = 20_000, 6
+print(f"The sorter: {n:,} cards × {columns} columns = {n * columns:,} cards read, "
+      f"{n * columns / 1000 / 60:.0f} hours at 1,000 a minute")
+print(f"Any comparison sort, in the worst case: at least log₂({n:,}!) = {math.log2(math.factorial(n)):,.0f} comparisons")</textarea>
+</div>
+<p>Two hours of the sorter reading cards, against at least 256,909 comparisons for any comparison sort. Radix sort wins whenever the number of digits, d, is much smaller than log₂ n, which here is about 14. Long keys tip it the other way: a sort by 30-character names needs 30 passes over all the cards.</p>
+<p>The manual also had a faster plan for big jobs. Sort first on the two state columns, at the left, to split the cards into one pile per state, and then sort each state's pile by customer number, units first. The accounting machine could start printing the first state's report while the sorter worked on the next state. The manual worked it out: 40 minutes to split the 20,000 cards by state, and 8 minutes for a state of 2,000 cards, so the report could begin 48 minutes in instead of 2 hours in. Sorting the most important column first, and then each pile separately, is also a radix sort, which starts from the other end.</p>
+<p>Sorting by putting cards in pockets is older than the 83 Sorter. For the 1890 United States census, counted on Herman Hollerith's tabulating machines, a sorting table stood next to each machine. After a card was read, the sorting table told the operator which drawer to put it in. The 1950s manual refers to “the operator” throughout and never names one. Machines like it, the Census Bureau says, were used there until computers replaced them in the 1950s.</p>
+<p class="source">Sources: <i>IBM 83 Sorter</i> (above), for units first, the quoted procedure, stacking the pockets, and the block-sorting times; United States Census Bureau, “<a href="https://www.census.gov/about/history/bureau-history/census-innovations/technology/hollerith-machine.html">The Hollerith Machine</a>,” for the sorting table and its drawers, and for Hollerith's technology being used until it was replaced by computers in the 1950s.</p>
+
+<h2>Which sort to reach for</h2>
+<p>Most of the time, the built-in one: Python's <code>sorted</code> is a stable comparison sort, near the limit, and it handles any keys you can compare. Reach for counting sort when the keys are small whole numbers, and radix sort when they're fixed-length strings of digits or letters and there are many more items than digits. A comparison sort can't beat n × log₂ n. Those two can, because they never compare.</p>
+
+<h2>Your turn: the sorter</h2>
+<p>Write two functions. <code>sort_by_column(cards, col)</code> does one pass of the sorter: the cards are strings of digits, all the same length, and it returns them grouped by the digit in position <code>col</code>, 0s first, with each group in the order the cards arrived. <code>radix_sort(cards)</code> puts the cards in order, using only <code>sort_by_column</code>.</p>
+<div class="py exercise" data-title="Your turn: radix sort">
+<textarea class="src">def sort_by_column(cards, col):
+    """cards: strings of digits, all the same length. Return them grouped by the digit in position col,
+    0s first, keeping the cards' order within each digit, like the sorter's pockets."""
+    # Your code here
+
+
+def radix_sort(cards):
+    """Return the cards in numerical order, using only sort_by_column, one column at a time."""
+    # Your code here</textarea>
+<pre class="tests">import random
+from booktest import expect, fail, line_budget, TooSlow
+
+# 1. One pass: grouped by the digit, and each pocket keeps the order cards arrived in.
+cards = ["31", "12", "21", "32", "11", "22"]
+got = sort_by_column(list(cards), 1)
+if got is None:
+    fail("sort_by_column didn't return anything. Return the new list of cards.")
+if sorted(got) != sorted(cards):
+    fail(f"sort_by_column({cards}, 1) returned {got}. It should return the same cards, rearranged.")
+if [c[1] for c in got] != sorted(c[1] for c in got):
+    fail(f"sort_by_column({cards}, 1) returned {got}: the cards aren't grouped by their digit in position 1, "
+         "0s first. Put each card in the pocket for that digit, then take out pocket 0, then 1, and so on.")
+if got != ["31", "21", "11", "12", "32", "22"]:
+    fail(f"sort_by_column({cards}, 1) returned {got}, but it should be ['31', '21', '11', '12', '32', '22'].\n\n"
+         "Within each pocket, cards have to stay in the order they arrived: 31, then 21, then 11. Add each card "
+         "to the back of its pocket (append), not the front, and take each pocket out front to back.")
+expect(sort_by_column(["5", "3", "5", "0"], 0), ["0", "3", "5", "5"], "sort_by_column(['5', '3', '5', '0'], 0)")
+
+# 2. radix_sort must work only through sort_by_column, so watch what it asks for.
+real = sort_by_column
+asked = []
+def watched(cards, col):
+    asked.append(col)
+    return real(cards, col)
+
+def check(cards, what):
+    global sort_by_column
+    asked.clear()
+    sort_by_column = watched
+    try:
+        got = radix_sort(list(cards))
+    finally:
+        sort_by_column = real
+    want = sorted(cards)
+    if got == want and (asked or not cards):
+        return
+    if not asked and cards:
+        fail(f"radix_sort({what}) never called sort_by_column. Sort the cards with sort_by_column, one column "
+             "at a time, the way the sorter does: no comparing two cards.")
+    if got != want and asked == sorted(asked):
+        fail(f"radix_sort({what}) returned {got}, but it should be {want}.\n\nYou sorted the columns left to "
+             f"right ({asked}). The last pass decides the order the most, so it has to be the most important "
+             "column, the one on the left. Start with the units column, on the right, and work left.")
+    if got != want:
+        fail(f"radix_sort({what}) returned {got}, but it should be {want}. It asked for columns {asked}: "
+             "each column once, from the right-hand one to the left-hand one.")
+
+check(["23", "11", "21", "13", "12", "22"], "['23', '11', '21', '13', '12', '22']")
+check(["7", "3", "9", "0"], "['7', '3', '9', '0']")
+check([], "[]")
+rnd = random.Random(1959)
+for trial in range(40):
+    width = rnd.randint(1, 6)
+    cards = ["".join(rnd.choice("0123456789") for _ in range(width)) for _ in range(rnd.randint(1, 60))]
+    check(cards, str(cards))
+
+# 3. The manual's job: 20,000 cards, six columns.
+cards = [f"{rnd.randrange(10 ** 6):06d}" for _ in range(20_000)]
+try:
+    got, lines = line_budget(radix_sort, 1_000_000, list(cards))
+except TooSlow:
+    fail("Sorting 20,000 six-digit cards ran more than 1,000,000 lines of Python, and the tests stopped it.\n\n"
+         "Each pass should look at every card once and drop it in one of 10 pockets: 20,000 steps a pass, "
+         "120,000 for all six. Is sort_by_column comparing cards, or searching for where each one goes?")
+if got != sorted(cards):
+    fail("Sorting 20,000 six-digit cards gave the wrong order.")
+print(f"20,000 six-digit cards: your code ran {lines:,} lines of Python.")
+print("All tests passed.")</pre>
+<pre class="solution">
+def sort_by_column(cards, col):
+    pockets = [[] for _ in range(10)]
+    for c in cards:
+        pockets[int(c[col])].append(c)       # behind whatever's already in the pocket
+    return [c for pocket in pockets for c in pocket]
+
+
+def radix_sort(cards):
+    if not cards:
+        return []
+    for col in reversed(range(len(cards[0]))):   # units column first
+        cards = sort_by_column(cards, col)
+    return cards</pre>
+</div>
