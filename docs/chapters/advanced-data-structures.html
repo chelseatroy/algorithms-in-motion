@@ -1,0 +1,355 @@
+<h1>Advanced Data Structures</h1>
+<p class="lede"><a href="#search-trees">Search Trees</a> kept keys in order and kept lookups fast, but only by rotating nodes, and that code is easy to get wrong. This chapter gets the same speed from a sorted list with a few extra links, chosen by flipping coins. Then it adds three more structures, each for a job a plain search tree does badly: adding up any stretch of a list whose values keep changing, finding every word that starts with given letters, and a <a href="#hashing">hash table</a> where a lookup never checks more than two places.</p>
+
+<div class="opener">
+<p>In the late 1980s, William Pugh, a computer scientist at the University of Maryland, wanted the speed of a balanced search tree without the balancing. His reason was the code. Balanced trees can do everything his alternative could, he wrote, and have better guarantees. “However, the difficulty of implementing balanced trees greatly restricts their use; balanced tree algorithms are rarely implemented except as part of a programming assignment in a data structures class.” Writing the rotations without recursion, which makes them faster, was worse: “the complexity of nonrecursive algorithms for insertion and deletion in a balanced tree is intimidating.”</p>
+<p>The easy structure to write is a sorted linked list: each key points to the next one, and putting a key in or taking it out changes two links. But finding a key means following the links one at a time.</p>
+<div data-walk="reel-list" data-caption="A sorted linked list: each key holds a link to the next. A search has to follow the links in order."></div>
+<p>Pugh's answer took him years to get into print. He thanked “all those people who supplied enthusiasm and encouragement during the years in which I struggled to get this work published.”</p>
+<p class="source">Source: W. Pugh, “<a href="https://doi.org/10.1145/78973.78977">Skip Lists: A Probabilistic Alternative to Balanced Trees</a>,” <i>Communications of the ACM</i> 33(6), June 1990 (<a href="https://homepage.cs.uiowa.edu/~ghosh/skip.pdf">a scan</a>), for the quotations; a first version appeared in 1989 in the <a href="https://doi.org/10.1007/3-540-51542-9_36">Workshop on Algorithms and Data Structures</a>.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Search and insert in a skip list, and say why it takes about 2 × log₂ n steps on average, whatever order the keys arrive in.</li>
+    <li>Add up any range of a changing list, and change a value, in about log₂ n steps each, with a segment tree.</li>
+    <li>Find every word with a given prefix in a trie.</li>
+    <li>Insert into a cuckoo hash table, and say why a lookup checks at most two slots.</li>
+    <li>Read, and say out loud, the notation: \(p\), \(p^{i-1}\), \(\log_{1/p} n\), \(L(n)\).</li>
+  </ul>
+</div>
+
+<h2>Skip lists</h2>
+<p>Pugh started from the linked list. If every other node also had a link two ahead, a search could go two at a time and look at about half the nodes. If every fourth node had a link four ahead too, a quarter, and so on: with links 2<sup>i</sup> ahead on every 2<sup>i</sup>-th node, a search looks at about log₂ n nodes. “This data structure could be used for fast searching, but insertion and deletion would be impractical”: one new key would shift the whole pattern.</p>
+<p>His fix: keep the proportions, but choose each node's level at random when it goes in, and never change it. Picture each level as a lane. Every node is in lane 1, the plain list. A coin flip decides if it's also in lane 2, another flip if it's also in lane 3, and so on until a flip comes up tails. Each lane is a linked list of the nodes that reach it. Inserting or deleting changes only the links next to that node, in the lanes it reaches. “Because these data structures are linked lists with extra pointers that skip over intermediate nodes, I named them skip lists.”</p>
+<p>To search, start in the top lane at the head. Move along the lane while the next key is smaller than the one you want; when the next would overshoot, drop down a lane. In the bottom lane, the next node is the key, or the key isn't there.</p>
+<div data-walk="skip-list"></div>
+
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(p\)</td><td>“p”</td><td>The chance a node in one lane also reaches the next lane up. Pugh's Table I compares 1/2, 1/4, 1/8, 1/16 and 1/e.</td></tr>
+    <tr><td>\(p^{i-1}\)</td><td>“p to the i minus one”</td><td>p multiplied by itself i − 1 times: <code>p ** (i - 1)</code>.</td></tr>
+    <tr><td>\(\log_{1/p} n\)</td><td>“log base one over p of n”</td><td>How many times you multiply by 1/p to get from 1 to n: <code>math.log(n, 1 / p)</code>. For p = 1/2, that's log₂ n.</td></tr>
+    <tr><td>\(L(n)\)</td><td>“L of n”</td><td>Pugh's name for \(\log_{1/p} n\): the lane where you'd expect to find about one node.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>A node reaches lane i if its first i − 1 coin flips all come up heads:</p>
+\[ P(\text{node reaches lane } i) = p^{\,i-1} \]
+<p class="say-it"><b>Say it:</b> “the probability a node reaches lane i is p to the i minus one.” With p = 1/2: all of them reach lane 1, half lane 2, a quarter lane 3.</p>
+<pre class="code">chance = p ** (i - 1)</pre>
+<p>So lane i holds about n × p<sup>i−1</sup> nodes, and about L(n) lanes down from the top there's about one node per lane. Pugh showed that a search makes, on average, at most</p>
+\[ \frac{L(n)}{p} + \frac{1}{1-p} + 1 \]
+<p class="say-it"><b>Say it:</b> “L of n over p, plus one over one minus p, plus one” comparisons. With p = 1/2, that's 2 × log₂ n + 3.</p>
+<pre class="code">math.log(n, 1 / p) / p + 1 / (1 - p) + 1</pre>
+<p>The coins don't depend on the keys, so no order of arrival is bad, not even key order. A bad search needs bad luck, and Pugh worked out how rare: for more than 250 keys, “the chance that a search will take more than three-times the expected time is less than one in a million.”</p>
+<div class="py" data-title="A skip list">
+<textarea class="src">import random
+
+class SkipNode:
+    def __init__(self, key, level):
+        self.key = key
+        self.next = [None] * level             # next[i]: the next node that reaches lane i
+
+class SkipList:
+    def __init__(self, p=0.5, max_level=32, seed=None):
+        self.head = SkipNode(None, max_level)  # a node before everything, in every lane
+        self.level = 1                         # how many lanes are in use
+        self.p, self.max_level = p, max_level
+        self.rng = random.Random(seed)
+
+    def __del__(self):
+        # Free the nodes one at a time. Freeing a long chain all at once can overflow the stack of the Python
+        # that runs in this page.
+        node = self.head.next[0]
+        self.head.next = []
+        while node is not None:
+            node.next, node = [], node.next[0]
+
+    def random_level(self):
+        """Flip coins: each heads (probability p) lifts the node one lane higher."""
+        level = 1
+        while self.rng.random() &lt; self.p and level &lt; self.max_level:
+            level += 1
+        return level
+
+    def search(self, key):
+        """Return (found?, how many steps along a lane)."""
+        steps, node = 0, self.head
+        for i in range(self.level - 1, -1, -1):           # the top lane first
+            while node.next[i] is not None and node.next[i].key &lt; key:
+                node = node.next[i]                       # run along this lane while it doesn't overshoot
+                steps += 1
+        node = node.next[0]                               # then drop down; finally, the bottom lane's next node
+        return (node is not None and node.key == key), steps
+
+    def lanes(self):
+        """The keys in each lane, bottom first."""
+        out = []
+        for i in range(self.level):
+            keys, node = [], self.head.next[i]
+            while node is not None:
+                keys.append(node.key)
+                node = node.next[i]
+            out.append(keys)
+        return out
+
+def build(keys, p=0.5, seed=None):
+    """A skip list from keys that are already sorted: give each a random level and link it at the end of its lanes."""
+    sl = SkipList(p, seed=seed)
+    last = [sl.head] * sl.max_level                       # the last node so far in each lane
+    for key in keys:
+        node = SkipNode(key, sl.random_level())
+        for i in range(len(node.next)):
+            last[i].next[i] = node
+            last[i] = node
+        sl.level = max(sl.level, len(node.next))
+    return sl
+
+sl = build([3, 6, 7, 9, 12, 17, 19, 21, 25, 26], seed=15)
+for i, lane in reversed(list(enumerate(sl.lanes()))):
+    print(f"lane {i + 1}: {lane}")
+print("search 19:", sl.search(19), "  search 20:", sl.search(20))
+
+import math
+for n in [1_000, 10_000, 100_000]:
+    big = build(range(0, 2 * n, 2), seed=1990)
+    trials = random.Random(n).sample(range(0, 2 * n, 2), 200)
+    along = sum(big.search(k)[1] for k in trials) / len(trials)
+    print(f"n = {n:&gt;7,}: {big.level} lanes; on average {along:4.1f} steps along + {big.level} down = {along + big.level:4.1f}"
+          f"   (a plain list: {n // 2:,}; 2 × log₂ n = {2 * math.log2(n):.1f})")</textarea>
+</div>
+<div class="predict" data-key="skip-mem">
+  <p>With p = 1/2, how many links does a skip list store per key, on average?</p>
+  <div class="reveal"><p><b>2.</b> One in lane 1, plus a half in lane 2, plus a quarter in lane 3, … : 1 + 1/2 + 1/4 + … = 2, or 1/(1 − p) in general. With p = 1/4 it's 1⅓, and by Pugh's Table I searches take about the same time as with p = 1/2.</p></div>
+</div>
+
+<h2>Segment trees: sums over ranges</h2>
+<p>A different job: a list of numbers that keeps changing, say sales per day, and questions like “what's the total from day 2 to day 6?” Adding the values up each time takes up to n steps. Keeping running totals makes the question fast but a change slow, since every later total shifts. A <b>segment tree</b> is a binary tree over the list: each leaf is one value, and each node holds the sum of the values below it. A range is covered by a few whole nodes.</p>
+<div data-walk="segment-tree"></div>
+<div class="py" data-title="A segment tree">
+<textarea class="src">class SegmentTree:
+    """Sums of any range of a list, while its values change. Node 1 is the root; node i's children are 2i and 2i + 1;
+    the list's values sit in the leaves, nodes size to 2 × size - 1."""
+    def __init__(self, values):
+        self.size = 1
+        while self.size &lt; len(values):
+            self.size *= 2
+        self.sum = [0] * (2 * self.size)
+        self.sum[self.size:self.size + len(values)] = values
+        for i in range(self.size - 1, 0, -1):
+            self.sum[i] = self.sum[2 * i] + self.sum[2 * i + 1]
+
+    def update(self, index, value):
+        i = self.size + index
+        self.sum[i] = value
+        while i &gt; 1:                                   # fix the sums on the way up: about log₂ n of them
+            i //= 2
+            self.sum[i] = self.sum[2 * i] + self.sum[2 * i + 1]
+
+    def range_sum(self, lo, hi, node=1, node_lo=0, node_hi=None):
+        """The sum of values[lo:hi]."""
+        if node_hi is None:
+            node_hi = self.size
+        if hi &lt;= node_lo or node_hi &lt;= lo:             # no overlap
+            return 0
+        if lo &lt;= node_lo and node_hi &lt;= hi:            # this node's whole range is inside: use its sum
+            return self.sum[node]
+        mid = (node_lo + node_hi) // 2                 # partly inside: ask both children
+        return (self.range_sum(lo, hi, 2 * node, node_lo, mid) +
+                self.range_sum(lo, hi, 2 * node + 1, mid, node_hi))
+
+values = [5, 3, 8, 6, 1, 4, 7, 2]
+st = SegmentTree(values)
+print("sum of values[2:7]:", st.range_sum(2, 7), "=", sum(values[2:7]))
+st.update(4, 10)
+values[4] = 10
+print("after values[4] = 10:", st.range_sum(2, 7), "=", sum(values[2:7]))</textarea>
+</div>
+
+<h2>Tries: words by their first letters</h2>
+<p>A search tree compares whole keys. To find every word that starts with “ski”, it's easier to branch on one letter at a time: the root has a child for each first letter, each of those a child for each second letter, and so on. A word is a path from the root, and every word with a given start is below the node where that start ends. This is a <b>trie</b>. René de la Briandais described the idea for searching files in 1959; Edward Fredkin's 1960 “Trie Memory” gave it its name.</p>
+<div data-walk="fig-trie"></div>
+<div class="py" data-title="A trie">
+<textarea class="src">def trie_insert(trie, word):
+    node = trie
+    for letter in word:
+        node = node.setdefault(letter, {})            # one level per letter
+    node["$"] = True                                  # a word ends here
+
+def with_prefix(trie, prefix):
+    """Every word that starts with prefix: walk down the prefix, then collect everything below."""
+    node = trie
+    for letter in prefix:
+        if letter not in node:
+            return []
+        node = node[letter]
+    found, stack = [], [(node, prefix)]
+    while stack:
+        node, sofar = stack.pop()
+        for letter, child in node.items():
+            if letter == "$":
+                found.append(sofar)
+            else:
+                stack.append((child, sofar + letter))
+    return sorted(found)
+
+trie = {}
+for word in ["skip", "skim", "ski", "slip", "list", "lisp", "lane", "lanes"]:
+    trie_insert(trie, word)
+print("ski...:", with_prefix(trie, "ski"))
+print("lis...:", with_prefix(trie, "lis"))
+print("x...:  ", with_prefix(trie, "x"))</textarea>
+</div>
+<p>Finding a word of m letters takes m steps however many words are stored, and the words come out in alphabetical order if the children are visited in order.</p>
+
+<h2>Cuckoo hashing: two places per key</h2>
+<p>The <a href="#hashing">Hashing</a> chapter's tables are fast on average, but a lookup has to check every key that landed in the same place, and an unlucky or hostile set of keys makes that long. In 2001, Rasmus Pagh and Flemming Friche Rodler gave every key exactly two possible places, one in each of two tables, chosen by two hash functions. A lookup checks those two and stops. To insert, put the key in its place in the first table. If someone is already there, kick them out, and send them to their place in the other table, which may kick out someone else, and so on.</p>
+<div data-walk="cuckoo"></div>
+<p>If the kicking goes on too long, the keys are stuck in a cycle. Then pick two new hash functions, maybe bigger tables, and put everything back in. Pagh and Rodler showed that while the tables are less than half full, this is rare enough that an insert takes a constant amount of work on average.</p>
+<div class="py" data-title="Cuckoo hashing">
+<textarea class="src">class Cuckoo:
+    """Two tables, two hash functions. Every key lives in one of exactly two places, so a lookup checks at most two."""
+    def __init__(self, size=11, seed=0):
+        self.size, self.seed = size, seed
+        self.tables = [[None] * size, [None] * size]
+        self.kicks = 0
+
+    def spot(self, t, key):
+        return hash((t, self.seed, key)) % self.size
+
+    def find(self, key):
+        return any(self.tables[t][self.spot(t, key)] == key for t in (0, 1))
+
+    def insert(self, key):
+        if self.find(key):
+            return
+        t = 0
+        for _ in range(2 * self.size):              # a long chain of evictions means a cycle: give up and rebuild
+            slot = self.spot(t, key)
+            key, self.tables[t][slot] = self.tables[t][slot], key   # put it in; whoever was there is kicked out
+            if key is None:
+                return
+            self.kicks += 1
+            t = 1 - t                                # the kicked-out key goes to its place in the other table
+        self.rebuild(key)
+
+    def rebuild(self, pending):
+        old = [k for table in self.tables for k in table if k is not None] + [pending]
+        self.__init__(self.size * 2 + 1, self.seed + 1)   # new hash functions, bigger tables
+        for k in old:
+            self.insert(k)
+
+c = Cuckoo()
+for key in range(0, 200, 7):
+    c.insert(key)
+print("tables of", c.size, "each; all found:", all(c.find(k) for k in range(0, 200, 7)), "; 8 found:", c.find(8))</textarea>
+</div>
+
+<h3>Back to Pugh</h3>
+<p>Was the simpler code also slow? Pugh timed his skip lists against carefully written alternatives, “All implementations were optimized for efficiency,” on 2<sup>16</sup> integer keys. The AVL tree code was written by James Macropol of Contel.</p>
+<div data-walk="fig-pugh" data-caption="Pugh's Table II: milliseconds per operation on a Sun-3/60, with 2¹⁶ integer keys, not counting memory allocation. Green: skip lists."></div>
+<p>Skip lists searched about as fast as the non-recursive AVL trees and inserted and deleted faster than any of the others. His conclusion: “Skip lists are about as fast as highly optimized balanced tree algorithms and are substantially faster than casually implemented balanced tree algorithms.” He put C and Pascal source code up for anyone to download. Skip lists are now the ordered structure behind sorted sets in the Redis database.</p>
+<p>He wasn't alone. In the same paper Pugh credits James Driscoll for pointing out that R. Sprugnoli had suggested balancing search trees at random in 1981, and describes Cecilia Aragon and Raimund Seidel's randomized search trees of 1989, another way to balance a tree by chance, now called treaps. And he credits Thomas Papadakis, Ian Munro and Patricio Poblete with the exact analysis of the search time, which showed his simpler bound was within two comparisons of it.</p>
+<p class="source">Sources: Pugh (above), for the quotations, Table II and the related work; C. R. Aragon and R. G. Seidel, “<a href="https://doi.org/10.1109/SFCS.1989.63531">Randomized Search Trees</a>,” 30th Symposium on Foundations of Computer Science, 1989; R. de la Briandais, “<a href="https://doi.org/10.1145/1457838.1457895">File Searching Using Variable Length Keys</a>,” Western Joint Computer Conference, 1959; E. Fredkin, “<a href="https://doi.org/10.1145/367390.367400">Trie Memory</a>,” <i>Communications of the ACM</i> 3(9), 1960; R. Pagh and F. F. Rodler, “<a href="https://doi.org/10.1016/j.jalgor.2003.12.002">Cuckoo Hashing</a>,” <i>Journal of Algorithms</i> 51(2), 2004; Redis, “<a href="https://redis.io/docs/latest/develop/data-types/sorted-sets/">Sorted sets</a>.”</p>
+
+<h2>Your turn: skip list insert</h2>
+<p>Write <code>skip_insert(sl, key)</code> for the <code>SkipList</code> above. Search for the key as <code>search</code> does, but on the way down remember, for each lane i, the last node before the key: <code>update[i]</code>. Start <code>update</code> as <code>[sl.head] * sl.max_level</code>, so lanes above <code>sl.level</code> start at the head. If the key is already there, stop. Otherwise make a node with level <code>sl.random_level()</code>, raise <code>sl.level</code> if it's taller, and splice it into each lane it reaches, after <code>update[i]</code>.</p>
+<div class="py exercise" data-title="Your turn: skip_insert">
+<textarea class="src">def skip_insert(sl, key):
+    """Insert key into the SkipList sl (do nothing if it's already there). Give the new node the level
+    sl.random_level(), and splice it into each of its lanes."""
+    # Your code here</textarea>
+<pre class="tests">import random
+from booktest import expect, fail, line_budget, TooSlow
+
+def check(sl, inserted, what):
+    lanes = sl.lanes()
+    want = sorted(set(inserted))
+    if not lanes or lanes[0] != want:
+        got = lanes[0] if lanes else []
+        if len(got) &gt; len(set(got)):
+            fail(f"After {what}, the bottom lane is {got[:12]}, with a key in it twice.\n\n"
+                 "Search first, the same way search does, and if the node after update[0] already has this key, stop.")
+        fail(f"After {what}, the bottom lane reads {got[:12]}{'...' if len(got) &gt; 12 else ''}, but it should hold every key, "
+             f"sorted: {want[:12]}{'...' if len(want) &gt; 12 else ''}.\n\n"
+             "Walk down from the top lane as search does, remembering in update[i] the last node in lane i before the key. "
+             "Then, for each lane i the new node reaches: new.next[i] = update[i].next[i]; update[i].next[i] = new. "
+             "Remember the lanes above sl.level start at sl.head.")
+    for i, lane in enumerate(lanes):
+        if lane != sorted(lane):
+            fail(f"After {what}, lane {i + 1} is out of order: {lane[:12]}.\n\n"
+                 f"In lane {i + 1}, splice the new node in after update[{i}], the last node in that lane whose key is smaller.")
+        if i and not set(lane) &lt;= set(lanes[i - 1]):
+            fail(f"After {what}, lane {i + 1} has {sorted(set(lane) - set(lanes[i - 1]))[:5]}, which aren't in lane {i}.\n\n"
+                 "A node of level L is in every lane from 1 to L: splice it into each one.")
+    node, deepest = sl.head.next[0], 1
+    while node is not None:
+        deepest = max(deepest, len(node.next)); node = node.next[0]
+    node, missing = sl.head.next[0], None
+    while node is not None and missing is None:
+        for i in range(1, len(node.next)):
+            if i &lt; len(lanes) and node.key not in lanes[i]:
+                missing = (node.key, len(node.next), i + 1)
+                break
+        node = node.next[0]
+    if missing:
+        fail(f"After {what}, the node for {missing[0]} has level {missing[1]}, but it isn't in lane {missing[2]}.\n\n"
+             "Splice the new node into every lane it reaches, from lane 1 up to its level, not just the bottom one.")
+    if deepest &gt; sl.level:
+        fail(f"After {what}, a node reaches lane {deepest}, but sl.level is {sl.level}, so search never looks in the top lanes.\n\n"
+             "When the new node's level is higher than sl.level, set sl.level to it.")
+
+def run(order, what, seed):
+    sl = SkipList(seed=seed)
+    for i, key in enumerate(order):
+        skip_insert(sl, key)
+        check(sl, order[:i + 1], f"{what}, inserting {key}" if len(order) &lt;= 20 else f"{what}, {i + 1} keys in")
+    return sl
+
+run([5], "inserting 5", 1)
+run([3, 6, 7, 9, 12, 17, 19, 21, 25, 26], "inserting 3, 6, 7, ..., 26", 15)
+run([26, 25, 21, 19, 17, 12, 9, 7, 6, 3], "inserting 26, 25, 21, ... 3", 15)
+run([4, 4, 2, 4, 2], "inserting 4, 4, 2, 4, 2", 2)
+rnd = random.Random(1990)
+for trial in range(25):
+    order = [rnd.randint(0, 50) for _ in range(rnd.randint(1, 40))]
+    run(order, f"inserting {order[:5]}...", trial)
+
+# Keys in key order, the case that made a plain tree a chain.
+def load(n):
+    sl = SkipList(seed=1990)
+    for key in range(n):
+        skip_insert(sl, key)
+    return sl
+try:
+    sl, lines = line_budget(load, 5_000_000, 20_000)
+except TooSlow:
+    fail("Inserting 20,000 keys in key order ran more than 5,000,000 lines of Python, and the tests stopped it.\n\n"
+         "Find where the key goes the way search does: start in the top lane and run along it, dropping a lane each time "
+         "the next node would overshoot. Walking along the bottom lane looks at every key. And give each node "
+         "sl.random_level(): if every node is level 1, there are no upper lanes to skip with.")
+check(sl, range(20_000), "inserting 0 to 19,999")
+found, steps = sl.search(19_999)
+print(f"20,000 keys in key order: {sl.level} lanes, and finding the last key took {steps} steps along. Your code ran {lines:,} lines.")
+print("All tests passed.")</pre>
+<pre class="solution">
+def skip_insert(sl, key):
+    update = [sl.head] * sl.max_level                 # update[i]: the last node in lane i before key
+    node = sl.head
+    for i in range(sl.level - 1, -1, -1):
+        while node.next[i] is not None and node.next[i].key &lt; key:
+            node = node.next[i]
+        update[i] = node
+    if node.next[0] is not None and node.next[0].key == key:
+        return                                        # already there
+    new = SkipNode(key, sl.random_level())
+    sl.level = max(sl.level, len(new.next))
+    for i in range(len(new.next)):                    # splice into each lane, as in a linked list
+        new.next[i] = update[i].next[i]
+        update[i].next[i] = new</pre>
+</div>

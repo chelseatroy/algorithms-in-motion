@@ -46,6 +46,8 @@ const RAW_EVENTS = [
     description: 'Keep every node’s two sides within one level of each other, fixing it with rotations: the AVL tree.', source: 'https://www.mathnet.ru/eng/dan26964' },
   { year: '1970', event: 'B-trees for indexes on disc', people: 'Rudolf Bayer and Edward McCreight', place: 'Boeing Scientific Research Laboratories', state: 0, corp: 1, people_pow: 0, chapter: 'search-trees', read: 'search-trees',
     description: 'An index too big for memory, on a disc that waits 50 ms per read: pages of up to 2k keys that split, so every lookup reads only a few pages.', source: 'https://doi.org/10.21236/AD0712079' },
+  { year: '1990', event: 'Skip lists', people: 'William Pugh; Cecilia Aragon and Raimund Seidel’s randomized search trees the year before', place: 'University of Maryland', state: 0, corp: 0, people_pow: 1, chapter: 'search-trees', read: 'advanced-data-structures',
+    description: 'Balanced trees were too hard to write, so balance by coin flips instead: a sorted list with extra lanes, as fast as tuned balanced trees.', source: 'https://doi.org/10.1145/78973.78977' },
   { year: '1962', event: 'Multiplying with three half-size products', people: 'credited to Anatoly Karatsuba; paper by Andrey Kolmogorov, perhaps with Yuri Ofman', place: 'Moscow State University', state: 0, corp: 0, people_pow: 1, chapter: 'multiplication',
     description: 'Three half-size multiplications instead of four, so multiplying takes fewer than n² steps. Karatsuba said, in 1995, that he found it at Kolmogorov’s 1960 seminar, and that Kolmogorov wrote the 1962 paper under the names Karatsuba and Ofman without telling him.', source: 'https://www.mathnet.ru/eng/dan26729' },
 
@@ -190,6 +192,7 @@ const CONNECTIONS = [
   { fromYear: '1952', fromEvent: 'Minimum-redundancy', toYear: '1959', toEvent: 'Codes that keep', type: 'builds_on', note: 'Huffman’s codes, with the letters kept in order.' },
   { fromYear: '1959', fromEvent: 'Codes that keep', toYear: '1971', toEvent: 'Optimum binary search', type: 'builds_on', note: 'The same table of runs, with Knuth’s fence: n² instead of n³.' },
   { fromYear: '1962', fromEvent: 'An algorithm for the organization', toYear: '1970', toEvent: 'B-trees for indexes', type: 'builds_on', note: 'Bayer and McCreight cite AVL trees among the balanced trees before theirs.' },
+  { fromYear: '1962', fromEvent: 'An algorithm for the organization', toYear: '1990', toEvent: 'Skip lists', type: 'competes', note: 'Pugh timed skip lists against AVL trees: as fast, and much easier to write.' },
   { fromYear: '1962', fromEvent: 'College Admissions', toYear: '1984', toEvent: 'The match was stable', type: 'builds_on', note: 'Roth found the match was largely Gale and Shapley’s algorithm, hospitals proposing.' },
   { fromYear: '1971', fromEvent: 'Cook', toYear: '1972', toEvent: 'Karp', type: 'builds_on', note: 'Karp’s reductions grow the tree from Cook’s root.' },
 ];
