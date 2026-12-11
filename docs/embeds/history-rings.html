@@ -10,7 +10,7 @@
     --surface-1:#fcfcfb; --page:#f9f9f7; --text-primary:#0b0b0b; --text-secondary:#52514e;
     --muted:#898781; --gridline:#e1e0d9; --baseline:#c3c2b7; --border: rgba(11,11,11,0.10);
     --ring-a:#fcfcfb; --ring-b:#f1f0ea;
-    --cat-state:#45454a; --cat-corp:#1d4ed8; --cat-people_pow:#7c3aed;
+    --cat-state:#45454a; --cat-corp:#1d4ed8; --cat-people_pow:#7c3aed; --cat-nonprofit:#0e7490;
     --conn-a:#1f9254; --conn-b:#c0392b; --conn-c:#d97706; --conn-d:#a98307; --conn-e:#c2298f;
   }
   @media (prefers-color-scheme: dark){
@@ -18,7 +18,7 @@
       --surface-1:#1a1a19; --page:#0d0d0d; --text-primary:#ffffff; --text-secondary:#c3c2b7;
       --muted:#898781; --gridline:#2c2c2a; --baseline:#383835; --border: rgba(255,255,255,0.10);
       --ring-a:#1a1a19; --ring-b:#232320;
-      --cat-state:#a8a8ad; --cat-corp:#6f93f5; --cat-people_pow:#ab8df2;
+      --cat-state:#a8a8ad; --cat-corp:#6f93f5; --cat-people_pow:#ab8df2; --cat-nonprofit:#4fb3c8;
       --conn-a:#35c17c; --conn-b:#e5584c; --conn-c:#f2994a; --conn-d:#dcb838; --conn-e:#e065c4;
     }
   }
@@ -26,14 +26,14 @@
     --surface-1:#1a1a19; --page:#0d0d0d; --text-primary:#ffffff; --text-secondary:#c3c2b7;
     --muted:#898781; --gridline:#2c2c2a; --baseline:#383835; --border: rgba(255,255,255,0.10);
     --ring-a:#1a1a19; --ring-b:#232320;
-    --cat-state:#a8a8ad; --cat-corp:#6f93f5; --cat-people_pow:#ab8df2;
+    --cat-state:#a8a8ad; --cat-corp:#6f93f5; --cat-people_pow:#ab8df2; --cat-nonprofit:#4fb3c8;
     --conn-a:#35c17c; --conn-b:#e5584c; --conn-c:#f2994a; --conn-d:#dcb838; --conn-e:#e065c4;
   }
   :root[data-theme="light"]{
     --surface-1:#fcfcfb; --page:#f9f9f7; --text-primary:#0b0b0b; --text-secondary:#52514e;
     --muted:#898781; --gridline:#e1e0d9; --baseline:#c3c2b7; --border: rgba(11,11,11,0.10);
     --ring-a:#fcfcfb; --ring-b:#f1f0ea;
-    --cat-state:#45454a; --cat-corp:#1d4ed8; --cat-people_pow:#7c3aed;
+    --cat-state:#45454a; --cat-corp:#1d4ed8; --cat-people_pow:#7c3aed; --cat-nonprofit:#0e7490;
     --conn-a:#1f9254; --conn-b:#c0392b; --conn-c:#d97706; --conn-d:#a98307; --conn-e:#c2298f;
   }
 
@@ -142,9 +142,11 @@
   .cat-state { fill: var(--cat-state); }
   .cat-corp { fill: var(--cat-corp); }
   .cat-people_pow { fill: var(--cat-people_pow); }
+  .cat-nonprofit { fill: var(--cat-nonprofit); }
   .stroke-cat-state { stroke: var(--cat-state); }
   .stroke-cat-corp { stroke: var(--cat-corp); }
   .stroke-cat-people_pow { stroke: var(--cat-people_pow); }
+  .stroke-cat-nonprofit { stroke: var(--cat-nonprofit); }
 
   .ring-label { font-size: 60px; fill: var(--muted); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 150ms ease; }
   .ring-label.active { opacity: 1; }
@@ -188,6 +190,7 @@
   .swatch.cat-state { background-color: var(--cat-state); }
   .swatch.cat-corp { background-color: var(--cat-corp); }
   .swatch.cat-people_pow { background-color: var(--cat-people_pow); }
+  .swatch.cat-nonprofit { background-color: var(--cat-nonprofit); }
   .legend-note { color: var(--text-secondary); font-size: 12.5px; margin-top: 10px; line-height: 1.5; }
 
   .conn-legend { list-style:none; margin:0 0 4px; padding:0; font-size: 13px; }
@@ -248,6 +251,7 @@
           <div class="legend-row"><span class="swatch cat-state"></span> Government</div>
           <div class="legend-row"><span class="swatch cat-corp"></span> A company</div>
           <div class="legend-row"><span class="swatch cat-people_pow"></span> People: universities and independent researchers</div>
+          <div class="legend-row"><span class="swatch cat-nonprofit"></span> A nonprofit: hospitals and professional associations</div>
           <div class="legend-note">A split two-tone dot belongs to two groups at once, such as a secret government report that a historian got declassified.</div>
         </div>
         <div class="card">
@@ -287,7 +291,7 @@ RAW_EVENTS.forEach(e => { if (!e.read) e.read = SLICE[e.chapter].read; });
 const EVENTS = RAW_EVENTS.filter(e => !PART || SLICE[e.chapter].part === +PART);
 const CHAPTER_TITLES = Object.fromEntries(SLICES.map(x => [x.key, x.title]));
 const CHAPTER_THEMES = Object.fromEntries(SLICES.map(x => [x.key, x.theme]));
-const CAT_LABELS = { state:"Government", corp:"A company", people_pow:"People" };
+const CAT_LABELS = { state:"Government", corp:"A company", people_pow:"People", nonprofit:"A nonprofit" };
 
 const CONNECTION_TYPES = {
   builds_on:    { label: "Builds on",               colorVar: "--conn-a", dashed: false },
@@ -375,7 +379,7 @@ const WEDGE_DEG = (360 - SEAM_DEG) / CHAPTER_ORDER.length;
 const SEGMENTS = CHAPTER_ORDER.map((c, i) => ({ key: c, start: SEAM_DEG / 2 + i * WEDGE_DEG, end: SEAM_DEG / 2 + (i + 1) * WEDGE_DEG }));
 
 function categoriesOf(e){
-  return ["state","corp","people_pow"].filter(c => e[c] === 1);
+  return ["state","corp","people_pow","nonprofit"].filter(c => e[c] === 1);
 }
 
 function decadeByStart(d){
@@ -804,7 +808,7 @@ chapterListEl.querySelectorAll("li").forEach(li => {
 // --- table view ---
 document.getElementById("tableHeading").textContent = `All ${EVENTS.length} events`;
 const tableBody = document.getElementById("dataTableBody");
-const pillColorVar = { state: "--cat-state", corp: "--cat-corp", people_pow: "--cat-people_pow" };
+const pillColorVar = { state: "--cat-state", corp: "--cat-corp", people_pow: "--cat-people_pow", nonprofit: "--cat-nonprofit" };
 tableBody.innerHTML = EVENTS.slice().sort((a,b) => parseInt(a.year) - parseInt(b.year)).map(e => {
   const cats = categoriesOf(e);
   const pills = cats.map(c => `<span class="cat-pill" style="background:var(${pillColorVar[c]})">${CAT_LABELS[c]}</span>`).join(" ");

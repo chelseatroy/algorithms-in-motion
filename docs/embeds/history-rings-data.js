@@ -1,8 +1,9 @@
 // The events in the tree-ring history (history-rings.html). Every fact here is one the book's chapters already
 // state and cite; `source` is the link given there. Fields follow Chelsea's How Data Happened rings:
 //   chapter: the slice (a problem), keyed by a SLICES entry.  read: the book chapter that tells the story.
-//   state / corp / people_pow: who needed the answer (government, a company, people: universities and
-//   independent researchers). An event can have two.
+//   state / corp / people_pow / nonprofit: who needed the answer (government, a company, people: universities and
+//   independent researchers, a nonprofit: hospitals and professional associations). An event can have two.
+//   A field left out counts as 0.
 const SLICES = [
   // key: slice, part: the book's part (1-based) whose opening page zooms to it, title, three short theme lines
   { key: 'matching', part: 1, read: 'stable-matching', title: 'Matching', theme: ['Interns and hospitals,', 'without the race', 'to ask first'] },
@@ -161,11 +162,11 @@ const RAW_EVENTS = [
     description: 'BP’s refinery model needed some answers in whole numbers. With no computer at LSE, Land and Doig built a general method instead, solved a linear program at every step on desk calculators, and published under their initials so as not to be identified as women.', source: 'https://doi.org/10.2307/1910129' },
 
   // Matching
-  { year: '1944', event: 'Internships two years ahead', people: 'US hospitals and medical students', place: 'United States', state: 0, corp: 1, people_pow: 0, chapter: 'matching', read: 'stable-matching',
+  { year: '1944', event: 'Internships two years ahead', people: 'US hospitals and medical students', place: 'United States', state: 0, corp: 0, people_pow: 0, nonprofit: 1, chapter: 'matching', read: 'stable-matching',
     description: 'With more internships than graduates, hospitals competed by asking first. By 1944 students were arranging internships two years before graduating.', source: 'https://web.stanford.edu/~alroth/jama.html' },
-  { year: '1949', event: 'Twelve hours is too long', people: 'Association of American Medical Colleges, American Hospital Association', place: 'United States', state: 0, corp: 1, people_pow: 0, chapter: 'matching', read: 'stable-matching',
+  { year: '1949', event: 'Twelve hours is too long', people: 'Association of American Medical Colleges, American Hospital Association', place: 'United States', state: 0, corp: 0, people_pow: 0, nonprofit: 1, chapter: 'matching', read: 'stable-matching',
     description: 'The schools proposed telegrammed offers at 12:01 a.m. on November 15, answers by noon. The hospitals’ association turned down even that twelve-hour wait as too long.', source: 'https://doi.org/10.1086/261272' },
-  { year: '1952', event: 'The intern match', people: 'Proposed in reports by Mullin and by Mullin and Stalnaker; its designers otherwise unrecorded', place: 'United States', state: 0, corp: 1, people_pow: 0, chapter: 'matching', read: 'stable-matching',
+  { year: '1952', event: 'The intern match', people: 'Proposed in reports by Mullin and by Mullin and Stalnaker; its designers otherwise unrecorded', place: 'United States', state: 0, corp: 0, people_pow: 0, nonprofit: 1, chapter: 'matching', read: 'stable-matching',
     description: 'Students and hospitals sent rankings to a central office instead of racing. Used voluntarily for 1951–52 internships; over 95% took part. Its method favored the hospitals.', source: 'https://doi.org/10.1086/261272' },
   { year: '1962', event: 'College Admissions and the Stability of Marriage', people: 'David Gale and Lloyd Shapley', place: 'Brown University and the RAND Corporation', state: 1, corp: 0, people_pow: 1, chapter: 'matching', read: 'stable-matching',
     description: 'Proposals and held offers always find a stable matching, the best one for the side that proposes.', source: 'https://doi.org/10.1080/00029890.1962.11989827' },
