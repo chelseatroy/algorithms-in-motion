@@ -99,8 +99,8 @@ const RAW_EVENTS = [
   // Linear programming
   { year: '1945', event: 'The Cost of Subsistence', people: 'George Stigler', place: 'United States', state: 0, corp: 0, people_pow: 1, chapter: 'linear-programming',
     description: 'What is the least a person could spend on food in a year and still be properly fed? 77 foods, nine allowances, and $39.93, worked toward by hand.', source: 'https://doi.org/10.2307/1231810' },
-  { year: '1947', event: 'The diet problem solved by hand', people: 'Jack Laderman', place: 'National Bureau of Standards', state: 1, corp: 0, people_pow: 0, chapter: 'linear-programming',
-    description: 'A test of Dantzig’s new simplex method, “the first large-scale computation in this field”: about 120 man-days on hand-operated desk calculators.', source: 'https://www.rand.org/pubs/reports/R366.html' },
+  { year: '1947', event: 'The diet problem solved by hand', people: 'Jack Laderman and nine clerks, unnamed', place: 'National Bureau of Standards', state: 1, corp: 0, people_pow: 0, chapter: 'linear-programming',
+    description: 'A test of Dantzig’s new simplex method, “the first large-scale computation in this field.” Nine clerks did the arithmetic on hand-operated desk calculators, about 120 days of work. Their names aren’t in the record.', source: 'https://www.rand.org/pubs/reports/R366.html' },
   { year: '1953', event: 'The diet problem in 12 minutes', people: 'RAND', place: 'RAND Corporation', state: 1, corp: 0, people_pow: 0, chapter: 'linear-programming',
     description: 'An IBM 701 running RAND’s simplex code solved Stigler’s problem in 12 minutes and 24 steps, printing out every one.', source: 'https://www.rand.org/pubs/reports/R366.html' },
 
@@ -113,6 +113,8 @@ const RAW_EVENTS = [
   // Searching text
   { year: '1977', event: 'Knuth–Morris–Pratt', people: 'Donald Knuth; James Morris; Vaughan Pratt', place: '', state: 0, corp: 0, people_pow: 1, chapter: 'strings',
     description: 'After a mismatch, how far to shift depends only on the pattern, so it can be worked out in advance and no text letter is read twice.', source: 'https://doi.org/10.1137/0206024' },
+  { year: '1975', event: 'Searching a library’s citation index', people: 'Alfred Aho; Margaret Corasick', place: 'Bell Labs, New Jersey', state: 0, corp: 1, people_pow: 0, chapter: 'strings',
+    description: 'Bibliographers at the Bell Labs technical libraries searched 150,000 citations for combinations of keywords. Matching every keyword in one pass cut a 24-keyword search from 1.27 hours of computer time to 0.21.', source: 'https://doi.org/10.1145/360825.360855' },
 ];
 
 // Arrows. Inside a slice: one improvement building on another. Across slices: an idea from one problem
