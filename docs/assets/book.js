@@ -20,8 +20,7 @@
 
     { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', stories: ['2006: the binary search bug in Java’s library: the midpoint overflowed on very large arrays (company)'], walks: ['insertion-sort', 'fig-reasoning'],
       plan: ['Insertion sort, traced with its loop invariant', 'Big-O, Ω and Θ as "eventually, up to a constant"', 'Watching n log n, n² and 2ⁿ race'] },
-    { slug: 'stable-matching', part: 0, title: 'Stable Matching', blurb: 'Gale–Shapley: proposals and rejections until no pair would rather run off together.', stories: ['1962: Gale and Shapley’s stable matching (people)', 'The medical residency match, and Shapley and Roth’s 2012 Nobel prize: the match was run for hospitals'], walks: ['gale-shapley'],
-      plan: ['Gale–Shapley, proposal by proposal', 'Why it always ends, and why the result is stable', 'Who the algorithm favors: proposers get their best stable partner', 'The medical residency match'] },
+    { slug: 'stable-matching', part: 0, title: 'Stable Matching', blurb: 'Gale–Shapley: proposals and rejections until no pair would rather have each other.', stories: ['2012: Roth and Shapley’s Nobel prize in economics (check against a source other than nobelprize.org, which blocks fetches)'], walks: ['fig-stable-matching'] },
 
     { slug: 'divide-and-conquer', part: 1, title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
       plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
@@ -69,7 +68,7 @@
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['history', 'reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
+  let READY = new Set(['history', 'reasoning', 'stable-matching', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {

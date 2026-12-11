@@ -5,6 +5,7 @@
 //   independent researchers). An event can have two.
 const SLICES = [
   // key: slice, part: the book's part (1-based) whose opening page zooms to it, title, three short theme lines
+  { key: 'matching', part: 1, read: 'stable-matching', title: 'Matching', theme: ['Interns and hospitals,', 'without the race', 'to ask first'] },
   { key: 'multiplication', part: 2, read: 'divide-and-conquer', title: 'Multiplying', theme: ['Fewer than n² digit', 'multiplications, by', 'splitting in halves'] },
   { key: 'sorting', part: 2, read: 'randomized', title: 'Sorting', theme: ['Quicksort’s pivot, and', 'the inputs that', 'defeat a fixed one'] },
   { key: 'hashing', part: 3, read: 'hashing', title: 'Hash tables', theme: ['Fast lookups, and', 'attackers who fill', 'one bucket'] },
@@ -106,6 +107,18 @@ const RAW_EVENTS = [
   { year: '1960', event: 'Branch and bound, by hand', people: 'Ailsa Land and Alison Doig', place: 'London School of Economics, for British Petroleum', state: 0, corp: 1, people_pow: 1, chapter: 'linear-programming', read: 'advanced-lp',
     description: 'BP’s refinery model needed some answers in whole numbers. With no computer at LSE, Land and Doig built a general method instead, solved a linear program at every step on desk calculators, and published under their initials so as not to be identified as women.', source: 'https://doi.org/10.2307/1910129' },
 
+  // Matching
+  { year: '1944', event: 'Internships two years ahead', people: 'US hospitals and medical students', place: 'United States', state: 0, corp: 1, people_pow: 0, chapter: 'matching', read: 'stable-matching',
+    description: 'With more internships than graduates, hospitals competed by asking first. By 1944 students were arranging internships two years before graduating.', source: 'https://web.stanford.edu/~alroth/jama.html' },
+  { year: '1949', event: 'Twelve hours is too long', people: 'Association of American Medical Colleges, American Hospital Association', place: 'United States', state: 0, corp: 1, people_pow: 0, chapter: 'matching', read: 'stable-matching',
+    description: 'The schools proposed telegrammed offers at 12:01 a.m. on November 15, answers by noon. The hospitals’ association turned down even that twelve-hour wait as too long.', source: 'https://doi.org/10.1086/261272' },
+  { year: '1952', event: 'The intern match', people: 'Proposed in reports by Mullin and by Mullin and Stalnaker; its designers otherwise unrecorded', place: 'United States', state: 0, corp: 1, people_pow: 0, chapter: 'matching', read: 'stable-matching',
+    description: 'Students and hospitals sent rankings to a central office instead of racing. Used voluntarily for 1951–52 internships; over 95% took part. Its method favored the hospitals.', source: 'https://doi.org/10.1086/261272' },
+  { year: '1962', event: 'College Admissions and the Stability of Marriage', people: 'David Gale and Lloyd Shapley', place: 'Brown University and the RAND Corporation', state: 1, corp: 0, people_pow: 1, chapter: 'matching', read: 'stable-matching',
+    description: 'Proposals and held offers always find a stable matching, the best one for the side that proposes.', source: 'https://doi.org/10.1080/00029890.1962.11989827' },
+  { year: '1984', event: 'The match was stable all along', people: 'Alvin Roth', place: 'United States', state: 0, corp: 0, people_pow: 1, chapter: 'matching', read: 'stable-matching',
+    description: 'Roth showed that the medical match produced stable matchings, by a method largely based on the hospital-proposing version.', source: 'https://doi.org/10.1086/261272' },
+
   // Hard problems
   { year: '1971', event: 'Cook’s theorem', people: 'Stephen Cook', place: '', state: 0, corp: 0, people_pow: 1, chapter: 'np',
     description: 'Every problem whose answers can be checked quickly reduces to satisfiability: the root of the family tree of hard problems.', source: 'https://doi.org/10.1145/800157.805047' },
@@ -143,5 +156,9 @@ const CONNECTIONS = [
   { fromYear: '1945', fromEvent: 'The Cost of', toYear: '1947', toEvent: 'The diet problem solved', type: 'builds_on', note: 'Laderman took on Stigler’s problem as a test of the simplex method.' },
   { fromYear: '1947', fromEvent: 'The diet problem solved', toYear: '1953', toEvent: 'The diet problem in', type: 'builds_on', note: 'The same problem, by machine: 120 man-days became 12 minutes.' },
   { fromYear: '1947', fromEvent: 'The diet problem solved', toYear: '1960', toEvent: 'Branch and bound', type: 'builds_on', note: 'Land and Doig ran the simplex method again and again, one linear program per box, also on desk calculators.' },
+  { fromYear: '1944', fromEvent: 'Internships two years', toYear: '1949', toEvent: 'Twelve hours', type: 'builds_on', note: 'Stopping early offers started a race to answer fast.' },
+  { fromYear: '1949', fromEvent: 'Twelve hours', toYear: '1952', toEvent: 'The intern match', type: 'provokes', note: 'The scramble over deadlines led to a central clearinghouse.' },
+  { fromYear: '1952', fromEvent: 'The intern match', toYear: '1984', toEvent: 'The match was stable', type: 'builds_on', note: 'Roth studied the match’s method.' },
+  { fromYear: '1962', fromEvent: 'College Admissions', toYear: '1984', toEvent: 'The match was stable', type: 'builds_on', note: 'Roth found the match was largely Gale and Shapley’s algorithm, hospitals proposing.' },
   { fromYear: '1971', fromEvent: 'Cook', toYear: '1972', toEvent: 'Karp', type: 'builds_on', note: 'Karp’s reductions grow the tree from Cook’s root.' },
 ];

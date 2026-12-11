@@ -1,0 +1,265 @@
+<h1>Stable Matching</h1>
+<p class="lede">Pair up two groups, each of which has ranked the other, so that no two people would both rather have each other than the partners they got. Gale and Shapley's algorithm always finds such a pairing, after at most n × n proposals. It also quietly favors whichever side does the proposing.</p>
+
+<div class="opener">
+<p>In the United States in the 1940s, a new doctor's first job was an internship at a hospital. There were more internships than graduates to fill them: in 1950, about 9,300 places for about 6,000 graduates. So hospitals competed for students, and the way they competed was by asking first. A hospital that made its offers before its rivals got the pick of the class. Each year the offers came a little earlier, and by 1944 students were signing up for internships two years before they graduated. Hospitals were hiring students without knowing their grades, and the medical schools found that hunting for internships took over much of the students' final year.</p>
+<p>In 1945 the medical schools tried to stop the race by agreeing not to release transcripts or letters of reference before a fixed date. That stopped offers from coming earlier, but it started a new scramble. A student with an offer from one hospital, who was on the waiting list of a hospital they liked better, wanted to wait as long as possible before answering. Hospitals, worried about being left with nobody, gave less and less time to answer. In 1945 students had ten days. In 1949 the medical schools proposed that offers go out by telegram at 12:01 in the morning of November 15, with answers due by noon, and the hospitals' association turned down even that twelve-hour wait as too long. The 1950 rules forbade following up a telegram with a phone call. Agreements made in a hurry were sometimes broken later.</p>
+<p>Here's that kind of market in miniature. Each hospital makes an offer to the best student it hasn't asked yet, and a student must answer on the spot:</p>
+<div data-walk="reel-scramble" data-caption="Six hospitals (letters) and six students (numbers), each with a ranking of the other side. Offers go out one at a time, in no particular order; a student with no place yet says yes at once. Blue lines are agreements. When every place is filled, the dashed red lines are pairs who would both drop their agreements for each other."></div>
+<p>A pair like that, a hospital and a student who would both rather have each other, is exactly where a hurried agreement gets broken. Here is the same scramble with more students:</p>
+<div class="py" data-title="The scramble">
+<textarea class="src">import random
+
+def scramble(n, rnd):
+    """Hospitals make offers in random order, each to the best student it hasn't asked yet.
+    A student with no place says yes at once; one who has said yes already says no.
+    Returns both sides' rankings and the agreements, {hospital: student}."""
+    hosp = [rnd.sample(range(n), n) for _ in range(n)]        # hosp[h]: students, best first
+    stud = [rnd.sample(range(n), n) for _ in range(n)]        # stud[s]: hospitals, best first
+    asked = [0] * n
+    match, taken = {}, {}
+    still_open = list(range(n))
+    while still_open:
+        i = rnd.randrange(len(still_open))
+        h = still_open[i]
+        s = hosp[h][asked[h]]
+        asked[h] += 1
+        if s not in taken:
+            match[h], taken[s] = s, h
+            still_open[i] = still_open[-1]
+            still_open.pop()
+    return hosp, stud, match
+
+def blocking_pairs(hosp, stud, match):
+    """Every (hospital, student) pair who both rank each other above the partner they got."""
+    n = len(hosp)
+    rank = [{h: k for k, h in enumerate(stud[s])} for s in range(n)]
+    taken = {s: h for h, s in match.items()}
+    pairs = []
+    for h in range(n):
+        for s in hosp[h]:
+            if s == match[h]:
+                break                                          # the rest are worse for h than its own student
+            if rank[s][h] &lt; rank[s][taken[s]]:
+                pairs.append((h, s))
+    return pairs
+
+rnd = random.Random(1952)
+for n in [10, 100, 400]:
+    hosp, stud, match = scramble(n, rnd)
+    pairs = blocking_pairs(hosp, stud, match)
+    unhappy = len({s for h, s in pairs})
+    print(f"{n:&gt;4} students: {len(pairs):&gt;6,} pairs who'd rather have each other; "
+          f"{unhappy} students ({unhappy / n:.0%}) are in at least one")</textarea>
+</div>
+<p>With a hundred students or more, most of them end up in at least one pair like that. Is there always some way to pair everyone so that no hospital and student would both rather have each other? And if there is, how could it be found?</p>
+<p class="source">Sources: Alvin E. Roth, “<a href="https://doi.org/10.1086/261272">The Evolution of the Labor Market for Medical Interns and Residents: A Case Study in Game Theory</a>,” <i>Journal of Political Economy</i> 92(6), 1984 (<a href="https://web.stanford.edu/~alroth/evolut.html">Roth's own copy</a>), for the 1945 agreement, the ten days, the 1949 telegrams and the rejected twelve hours, the 1950 telephone rule, and the 9,300 places for 6,000 graduates; Alvin E. Roth, “<a href="https://web.stanford.edu/~alroth/jama.html">The NRMP as a Labor Market</a>,” <i>JAMA</i>, 1996, for “two years in advance of graduation” by 1944, and the “hasty agreements which were later sometimes not honored.”</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say what a stable matching is, and find the pairs that make a matching unstable.</li>
+    <li>Run Gale–Shapley by hand, proposal by proposal, and code it.</li>
+    <li>Prove that it stops after at most n × n proposals, that everyone ends up matched, and that the matching it finds is stable.</li>
+    <li>Explain why the side that proposes gets its best possible stable partners, and the other side its worst.</li>
+    <li>Read, and say out loud, the notation: \(M(h)\), \(s \succ_h s'\), and \(n^2\).</li>
+  </ul>
+</div>
+
+<h2>Stable: no pair would rather have each other</h2>
+<p>There are n hospitals, each with one place, and n students. Every hospital ranks every student, and every student ranks every hospital. A <b>matching</b> pairs each hospital with one student. A hospital h and a student s <b>block</b> a matching if they aren't paired with each other, but h ranks s above the student it got, and s ranks h above the hospital it got. A matching with no blocking pair is <b>stable</b>: nobody can do better by breaking it, because anyone they'd rather have would rather keep what they've got.</p>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(M\)</td><td>“M”</td><td>A matching: <code>match</code>, a dict from each hospital to its student.</td></tr>
+    <tr><td>\(M(h)\)</td><td>“M of h”</td><td>The student hospital h gets in M. <code>match[h]</code>.</td></tr>
+    <tr><td>\(s \succ_h s'\)</td><td>“h prefers s to s-prime”</td><td>s comes before s′ in h's list: <code>prefs[h].index(s) &lt; prefs[h].index(s2)</code>. The curly \(\succ\) is a “greater than” for rankings; the little h under it says whose ranking.</td></tr>
+    <tr><td>\(n^2\)</td><td>“n squared”</td><td>n × n: here, the number of (hospital, student) pairs.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>In that notation, h and s block M when</p>
+\[ s \succ_h M(h) \quad \text{and} \quad h \succ_s M(s) \]
+<p class="say-it"><b>Say it:</b> “h prefers s to M of h, and s prefers h to M of s.” Here M(s) is the hospital s got.</p>
+<pre class="code">blocks = prefs[h].index(s) &lt; prefs[h].index(match[h]) and prefs[s].index(h) &lt; prefs[s].index(hospital_of[s])</pre>
+<p>Checking every possible matching for blocking pairs would work for six hospitals, which have 720 matchings. It doesn't work for six thousand, because there are n! (“n factorial”, 1 × 2 × ⋯ × n) matchings. That's a number with more than 20,000 digits.</p>
+
+<h2>Gale–Shapley: propose, hold, trade up</h2>
+<p>David Gale and Lloyd Shapley published a method in 1962. One side proposes; here, the hospitals. Every hospital without an offer being held proposes to the best student it hasn't asked yet. A student <i>holds</i> the best offer it has had so far and turns the others down. Holding isn't saying yes: if a better offer comes, the student trades up and lets the held one go, and that hospital goes back to proposing. When every hospital has an offer being held, the held offers become final.</p>
+<div data-walk="gale-shapley"></div>
+<pre class="code">while some hospital h has no offer held:
+    s = the best student on h's list that h hasn't asked yet
+    if s holds no offer:          s holds h's offer
+    elif s prefers h to the one it holds:
+        s holds h's offer instead; the old hospital is free again
+    else:                         s turns h down</pre>
+
+<h2>Why it stops, and why the result is stable</h2>
+<p><b>It stops.</b> Each hospital goes down its own list and never asks the same student twice. So each (hospital, student) pair is asked at most once:</p>
+<div data-walk="fig-proposals" data-caption="Each row is a hospital's list, best first. Each proposal uses up one square, left to right, and no square is used twice. The walkthrough's 8 proposals used the blue and green squares; green is where each hospital ended up."></div>
+\[ \text{proposals} \le n \times n = n^2 \]
+<p class="say-it"><b>Say it:</b> “The number of proposals is at most n times n, n squared.” One per square in the picture.</p>
+<p><b>Everyone is matched.</b> Once a student has been proposed to, they always hold some offer: a student only ever lets an offer go for a better one. Suppose a hospital came to the end of its list unmatched. It would have proposed to every student, so all n students would be holding offers, one from each of n hospitals, including this one. That's a contradiction.</p>
+<p><b>The result is stable.</b> Take any hospital h and student s who aren't paired at the end, and suppose h prefers s to the student it got. Hospitals go down their lists, so h proposed to s before it got to its own student, and s turned h down then or later. A student only turns an offer down for one they like better, and from then on only trades up. So s ends with a hospital it prefers to h, and h and s don't block. That holds for every pair, so there's no blocking pair at all.</p>
+
+<div class="predict" data-key="gs-who">
+  <p>In the walkthrough, switch to “Students propose” and run it again on the same rankings. Will the result be the same matching?</p>
+  <div class="reveal"><p><b>No.</b> With hospitals proposing, hospitals A and D get their first choices and the students get their 2nd to 4th. With students proposing, students 1 and 3 get their first choices and the hospitals do worse. Both matchings are stable. This market has three stable matchings, and each side's proposing finds a different one.</p></div>
+</div>
+
+<h2>Who the algorithm favors</h2>
+<p>A market can have more than one stable matching. Here are random markets of six hospitals and six students, with every stable matching found by checking all 720 matchings (the <code>blocking_pairs</code> function is the one from the opening):</p>
+<div class="py" data-title="All the stable matchings">
+<textarea class="src">import itertools, random
+
+def stable_matchings(hosp, stud):
+    """Every stable matching, by trying all n! ways to pair them up. Fine for n = 6 (720 ways)."""
+    n = len(hosp)
+    out = []
+    for perm in itertools.permutations(range(n)):                # perm[h] is hospital h's student
+        match = dict(enumerate(perm))
+        if not blocking_pairs(hosp, stud, match):
+            out.append(match)
+    return out
+
+rnd = random.Random(7)
+n, markets, several, most, same = 6, 30, 0, 0, 0
+for trial in range(markets):
+    hosp = [rnd.sample(range(n), n) for _ in range(n)]
+    stud = [rnd.sample(range(n), n) for _ in range(n)]
+    all_stable = stable_matchings(hosp, stud)
+    if len(all_stable) == 1:
+        continue
+    several += 1
+    most = max(most, len(all_stable))
+    # The rank (1 = first choice) each hospital gets, and the rank each student gets, in each stable matching.
+    h_rank = [[hosp[h].index(m[h]) + 1 for h in range(n)] for m in all_stable]
+    s_rank = [[stud[s].index(h) + 1 for h, s in sorted(m.items(), key=lambda hs: hs[1])] for m in all_stable]
+    # One stable matching that EVERY hospital likes at least as well as any other stable matching?
+    best_h = [k for k in range(len(all_stable)) if all(h_rank[k][h] == min(r[h] for r in h_rank) for h in range(n))]
+    worst_s = [k for k in range(len(all_stable)) if all(s_rank[k][s] == max(r[s] for r in s_rank) for s in range(n))]
+    print(f"{len(all_stable)} stable matchings. Best for every hospital: #{best_h[0] if best_h else None}; "
+          f"worst for every student: #{worst_s[0] if worst_s else None}")
+    same += best_h == worst_s and len(best_h) == 1
+print(f"\n{markets} random markets: {several} had more than one stable matching (at most {most}). "
+      f"In {same} of those {several}, one stable matching was the best for every hospital and the worst for every student.")</textarea>
+</div>
+<p>Every time there was a choice, one stable matching was the best for every hospital at once, and that same one was the worst for every student. Gale–Shapley with hospitals proposing finds exactly that matching. With students proposing, it finds the one best for every student and worst for every hospital.</p>
+<p>The reason is that a proposer is never turned down by a partner it could have in any stable matching. Suppose that's false, and look at the first time it happens: student s turns down hospital h for hospital h′, and there's a stable matching M that pairs h with s. In M, h′ is paired with some other student. Up to this moment, no hospital has been turned down by a partner it could have in a stable matching, so h′ hasn't yet been turned down by its partner in M. h′ goes down its list in order, so it ranks s above its partner in M. And s ranks h′ above h, its partner in M. So h′ and s block M, and M isn't stable after all.</p>
+<p>So each proposer ends with the best partner it could have in any stable matching. The receivers get the other extreme: each ends with the worst partner it could have in any stable matching.</p>
+
+<div class="quiz">
+  <div class="q"><p>A market runs Gale–Shapley with students proposing instead of hospitals. Compared with the hospitals-propose run on the same rankings, which is true?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="Every student gets the best partner it could have in any stable matching, so no student can do worse. But the hospitals can: each now gets its worst stable partner.">Everyone does at least as well.</button>
+    <button class="opt" data-right data-why="The proposing students each get their best stable partner, and the hospitals each get their worst. When the market has only one stable matching, both runs find it and nobody's better or worse off.">Every student does at least as well, and every hospital at least as badly.</button>
+    <button class="opt" data-why="If the market has more than one stable matching, the two runs find different ones, so someone's partner changes. Only when there's exactly one stable matching are the results the same.">Nothing changes: the stable matching is unique.</button>
+  </div>
+</div>
+
+<h3>Back to the match</h3>
+<p>That's the answer to the opening's question. A stable matching always exists, and proposals and held offers find one, with nobody forced to answer in twelve hours.</p>
+<p>The medical market had found its way there before the theorem. Reports by Mullin in 1950 and by Mullin and Stalnaker in 1951 proposed that, instead of offers and deadlines, students and hospitals send their rankings to one central office, which would work out the matching. A trial run for 1950–51 wasn't used to make the real matches. Students objected that it could hurt anyone who listed a long-shot hospital first, so the method was changed, and the new one was used, voluntarily, for the internships of 1951–52. In its first years more than 95% of the eligible students and hospitals took part. From 1953 it was called the National Intern Matching Program, and later the National Resident Matching Program.</p>
+<p>Gale and Shapley, at Brown University and the RAND Corporation, published their algorithm ten years later, in a paper called “College Admissions and the Stability of Marriage.” In 1984 the economist Alvin Roth worked out that the medical match produced stable matchings, by a method largely based on the version where hospitals propose: in his words, “better for the hospitals and worse for the students.” The match was later redesigned, and Roth and Elliott Peranson described the new version, by then filling about 20,000 jobs a year, in 1999.</p>
+<p>The record leaves the people who designed the 1950s method mostly out of the story. The reports that proposed it carry Mullin's and Stalnaker's names, but Roth's history doesn't say who worked out the algorithm itself, and its details, he notes, “were not widely disseminated.” I haven't found more yet.</p>
+<p class="source">Sources: Roth 1984 and 1996 (above), for the trial run, the student objections, the 1951–52 start, the 95%, the program's names, stability, and the hospital-proposing version; D. Gale and L. S. Shapley, “<a href="https://doi.org/10.1080/00029890.1962.11989827">College Admissions and the Stability of Marriage</a>,” <i>The American Mathematical Monthly</i> 69(1), 1962 (affiliations from its Crossref record); Alvin E. Roth and Elliott Peranson, “<a href="https://www.nber.org/papers/w6963">The Redesign of the Matching Market for American Physicians</a>,” NBER Working Paper 6963, 1999, published in the <i>American Economic Review</i> 89(4), 1999.</p>
+
+<h2>Your turn: Gale–Shapley</h2>
+<p>Write <code>gale_shapley(proposers, receivers)</code>. Each argument is a dict from a name to that person's list of the other side, best first. Both sides are the same size, and everyone ranks everyone. Return a dict from each proposer to the receiver it ends up with, with the proposers proposing.</p>
+<p>Keep, for each proposer, where it is in its own list, so that it never asks anyone twice. And keep, for each receiver, the offer it's holding.</p>
+<div class="py exercise" data-title="Your turn: gale_shapley">
+<textarea class="src">def gale_shapley(proposers, receivers):
+    """proposers: {name: [receivers, best first]}; receivers: {name: [proposers, best first]}.
+    Both sides are the same size, and everyone ranks everyone on the other side.
+    Return {proposer: receiver}, the matching Gale–Shapley finds with the proposers proposing."""
+    # Your code here</textarea>
+<pre class="tests">import itertools, random
+from booktest import expect, fail, line_budget, TooSlow
+
+def blocking(P, R, m):
+    inv = {r: p for p, r in m.items()}
+    return [(p, r) for p in P for r in P[p][:P[p].index(m[p])] if R[r].index(p) &lt; R[r].index(inv[r])]
+
+def best_for_proposers(P, R):
+    # Every stable matching, then the one every proposer likes best (there always is one).
+    ps, rs = sorted(P), sorted(R)
+    stable = [dict(zip(ps, perm)) for perm in itertools.permutations(rs)]
+    stable = [m for m in stable if not blocking(P, R, m)]
+    return min(stable, key=lambda m: [P[p].index(m[p]) for p in ps])
+
+def check(P, R, what, want=None):
+    got = gale_shapley({k: list(v) for k, v in P.items()}, {k: list(v) for k, v in R.items()})
+    if not isinstance(got, dict):
+        fail(f"gale_shapley({what}) should return a dict {{proposer: receiver}}, but returned {got!r}.")
+    if sorted(got) != sorted(P) or sorted(got.values()) != sorted(R):
+        fail(f"gale_shapley({what}) returned {got}. Every proposer should get exactly one receiver, "
+             "and every receiver exactly one proposer.")
+    bad = blocking(P, R, got)
+    if bad:
+        p, r = bad[0]
+        fail(f"gale_shapley({what}) returned {got}, which isn't stable: {p} and {r} both rank each other above "
+             f"the partners they got.\n\nWhen a receiver gets a new offer, it should keep whichever of the two "
+             "offers it ranks higher (earlier in its list), and turn the other down.")
+    want = want or best_for_proposers(P, R)
+    if got != want:
+        fail(f"gale_shapley({what}) returned {got}. That's stable, but it's not the one Gale–Shapley finds "
+             f"with the proposers proposing: {want}.\n\nDid the receivers propose instead? Each proposer should "
+             "start at the top of its own list and work down it, one receiver at a time.")
+
+# 1. The chapter's hospitals and students, both ways round.
+HP = {"A": ["2", "1", "3", "4"], "B": ["2", "3", "1", "4"], "C": ["3", "1", "4", "2"], "D": ["3", "1", "2", "4"]}
+SP = {"1": ["D", "A", "B", "C"], "2": ["D", "C", "A", "B"], "3": ["A", "D", "B", "C"], "4": ["A", "D", "B", "C"]}
+check(HP, SP, "hospitals proposing", {"A": "2", "B": "1", "C": "4", "D": "3"})
+check(SP, HP, "students proposing", {"1": "D", "2": "C", "3": "A", "4": "B"})
+
+# 2. Small random markets, checked against every possible matching.
+rnd = random.Random(62)
+for trial in range(150):
+    n = rnd.randint(1, 6)
+    ps, rs = [f"p{i}" for i in range(n)], [f"r{i}" for i in range(n)]
+    P = {p: rnd.sample(rs, n) for p in ps}
+    R = {r: rnd.sample(ps, n) for r in rs}
+    check(P, R, f"{P}, {R}")
+
+# 3. The approach: 150 on each side. Trying every matching is out of the question (150! of them). Gale–Shapley
+#    makes at most 150 × 150 proposals, and usually far fewer.
+n = 150
+ps, rs = [f"p{i}" for i in range(n)], [f"r{i}" for i in range(n)]
+P = {p: rnd.sample(rs, n) for p in ps}
+R = {r: rnd.sample(ps, n) for r in rs}
+try:
+    got, lines = line_budget(gale_shapley, 500_000, P, R)
+except TooSlow:
+    fail("With 150 on each side, your code ran more than 500,000 lines of Python, and the tests stopped it.\n\n"
+         "Trying every matching can't finish: there are 150! of them. Let the proposers propose, and keep, for each "
+         "one, where it is in its own list, so that it never asks the same receiver twice. Then the whole run is at "
+         "most 150 × 150 proposals.")
+if blocking(P, R, got):
+    fail("With 150 on each side, your matching isn't stable.")
+print(f"150 on each side: your code ran {lines:,} lines of Python.")
+print("All tests passed.")</pre>
+<pre class="solution">
+def gale_shapley(proposers, receivers):
+    """proposers: {name: [receivers, best first]}; receivers: {name: [proposers, best first]}.
+    Both sides are the same size, and everyone ranks everyone on the other side.
+    Return {proposer: receiver}, the matching Gale–Shapley finds with the proposers proposing."""
+    rank = {r: {p: k for k, p in enumerate(prefs)} for r, prefs in receivers.items()}
+    next_choice = {p: 0 for p in proposers}            # where each proposer is in its own list
+    held = {}                                           # receiver -&gt; the proposer whose offer it holds
+    free = list(proposers)
+    while free:
+        p = free.pop()
+        r = proposers[p][next_choice[p]]
+        next_choice[p] += 1                             # never ask the same receiver twice
+        if r not in held:
+            held[r] = p
+        elif rank[r][p] &lt; rank[r][held[r]]:
+            free.append(held[r])                        # r trades up; its old proposer is free again
+            held[r] = p
+        else:
+            free.append(p)                              # turned down: p will try its next choice
+    return {p: r for r, p in held.items()}</pre>
+</div>
