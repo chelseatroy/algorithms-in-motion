@@ -11,6 +11,7 @@ const SLICES = [
   { key: 'sorting', part: 2, read: 'sorting', title: 'Sorting', theme: ['Pivots, pockets,', 'and the limit on', 'comparing'] },
   { key: 'hashing', part: 3, read: 'hashing', title: 'Hash tables', theme: ['Fast lookups, and', 'attackers who fill', 'one bucket'] },
   { key: 'heaps', part: 3, read: 'heaps', title: 'Priority queues', theme: ['Always knowing', 'the smallest item', 'in O(log n)'] },
+  { key: 'search-trees', part: 3, read: 'search-trees', title: 'Search trees', theme: ['Keeping keys in', 'order, and the tree', 'short, even on disc'] },
   { key: 'union-find', part: 3, read: 'union-find', title: 'Grouping', theme: ['Which group is', 'this in? From compilers', 'to percolation'] },
   { key: 'graph-search', part: 4, read: 'graph-search', title: 'Searching graphs', theme: ['Ordering tasks,', 'components, and', 'chains of coauthors'] },
   { key: 'shortest-paths', part: 4, read: 'shortest-paths', title: 'Shortest routes', theme: ['From a 1959 note', 'to the road map', 'of the United States'] },
@@ -41,6 +42,10 @@ const RAW_EVENTS = [
     description: 'Short codes whose binary order is the alphabet’s, for sorting and dictionaries on data-processing machines; the best one by a table of runs, in n³ steps.', source: 'https://doi.org/10.1002/j.1538-7305.1959.tb01583.x' },
   { year: '1971', event: 'Optimum binary search trees', people: 'Donald Knuth; T. C. Hu and A. C. Tucker the same year; Frances Yao generalised it in 1980', place: 'Stanford University', state: 0, corp: 0, people_pow: 1, chapter: 'codes', read: 'advanced-dp',
     description: 'The best split only moves right, so try only between the neighbours’ splits: n² instead of n³.', source: 'https://doi.org/10.1007/BF00264289' },
+  { year: '1962', event: 'An algorithm for the organization of information', people: 'Georgy Adelson-Velsky and Evgenii Landis', place: 'Soviet Union', state: 0, corp: 0, people_pow: 1, chapter: 'search-trees', read: 'search-trees',
+    description: 'Keep every node’s two sides within one level of each other, fixing it with rotations: the AVL tree.', source: 'https://www.mathnet.ru/eng/dan26964' },
+  { year: '1970', event: 'B-trees for indexes on disc', people: 'Rudolf Bayer and Edward McCreight', place: 'Boeing Scientific Research Laboratories', state: 0, corp: 1, people_pow: 0, chapter: 'search-trees', read: 'search-trees',
+    description: 'An index too big for memory, on a disc that waits 50 ms per read: pages of up to 2k keys that split, so every lookup reads only a few pages.', source: 'https://doi.org/10.21236/AD0712079' },
   { year: '1962', event: 'Multiplying with three half-size products', people: 'credited to Anatoly Karatsuba; paper by Andrey Kolmogorov, perhaps with Yuri Ofman', place: 'Moscow State University', state: 0, corp: 0, people_pow: 1, chapter: 'multiplication',
     description: 'Three half-size multiplications instead of four, so multiplying takes fewer than n² steps. Karatsuba said, in 1995, that he found it at Kolmogorov’s 1960 seminar, and that Kolmogorov wrote the 1962 paper under the names Karatsuba and Ofman without telling him.', source: 'https://www.mathnet.ru/eng/dan26729' },
 
@@ -184,6 +189,7 @@ const CONNECTIONS = [
   { fromYear: '1949', fromEvent: 'Splitting messages', toYear: '1952', toEvent: 'Minimum-redundancy', type: 'provokes', note: 'Fano’s top-down splitting wasn’t always shortest; Huffman built the tree bottom up.' },
   { fromYear: '1952', fromEvent: 'Minimum-redundancy', toYear: '1959', toEvent: 'Codes that keep', type: 'builds_on', note: 'Huffman’s codes, with the letters kept in order.' },
   { fromYear: '1959', fromEvent: 'Codes that keep', toYear: '1971', toEvent: 'Optimum binary search', type: 'builds_on', note: 'The same table of runs, with Knuth’s fence: n² instead of n³.' },
+  { fromYear: '1962', fromEvent: 'An algorithm for the organization', toYear: '1970', toEvent: 'B-trees for indexes', type: 'builds_on', note: 'Bayer and McCreight cite AVL trees among the balanced trees before theirs.' },
   { fromYear: '1962', fromEvent: 'College Admissions', toYear: '1984', toEvent: 'The match was stable', type: 'builds_on', note: 'Roth found the match was largely Gale and Shapley’s algorithm, hospitals proposing.' },
   { fromYear: '1971', fromEvent: 'Cook', toYear: '1972', toEvent: 'Karp', type: 'builds_on', note: 'Karp’s reductions grow the tree from Cook’s root.' },
 ];

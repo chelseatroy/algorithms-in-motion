@@ -32,8 +32,7 @@
     { slug: 'advanced-dp', part: 1, adv: true, title: 'Advanced Dynamic Programming', blurb: 'Gilbert and Moore’s alphabetical codes, Knuth’s speedup to n², and divide-and-conquer optimization.', walks: ['fig-advanced-dp'] },
 
     { slug: 'hashing', part: 2, title: 'Hashing', blurb: 'Hash tables, collisions and load factor, and why a random hash function stops a flood.', walks: ['fig-hashing'] },
-    { slug: 'search-trees', part: 2, title: 'Search Trees', blurb: 'Binary search trees, keeping them balanced, and the B-trees under databases.', stories: ['1970: Bayer and McCreight’s B-trees at Boeing’s research labs, for indexes too big for memory (company)'], walks: ['bst', 'rotations'],
-      plan: ['Binary search tree insert, find and delete', 'How sorted input ruins an unbalanced tree', 'Rotations, and red–black or AVL rebalancing', 'B-trees: wide nodes for slow disks'] },
+    { slug: 'search-trees', part: 2, title: 'Search Trees', blurb: 'Binary search trees, keeping them balanced with rotations, and the B-trees under databases.', stories: ['1970: Bayer and McCreight’s B-trees at Boeing’s research labs, for indexes too big for memory (company)'], walks: ['fig-search-trees'] },
     { slug: 'heaps', part: 2, title: 'Heaps', blurb: 'Priority queues: the smallest item always on top, in O(log n) per push and pop.', walks: ['dijkstra', 'heap', 'fig-heaps'] },
     { slug: 'union-find', part: 2, title: 'Union–Find', blurb: 'Which group is this in? Union by rank and path compression.', walks: ['union-find', 'fig-union-find'] },
     { slug: 'advanced-data-structures', part: 2, adv: true, title: 'Advanced Data Structures', blurb: 'Skip lists, segment trees, tries and advanced hashing.', walks: ['skip-list', 'segment-tree'],
@@ -64,7 +63,7 @@
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['history', 'reasoning', 'stable-matching', 'divide-and-conquer', 'fft', 'sorting', 'greedy', 'advanced-dp', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
+  let READY = new Set(['history', 'reasoning', 'stable-matching', 'divide-and-conquer', 'fft', 'sorting', 'greedy', 'advanced-dp', 'search-trees', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {

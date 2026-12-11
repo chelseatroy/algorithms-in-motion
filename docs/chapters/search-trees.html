@@ -1,0 +1,381 @@
+<h1>Search Trees</h1>
+<p class="lede">A sorted list finds any key fast by halving, but adding a key in the middle means shifting everything after it. A search tree keeps keys in order and lets you find, add and remove each one by walking down a single path. That only stays fast if the tree stays short. This chapter builds the tree, shows how keys arriving in order make it grow tall, and covers two ways to keep it short: rotating nodes, and storing many keys in each node.</p>
+
+<div class="opener">
+<p>In July 1970, Rudolf Bayer and Edward McCreight of the Boeing Scientific Research Laboratories put out a report on keeping an index: a list of keys, each pointing to a record in a file. Their file kept changing, so the index had to handle lookups, insertions and deletions as they came in. It also had to keep the keys in order, so that a program could find the next key after this one, or read a range of keys. And the index was too big to fit in the computer's memory. “Thus the bulk of the index must be kept on some backup store,” a disc or a drum, which has “a rather long access or wait time.”</p>
+<p>They measured how long. On their IBM 360/44 with a 2311 disc unit, “the average access mechanism delay for this unit is about 50 ms,” and after that wait the data arrived at about 90 microseconds per index element. Reading one more key once the disc was in place was cheap. Getting the disc there cost more than 500 times as much. And their first test loaded 10,000 keys “sequential by key”: in key order, the way a file often grows.</p>
+<div data-walk="reel-chain" data-caption="Keys arriving in key order, stored one key to a disc page in the simplest kind of search tree (the next section builds it). Each page is a 50 ms wait."></div>
+<p class="source">Source: R. Bayer and E. McCreight, “<a href="https://doi.org/10.21236/AD0712079">Organization and Maintenance of Large Ordered Indices</a>,” Mathematical and Information Sciences Report No. 20, Boeing Scientific Research Laboratories, July 1970 (<a href="https://infolab.usc.edu/csci585/Spring2010/den_ar/indexing.pdf">a scan of the workshop printing</a>), for the index, the backup store, the 360/44 and 2311 disc, the 50 ms and 90 μs, and the experiment's insertions in key order.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Find, insert and delete keys in a binary search tree, and say why its cost is its height.</li>
+    <li>Say why keys arriving in order turn a plain tree into a chain.</li>
+    <li>Fix a leaning tree with rotations, and say why an AVL tree's height is at most about 1.44 × log₂ n.</li>
+    <li>Insert into a B-tree by splitting full pages, and bound its height.</li>
+    <li>Read, and say out loud, the notation: \(h\), \(k\), \(\log_b x\), \(N(h)\).</li>
+  </ul>
+</div>
+
+<h2>A binary search tree</h2>
+<p>Each node holds one key and has up to two children. Everything in its left subtree is smaller than its key; everything in its right subtree is bigger. To find a key, start at the root and go left or right by comparing, until you find it or fall off the bottom. To insert, do the same walk and hang the new key where it fell off. To delete a node with two children, replace its key with the next key up, its successor, and delete the successor instead.</p>
+<div data-walk="bst"></div>
+<div class="py" data-title="Insert, find, delete">
+<textarea class="src">class Node:
+    def __init__(self, key):
+        self.key, self.left, self.right = key, None, None
+
+def insert(root, key):
+    """Walk down, left for smaller and right for bigger, and hang the new key where the walk falls off."""
+    if root is None:
+        return Node(key)
+    node = root
+    while True:
+        if key == node.key:
+            return root                       # already there
+        side = "left" if key &lt; node.key else "right"
+        child = getattr(node, side)
+        if child is None:
+            setattr(node, side, Node(key))
+            return root
+        node = child
+
+def find(root, key):
+    """Return (found?, how many nodes were looked at)."""
+    looked, node = 0, root
+    while node is not None:
+        looked += 1
+        if key == node.key:
+            return True, looked
+        node = node.left if key &lt; node.key else node.right
+    return False, looked
+
+def delete(root, key):
+    """Remove key. A node with two children takes the next key up (its successor) and that one is removed instead."""
+    if root is None:
+        return None
+    if key &lt; root.key:
+        root.left = delete(root.left, key)
+    elif key &gt; root.key:
+        root.right = delete(root.right, key)
+    elif root.left is None:
+        return root.right
+    elif root.right is None:
+        return root.left
+    else:
+        succ = root.right
+        while succ.left is not None:
+            succ = succ.left
+        root.key = succ.key
+        root.right = delete(root.right, succ.key)
+    return root
+
+def in_order(node):
+    return [] if node is None else in_order(node.left) + [node.key] + in_order(node.right)
+
+root = None
+for key in [50, 30, 70, 20, 40, 60, 80, 35, 65]:
+    root = insert(root, key)
+print("In order:", in_order(root))
+print("find 65:", find(root, 65), "  find 66:", find(root, 66))
+root = delete(root, 30)
+print("After deleting 30:", in_order(root), " 30's place now holds", root.left.key)</textarea>
+</div>
+<p>Every operation walks one path down, so its cost is the tree's <b>height</b>, the most nodes on any path from the root. With a key per disc page, that's the number of 50 ms waits.</p>
+
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(h\)</td><td>“h”</td><td>A tree's height: the most nodes (or pages) on a path from the root down.</td></tr>
+    <tr><td>\(n\)</td><td>“n”</td><td>How many keys are in the tree. Bayer and McCreight call it I, for the size of the index.</td></tr>
+    <tr><td>\(\log_b x\)</td><td>“log base b of x”</td><td>How many times you multiply by b to get from 1 to x: <code>math.log(x, b)</code>. \(\log_2 1000 \approx 10\), and \(\log_{61} 3600 = 2\).</td></tr>
+    <tr><td>\(N(h)\)</td><td>“N of h”</td><td>The fewest keys an AVL tree of height h can hold.</td></tr>
+    <tr><td>\(k\)</td><td>“k”</td><td>In a B-tree, every page but the root holds from k to 2k keys.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Keys in order make a chain</h2>
+<p>Inserted in a mixed-up order, keys spread out on both sides and the height stays near log₂ n. Inserted in key order, each new key is bigger than everything, so it goes right every time, and the tree is a chain of height n.</p>
+<div data-walk="fig-sorted"></div>
+<div class="predict" data-key="chain-find">
+  <p>2,000 keys are inserted in key order into a plain search tree. How many nodes does finding the last key look at?</p>
+  <div class="reveal"><p><b>2,000.</b> The tree is a chain, and the last key is at the bottom. In a mixed-up order, it's usually under 25.</p></div>
+</div>
+<div class="py" data-title="Mixed-up order against key order">
+<textarea class="src">import random
+
+def height(root):
+    """The most nodes on any path down from the root. A loop, not recursion: a chain can be very deep."""
+    best, stack = 0, [(root, 1)] if root else []
+    while stack:
+        node, depth = stack.pop()
+        best = max(best, depth)
+        stack += [(child, depth + 1) for child in (node.left, node.right) if child]
+    return best
+
+n = 2_000
+keys = list(range(n))
+shuffled = keys[:]
+random.Random(1970).shuffle(shuffled)
+for name, order in [("random order", shuffled), ("in key order", keys)]:
+    root = None
+    for key in order:
+        root = insert(root, key)
+    found, looked = find(root, n - 1)
+    print(f"{n:,} keys inserted {name:&gt;13}: height {height(root):&gt;5,}; finding the last key looks at {looked:&gt;5,} nodes"
+          f" = {looked * 50 / 1000:6.1f} s at 50 ms per disc read")</textarea>
+</div>
+
+<h2>Rotations: AVL trees</h2>
+<p>In 1962, Georgy Adelson-Velsky and Evgenii Landis published a rule that keeps a tree short: at every node, the heights of the left and right subtrees differ by at most 1. Trees that keep the rule are called AVL trees, from their initials. When an insert breaks the rule somewhere on its path, a <b>rotation</b> lifts the taller child up into its parent's place and moves the parent down, without changing the left-to-right order of the keys.</p>
+<div data-walk="rotations"></div>
+<p>When the new key went into the inner side of the taller child rather than the outer side, one rotation isn't enough: first rotate the child the other way, which straightens the bend, then rotate the parent. The code below does both cases.</p>
+<div class="py" data-title="AVL insert with rotations">
+<textarea class="src">import math
+
+class AVLNode:
+    def __init__(self, key):
+        self.key, self.left, self.right, self.h = key, None, None, 1
+
+h = lambda node: node.h if node else 0
+
+def fix_height(node):
+    node.h = 1 + max(h(node.left), h(node.right))
+    return node
+
+def rotate_right(y):
+    """y's left child x comes up; y goes down to x's right; x's old right subtree moves across to y's left."""
+    x = y.left
+    y.left, x.right = x.right, y
+    fix_height(y)
+    return fix_height(x)
+
+def rotate_left(x):
+    y = x.right
+    x.right, y.left = y.left, x
+    fix_height(x)
+    return fix_height(y)
+
+def avl_insert(node, key):
+    if node is None:
+        return AVLNode(key)
+    if key == node.key:
+        return node
+    if key &lt; node.key:
+        node.left = avl_insert(node.left, key)
+    else:
+        node.right = avl_insert(node.right, key)
+    fix_height(node)
+    lean = h(node.left) - h(node.right)
+    if lean == 2:                                   # too tall on the left
+        if h(node.left.left) &lt; h(node.left.right):  # the bent case: straighten it first
+            node.left = rotate_left(node.left)
+        return rotate_right(node)
+    if lean == -2:                                  # too tall on the right
+        if h(node.right.right) &lt; h(node.right.left):
+            node.right = rotate_right(node.right)
+        return rotate_left(node)
+    return node
+
+for n in [2_000, 100_000]:
+    root = None
+    for key in range(n):                            # the worst order for a plain tree
+        root = avl_insert(root, key)
+    print(f"{n:&gt;7,} keys in key order: AVL height {root.h}; log₂ n = {math.log2(n):.1f}; 1.44 × log₂ n = {1.44 * math.log2(n):.1f}")
+
+# The thinnest AVL tree of each height: a root, the thinnest of height h - 1 on one side, of height h - 2 on the other.
+thinnest = [0, 1]
+for height_ in range(2, 26):
+    thinnest.append(thinnest[-1] + thinnest[-2] + 1)
+print("Fewest keys an AVL tree of height 1, 2, 3, ... can hold:", thinnest[1:12], "...")
+print("Each one is about", round(thinnest[25] / thinnest[24], 4), "times the one before, so the height is at most about",
+      round(1 / math.log2(thinnest[25] / thinnest[24]), 2), "× log₂ n")</textarea>
+</div>
+<p>Why is an AVL tree short? Look at the thinnest AVL tree of each height: the fewest keys that can still be that tall. Its root has the thinnest tree of height h − 1 on one side and, since the sides may differ by 1, the thinnest of height h − 2 on the other.</p>
+<div data-walk="fig-thin"></div>
+\[ N(h) = N(h-1) + N(h-2) + 1 \]
+<p class="say-it"><b>Say it:</b> “N of h is N of h minus one, plus N of h minus two, plus one.” Start from N(1) = 1 and N(2) = 2.</p>
+<pre class="code">thinnest.append(thinnest[-1] + thinnest[-2] + 1)</pre>
+<p>Each one is about 1.618 times the one before, so the keys grow by about that factor per level, and a tree of n keys has height at most about 1.44 × log₂ n. That's 44% taller than a perfect tree, at worst, in any insertion order.</p>
+
+<h2>B-trees: many keys a page</h2>
+<p>Even a perfect binary tree of 10,000 keys is 14 levels deep: 14 disc waits per lookup. But once the disc arm is in place, a whole page of keys arrives for little more than the price of one. So Bayer and McCreight put many keys in each node. Each node is a page holding up to 2k sorted keys, and has one more child than keys: the child between two keys holds everything between them.</p>
+<p>Their rules: every page but the root holds from k to 2k keys, and every leaf is the same distance from the root. A new key goes into its leaf. If the leaf now has 2k + 1 keys, it splits into two pages of k keys, and the middle key goes up into the page above, which may split in turn. If the root splits, a new root goes on top: “this is the only way in which the height of the tree can increase.”</p>
+<div data-walk="btree"></div>
+<div class="py" data-title="Finding a key, and splitting a page">
+<textarea class="src">from bisect import bisect_left
+
+class Page:
+    def __init__(self, keys=None, children=None):
+        self.keys = keys if keys is not None else []           # sorted
+        self.children = children if children is not None else []  # empty for a leaf, else len(keys) + 1
+
+    def is_leaf(self):
+        return not self.children
+
+def btree_find(page, key):
+    """Return (found?, how many pages were read)."""
+    reads = 0
+    while True:
+        reads += 1                                   # one disc read per page
+        i = bisect_left(page.keys, key)              # the search inside the page is in memory: cheap
+        if i &lt; len(page.keys) and page.keys[i] == key:
+            return True, reads
+        if page.is_leaf():
+            return False, reads
+        page = page.children[i]                      # the child between keys[i - 1] and keys[i]
+
+def split(page, k):
+    """A page that has overflowed to 2k + 1 keys: return (left page, middle key, right page), k keys each side."""
+    left = Page(page.keys[:k], page.children[:k + 1])
+    right = Page(page.keys[k + 1:], page.children[k + 1:])
+    return left, page.keys[k], right
+
+# A small B-tree with k = 2, built by hand: every page holds 2 to 4 keys, and every leaf is the same depth down.
+root = Page([30, 60], [Page([10, 20]), Page([40, 45, 50]), Page([70, 80, 90, 95])])
+print("find 45:", btree_find(root, 45), " find 55:", btree_find(root, 55))
+left, middle, right = split(Page([70, 80, 85, 90, 95]), 2)
+print("Splitting a page of 5 keys:", left.keys, middle, right.keys)</textarea>
+</div>
+<p>Each page below the root has at least k + 1 children, so the number of leaves grows at least (k + 1)-fold per level. Bayer and McCreight turned that into a bound on the height of a B-tree with n keys:</p>
+\[ \log_{2k+1}(n+1) \;\le\; h \;\le\; 1 + \log_{k+1}\frac{n+1}{2} \]
+<p class="say-it"><b>Say it:</b> “log base two k plus one of n plus one is at most h, which is at most one plus log base k plus one of n plus one over two.”</p>
+<pre class="code">math.log(n + 1, 2 * k + 1) &lt;= h &lt;= 1 + math.log((n + 1) / 2, k + 1)</pre>
+<p>With pages of 120 keys (k = 60), 10,000 keys gives h at most 1 + log₆₁ 5,000.5, about 3.07, so 3 pages. They worked out from the disc's 50 ms wait and 90 μs per element that a page of about 120 index elements would be close to the best size.</p>
+
+<div class="quiz">
+  <p>A B-tree with k = 2 has 1,000 keys. What's the most pages a lookup can read?</p>
+  <div class="opt" data-right="false" data-why="That's log₂ of 1,000: a binary tree's height. A B-tree's pages have at least 3 children each.">10</div>
+  <div class="opt" data-right="true" data-why="1 + log₃(1,001 / 2) = 1 + log₃ 500.5 ≈ 1 + 5.66 = 6.66, so at most 6 pages.">6</div>
+  <div class="opt" data-right="false" data-why="That's about the shortest it can be, log₅ 1,001 ≈ 4.3, rounded up: every page full with 4 keys.">5</div>
+</div>
+
+<h3>Back to Boeing</h3>
+<p>Here's the opener's lookup, for the last of 10,000 keys inserted in key order, all three ways:</p>
+<div data-walk="fig-reads"></div>
+<p>Bayer and McCreight's experiments ran up to 100,000 keys, and an index of 15,000 kept up “an average of 9 retrievals, insertions, and deletions per second in real time.” By 1979, Douglas Comer could title his survey “The Ubiquitous B-Tree.” SQLite, a widely used database, still stores each table and index in its file as B-trees, one tree node per page. Why the B? “The origin of ‘B-tree’ has never been explained by the authors,” Comer wrote; “balanced,” “broad,” “bushy” and “Boeing” had all been suggested, and he proposed thinking of them as “Bayer”-trees.</p>
+<p>Balanced trees for files were not one team's idea. Bayer and McCreight's own references list, besides AVL trees, W. I. Landauer's “balanced tree” for information retrieval (1963), E. H. Sussenguth's trees for processing files (1963), C. C. Foster's AVL trees for information storage (1965), and V. P. Gladun's storage organization for key search, from the Soviet journal <i>Cybernetics</i> (1965). In 1972 Bayer stored small B-trees as binary trees, “symmetric binary B-trees,” and in 1978 Leonidas Guibas and Robert Sedgewick recast those as red–black trees, now the tree behind sorted maps such as Java's <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html">TreeMap</a>.</p>
+<p class="source">Sources: Bayer and McCreight (above); G. M. Adel'son-Vel'skii and E. M. Landis, “<a href="https://www.mathnet.ru/eng/dan26964">An algorithm for the organization of information</a>,” <i>Doklady Akademii Nauk SSSR</i> 146(2), 1962; D. Comer, “<a href="https://doi.org/10.1145/356770.356776">The Ubiquitous B-Tree</a>,” <i>ACM Computing Surveys</i> 11(2), 1979; R. Bayer, “<a href="https://doi.org/10.1007/BF00289509">Symmetric Binary B-Trees: Data Structure and Maintenance Algorithms</a>,” <i>Acta Informatica</i> 1, 1972; L. J. Guibas and R. Sedgewick, “<a href="https://doi.org/10.1109/SFCS.1978.3">A dichromatic framework for balanced trees</a>,” 19th Symposium on Foundations of Computer Science, 1978; SQLite, “<a href="https://www.sqlite.org/fileformat2.html">Database File Format</a>.”</p>
+
+<h2>Your turn: B-tree insert</h2>
+<p>Write <code>btree_insert(root, key, k)</code>, using <code>Page</code>, <code>split</code> and <code>bisect_left</code> from the cell above. Put the key into the leaf where it belongs (if it isn't already in the tree). On the way back up, if a child page now has 2k + 1 keys, split it, put the middle key into the page above at the child's position, and put the two halves in the child's place. If the root ends up with 2k + 1 keys, split it and return a new root holding just the middle key; otherwise return the old root.</p>
+<div class="py exercise" data-title="Your turn: btree_insert">
+<textarea class="src">def btree_insert(root, key, k):
+    """Put key into the B-tree whose root page is root (every page holds at most 2k keys). Return the root
+    page afterwards: a new one if the old root split. Use split(page, k) when a page reaches 2k + 1 keys."""
+    # Your code here</textarea>
+<pre class="tests">import random, math
+from booktest import expect, fail, line_budget, TooSlow
+
+def check_tree(root, k, inserted, what):
+    if root is None:
+        fail(f"btree_insert returned None after {what}. Return the root page: the same one, or a new one if the root split.")
+    if not isinstance(root, Page):
+        fail(f"btree_insert returned {root!r} after {what}, not a Page. Return the root page.")
+    if len(root.keys) &gt; 2 * k:
+        fail(f"After {what}, the root page holds {len(root.keys)} keys, {root.keys[:8]}, but with k = {k} a page holds at most {2 * k}.\n\n"
+             "When the root reaches 2k + 1 keys, split it too, and return a new root page holding just the middle key, "
+             "with the two halves as its children: Page([middle], [left, right]).")
+    leaf_depths, keys, thin = set(), [], []
+    def walk(page, depth, is_root):
+        if len(page.keys) &gt; 2 * k:
+            fail(f"After {what}, a page holds {len(page.keys)} keys, {page.keys}, but with k = {k} a page holds at most {2 * k}.\n\n"
+                 "After putting the key into a child page, look at the child: if it now has 2k + 1 keys, split it, put the middle "
+                 "key into this page, and put the two halves in the child's place. Do the same for the root at the end.")
+        if not is_root and len(page.keys) &lt; k:
+            thin.append(page.keys)
+        if is_root and not page.keys and keys:
+            fail(f"After {what}, the root page is empty.")
+        if not page.is_leaf():
+            if len(page.children) != len(page.keys) + 1:
+                fail(f"After {what}, a page has {len(page.keys)} keys but {len(page.children)} children; it needs one more child than keys.\n\n"
+                     "When a child splits, replace that one child with the two halves: page.children[i:i + 1] = [left, right].")
+            for i, child in enumerate(page.children):
+                walk(child, depth + 1, False)
+                if i &lt; len(page.keys):
+                    keys.append(page.keys[i])
+        else:
+            leaf_depths.add(depth)
+            keys.extend(page.keys)
+    walk(root, 1, True)
+    if len(leaf_depths) &gt; 1:
+        fail(f"After {what}, some leaves are {min(leaf_depths)} pages down and some are {max(leaf_depths)}.\n\n"
+             "In a B-tree every leaf is the same depth down. Never hang a new page under a leaf: new keys go into the leaf "
+             "itself, and the tree only grows taller when the root splits and a new root goes on top.")
+    if thin and [] in thin:
+        fail(f"After {what}, the tree has an empty page in it.\n\n"
+             "Never hang new pages under a leaf: new keys go into the leaf itself, a page that reaches 2k + 1 keys splits "
+             "into two halves of k keys with the middle key going up, and the tree grows taller only when the root splits.")
+    if thin:
+        fail(f"After {what}, a page holds only {thin[0]}, fewer than k = {k} keys.\n\n"
+             "Split a page only when it reaches 2k + 1 keys, so that each half gets k keys.")
+    want = sorted(set(inserted))
+    if keys != want:
+        missing = sorted(set(want) - set(keys))
+        hint = ("Some keys are missing: " + str(missing[:8]) + ". When the root splits, return the new root page." if missing and len(keys) &lt; len(want)
+                else "Some keys appear twice. If the key is already in the page, don't add it again."
+                if len(keys) &gt; len(set(keys)) else
+                "Keep each page's keys sorted (insert at bisect_left(page.keys, key)), go down into children[i] for that same i, "
+                "and put a split child's middle key into the parent at that same position i.")
+        fail(f"After {what}, reading the tree in order gives {keys[:12]}{'...' if len(keys) &gt; 12 else ''}, "
+             f"but the keys inserted, sorted, are {want[:12]}{'...' if len(want) &gt; 12 else ''}.\n\n" + hint)
+
+def build(order, k, what):
+    root = Page()
+    for i, key in enumerate(order):
+        root = btree_insert(root, key, k)
+        check_tree(root, k, order[:i + 1], f"{what}, inserting {key}" if len(order) &lt;= 30 else f"{what}, {i + 1} keys in")
+    return root
+
+build([10, 20, 30], 1, "inserting 10, 20, 30 with k = 1")
+build(list(range(1, 21)), 2, "inserting 1 to 20 with k = 2")
+build([5, 5, 3, 5, 3], 1, "inserting 5, 5, 3, 5, 3 with k = 1")
+rnd = random.Random(1970)
+for trial in range(30):
+    k = rnd.randint(1, 4)
+    order = [rnd.randint(0, 60) for _ in range(rnd.randint(1, 60))]
+    build(order, k, f"inserting {order[:6]}... with k = {k}")
+
+# Bayer and McCreight's first experiment: 10,000 keys in key order, 120 keys a page.
+def load(n, k):
+    root = Page()
+    for key in range(n):
+        root = btree_insert(root, key, k)
+    return root
+try:
+    root, lines = line_budget(load, 3_000_000, 10_000, 60)
+except TooSlow:
+    fail("Inserting 10,000 keys ran more than 3,000,000 lines of Python, and the tests stopped it.\n\n"
+         "Each insert should go down one path from the root to a leaf, and split pages only on the way back up that path. "
+         "Don't rebuild the tree or look at every page.")
+check_tree(root, 60, list(range(10_000)), "inserting 0 to 9,999 with k = 60")
+found, reads = btree_find(root, 9_999)
+print(f"10,000 keys in key order, 120 keys a page: finding the last one reads {reads} pages, {reads * 50} ms at 50 ms a read.")
+print("All tests passed.")</pre>
+<pre class="solution">
+def btree_insert(root, key, k):
+    def put(page):
+        i = bisect_left(page.keys, key)
+        if i &lt; len(page.keys) and page.keys[i] == key:
+            return                                        # already there
+        if page.is_leaf():
+            page.keys.insert(i, key)                      # new keys always go into a leaf
+            return
+        child = page.children[i]
+        put(child)
+        if len(child.keys) == 2 * k + 1:                  # the child overflowed: split it,
+            left, middle, right = split(child, k)         # and its middle key comes up into this page
+            page.keys.insert(i, middle)
+            page.children[i:i + 1] = [left, right]
+
+    put(root)
+    if len(root.keys) == 2 * k + 1:                       # the root overflowed: the tree grows one level, at the top
+        left, middle, right = split(root, k)
+        return Page([middle], [left, right])
+    return root</pre>
+</div>
