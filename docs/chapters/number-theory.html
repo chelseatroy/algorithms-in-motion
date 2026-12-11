@@ -1,0 +1,262 @@
+<h1>Number-Theoretic Algorithms</h1>
+<p class="lede">To send a secret message, sender and receiver have usually needed a secret key in common, delivered ahead of time. This chapter builds the arithmetic that removes that need: remainders, Euclid's 2,300-year-old method for common divisors, raising numbers to huge powers in a few hundred steps, and a fast test for whether a 100-digit number is prime. Together they make RSA, the method that lets anyone lock a message that only one person can unlock.</p>
+
+<div class="opener">
+<p>James Ellis worked at CESG, the part of Britain's GCHQ that protects government communications. In his own account of what happened there, “the story begins in the 60's. The management of vast quantities of key material needed for secure communication was a headache for the armed forces.” Every pair of people who might talk needed a key, made in secret and carried in secret.</p>
+<div data-walk="reel-keys" data-caption="With a secret key for every pair, n people need n × (n − 1) / 2 keys. Red: the keys the newest person adds."></div>
+<p>It seemed unavoidable. “It was obvious to everyone, including me, that no secure communication was possible without secret key, some other secret knowledge, or at least some way in which the recipient was in a different position from an interceptor.” Then Ellis found a wartime Bell Telephone report about scrambling speech by having the receiver add noise to the line, and asked a new question: “Can we produce a secure encrypted message, readable by the authorised recipient without any prior secret exchange of the key etc?” He wrote that it “occurred to me in bed one night,” and he proved it possible in principle in a 1970 report. Making it practical was another matter: “Because of the weakness of my number theory, practical implementations were left to others.”</p>
+<div class="py" data-title="Keys by courier">
+<textarea class="src"># Secret keys between every pair of people: each pair needs its own.
+for people in [2, 10, 100, 10_000]:
+    keys = people * (people - 1) // 2
+    print(f"{people:&gt;6,} people: {keys:&gt;12,} key{'' if keys == 1 else 's'} to deliver by courier")</textarea>
+</div>
+<p class="source">Source: J. H. Ellis, “<a href="https://www.cryptocellar.org/cesg/ellis.pdf">The History of Non-Secret Encryption</a>,” his own account for CESG, released by GCHQ in 1997, for every quotation.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Do arithmetic mod n, and say what an inverse mod n is and when one exists.</li>
+    <li>Run Euclid's algorithm, and the extended version that finds inverses.</li>
+    <li>Raise a number to a 300-digit power mod n in about a thousand multiplications.</li>
+    <li>Make an RSA key, lock a message and unlock it.</li>
+    <li>Test a 100-digit number for primality with Miller and Rabin's check, and say why Fermat's test alone isn't enough.</li>
+    <li>Read, and say out loud, the notation: \(a \bmod n\), \(a \equiv b \pmod n\), \(\gcd(a, b)\), \(\varphi(n)\).</li>
+  </ul>
+</div>
+
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(a \bmod n\)</td><td>“a mod n”</td><td>The remainder when a is divided by n: <code>a % n</code>.</td></tr>
+    <tr><td>\(a \equiv b \pmod n\)</td><td>“a is congruent to b, mod n”</td><td>a and b have the same remainder mod n: <code>a % n == b % n</code>.</td></tr>
+    <tr><td>\(\gcd(a, b)\)</td><td>“g c d of a and b”</td><td>The greatest common divisor: the biggest number that divides both.</td></tr>
+    <tr><td>\(\varphi(n)\)</td><td>“phi of n”</td><td>How many numbers from 1 to n share no factor with n. For n = p × q, two primes: (p − 1) × (q − 1).</td></tr>
+    <tr><td>\(a^{-1}\)</td><td>“a inverse”</td><td>Mod n, the number d with a × d ≡ 1.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Arithmetic on a clock</h2>
+<p>Arithmetic mod n keeps only remainders after dividing by n, like hours on a clock.</p>
+<div data-walk="fig-clock"></div>
+\[ 9 + 5 \equiv 2 \pmod{12} \]
+<p class="say-it"><b>Say it:</b> “nine plus five is congruent to two, mod twelve.”</p>
+<pre class="code">(9 + 5) % 12 == 2</pre>
+<p>Adding, subtracting and multiplying all work as usual, as long as you take the remainder at the end, or at any step along the way; that's what keeps the numbers small. Dividing is different. Dividing by a means multiplying by a number d with a × d ≡ 1, and mod 40, 7 has one (7 × 23 = 161 ≡ 1) but 8 doesn't, because 8 shares a factor with 40.</p>
+
+<h2>Euclid's algorithm</h2>
+<p>The greatest common divisor of two numbers is found without factoring either one. Any number that divides a and b also divides a − b, and so a mod b. So gcd(a, b) = gcd(b, a mod b), and the numbers shrink fast.</p>
+<div data-walk="euclid"></div>
+\[ \gcd(a, b) = \gcd(b,\; a \bmod b), \qquad \gcd(a, 0) = a \]
+<p class="say-it"><b>Say it:</b> “g c d of a and b equals g c d of b and a mod b; g c d of a and zero is a.”</p>
+<pre class="code">while b:
+    a, b = b, a % b</pre>
+<p>Run the same steps while tracking how each remainder is built from a and b, and you get numbers x and y with a × x + b × y = gcd(a, b). When the gcd is 1, that x is a's inverse mod b. This is how RSA computes its secret key.</p>
+<div class="py" data-title="Euclid, extended, and inverses">
+<textarea class="src">def gcd(a, b):
+    """Euclid: the greatest common divisor of a and b. Replace (a, b) by (b, a mod b) until b is 0."""
+    while b:
+        a, b = b, a % b
+    return a
+
+def extended_gcd(a, b):
+    """Return (g, x, y) with a × x + b × y = g = gcd(a, b): the same steps, keeping track of how each remainder
+    is made from a and b."""
+    x0, y0, x1, y1 = 1, 0, 0, 1
+    while b:
+        q = a // b
+        a, b = b, a - q * b
+        x0, x1 = x1, x0 - q * x1
+        y0, y1 = y1, y0 - q * y1
+    return a, x0, y0
+
+def inverse(a, n):
+    """The number d with a × d ≡ 1 (mod n). It exists exactly when gcd(a, n) = 1."""
+    g, x, _ = extended_gcd(a, n)
+    if g != 1:
+        raise ValueError(f"{a} has no inverse mod {n}: they share the factor {g}")
+    return x % n
+
+print("gcd(1071, 462) =", gcd(1071, 462))
+print("extended_gcd(240, 46) =", extended_gcd(240, 46), "and 240 × -9 + 46 × 47 =", 240 * -9 + 46 * 47)
+print("inverse of 7 mod 40:", inverse(7, 40), "and 7 ×", inverse(7, 40), "mod 40 =", 7 * inverse(7, 40) % 40)</textarea>
+</div>
+
+<h2>Huge powers, quickly</h2>
+<p>RSA raises numbers to powers with hundreds of digits. Multiplying 10<sup>300</sup> times is impossible, but squaring doubles the exponent, so read the exponent in binary: square for each digit, and multiply once more for each 1.</p>
+<div data-walk="mod-exp"></div>
+<p>In Rivest, Shamir and Adleman's words, computing M<sup>e</sup> mod n “requires at most 2 · log₂(e) multiplications and 2 · log₂(e) divisions”:</p>
+\[ \text{multiplications} \;\le\; 2 \log_2 e \]
+<p class="say-it"><b>Say it:</b> “the number of multiplications is at most two log base two of e.”</p>
+<pre class="code">count &lt;= 2 * math.log2(e)</pre>
+<div class="py" data-title="Repeated squaring">
+<textarea class="src">def power_mod(m, e, n):
+    """Rivest, Shamir and Adleman's 'exponentiation by repeated squaring and multiplication': read e's binary digits
+    from the left; square for every digit, and also multiply by m for every 1."""
+    c, multiplications = 1, 0
+    for bit in bin(e)[2:]:
+        c = c * c % n
+        multiplications += 1
+        if bit == "1":
+            c = c * m % n
+            multiplications += 1
+    return c, multiplications
+
+c, count = power_mod(7, 560, 561)
+print("7^560 mod 561 =", c, "after", count, "multiplications; Python's pow agrees:", pow(7, 560, 561))
+e = 2 ** 1000 + 12345
+c, count = power_mod(3, e, 10 ** 200 + 357)
+print(f"An exponent of {len(str(e))} digits: {count} multiplications, not {e:.2e}")</textarea>
+</div>
+
+<h2>RSA, end to end</h2>
+<p>Pick two large primes p and q, and publish n = p × q and a number e. Keep p and q secret, and compute d, the inverse of e mod φ(n) = (p − 1) × (q − 1). To lock a message M, written as a number less than n, anyone computes C = M<sup>e</sup> mod n. To unlock it, compute C<sup>d</sup> mod n:</p>
+\[ C = M^e \bmod n, \qquad M = C^d \bmod n, \qquad e \times d \equiv 1 \pmod{\varphi(n)} \]
+<p class="say-it"><b>Say it:</b> “C is M to the e, mod n; M is C to the d, mod n; e times d is congruent to one, mod phi of n.”</p>
+<pre class="code">cipher = pow(message, e, n); back = pow(cipher, d, n)</pre>
+<p>It works because of a fact Euler proved: when M shares no factor with n, M<sup>φ(n)</sup> ≡ 1 (mod n), so raising to e × d = 1 + k × φ(n) gives back M. To find d you need φ(n), and getting φ(n) from n is as hard as factoring n: knowing both, p and q drop out of a quadratic equation.</p>
+<div class="py" data-title="RSA with two old primes">
+<textarea class="src"># Two primes known since long ago: 2^89 - 1 and 2^127 - 1. Real keys use secret, random primes of 300 or more digits.
+p, q = 2 ** 89 - 1, 2 ** 127 - 1
+n = p * q                          # public
+phi = (p - 1) * (q - 1)            # secret: anyone who can factor n can compute it
+e = 65537                          # public
+d = inverse(e, phi)                # secret: e × d ≡ 1 (mod phi)
+
+message = int.from_bytes("Meet at noon".encode(), "big")
+cipher, _ = power_mod(message, e, n)                  # anyone can do this with (n, e)
+back, _ = power_mod(cipher, d, n)                     # only the holder of d can do this
+print("n has", len(str(n)), "digits")
+print("cipher:", cipher)
+print("decrypted:", back.to_bytes((back.bit_length() + 7) // 8, "big").decode())</textarea>
+</div>
+
+<h2>Finding 100-digit primes</h2>
+<p>RSA needs secret primes, so each user must find their own: pick random 100-digit odd numbers until one is prime. Factoring each candidate is hopeless. Instead, use a fact about primes. Fermat's little theorem says that if n is prime, a<sup>n−1</sup> ≡ 1 (mod n) for every a from 1 to n − 1. So a single a with a<sup>n−1</sup> ≢ 1 proves n composite, without finding a factor.</p>
+<p>The trouble is that some composites pass for every a that shares no factor with them. These are the Carmichael numbers, and the smallest is 561 = 3 × 11 × 17.</p>
+<div class="py" data-title="Fermat's test, and 561">
+<textarea class="src">def fermat_says_prime(n, a):
+    """Fermat's little theorem: if n is prime, a^(n-1) ≡ 1 (mod n). So if it isn't 1, n is certainly composite."""
+    return pow(a, n - 1, n) == 1
+
+print("97, base 2:", fermat_says_prime(97, 2), "  91 = 7 × 13, base 2:", fermat_says_prime(91, 2))
+print("561 = 3 × 11 × 17, bases 2, 5, 7:", [fermat_says_prime(561, a) for a in (2, 5, 7)])</textarea>
+</div>
+<p>Gary Miller (1976) and Michael Rabin (1980) look at the squares on the way to a<sup>n−1</sup>. Write n − 1 = 2<sup>s</sup> × d with d odd, and compute a<sup>d</sup>, then square it s times. If n is prime, the only numbers whose square is 1 mod n are 1 and n − 1 (that is, −1). So the sequence must either start at 1, or pass through −1 before it reaches 1. If it reaches 1 any other way, n is composite.</p>
+<div data-walk="fig-mr"></div>
+\[ n - 1 = 2^s \times d, \qquad a^d,\; a^{2d},\; a^{4d},\; \ldots,\; a^{2^s d} = a^{n-1} \pmod n \]
+<p class="say-it"><b>Say it:</b> “n minus one is two to the s times d. Then a to the d, a to the two d, a to the four d, and so on up to a to the n minus one, all mod n.”</p>
+<pre class="code">x = pow(a, d, n)
+for _ in range(s - 1):
+    x = x * x % n</pre>
+<p>Rabin proved that for a composite n, at least three quarters of the possible bases a expose it. So 20 random bases that all pass leave a chance of at most 1 in 4<sup>20</sup>, about one in a trillion, that n is composite.</p>
+
+<h3>Back to CESG</h3>
+<p>Ellis's “others” were his colleagues. In November 1973 Clifford Cocks wrote a CESG note with a method that Ellis called “essentially the RSA Algorithm”: two large primes, their product published, and security resting “in the difficulty of factorising N.” In January 1974 Malcolm Williamson wrote up another scheme, and later the key exchange now known by the names of Whitfield Diffie and Martin Hellman, who published it in 1976. Ellis was firm about credit: “I should like to take this opportunity of reaffirming that the credit belongs to Malcolm Williamson.”</p>
+<p>None of it could be published. Ron Rivest, Adi Shamir and Leonard Adleman, at MIT, found their method independently and published it in 1977 and 1978, naming the problem Ellis had started from: “before a private communication can begin, another private transaction is necessary to distribute corresponding encryption and decryption keys.” Their estimates of how long factoring would take, with the best method they knew:</p>
+<div data-walk="fig-factor"></div>
+<p>GCHQ released Ellis's account and the 1970s reports in 1997.</p>
+<p class="source">Sources: Ellis (above), for Cocks's and Williamson's work, their dates and the quotations; R. L. Rivest, A. Shamir and L. Adleman, “<a href="https://doi.org/10.1145/359340.359342">A Method for Obtaining Digital Signatures and Public-Key Cryptosystems</a>,” <i>Communications of the ACM</i> 21(2), 1978 (<a href="https://people.csail.mit.edu/rivest/Rsapaper.pdf">free copy</a>), for repeated squaring, the key distribution problem and Table 1; W. Diffie and M. E. Hellman, “<a href="https://doi.org/10.1109/TIT.1976.1055638">New Directions in Cryptography</a>,” 1976; G. L. Miller, “<a href="https://doi.org/10.1016/S0022-0000(76)80043-8">Riemann's Hypothesis and Tests for Primality</a>,” 1976; M. O. Rabin, “<a href="https://doi.org/10.1016/0022-314X(80)90084-0">Probabilistic Algorithm for Testing Primality</a>,” 1980.</p>
+
+<h2>Your turn: Miller and Rabin's check</h2>
+<p>Write <code>miller_rabin(n, bases)</code>. Return True or False directly for n &lt; 4 and for even n. Otherwise write n − 1 = 2<sup>s</sup> × d with d odd. For each base a: let x = a<sup>d</sup> mod n; if x is 1 or n − 1, this base can't tell, so go on to the next. Otherwise square x up to s − 1 times; if it becomes n − 1, go on. If it never does, return False: a proves n composite. If every base passes, return True.</p>
+<div class="py exercise" data-title="Your turn: miller_rabin">
+<textarea class="src">def miller_rabin(n, bases):
+    """Return False if some base in bases proves n composite, True otherwise ("probably prime").
+    Handle n &lt; 4 and even n directly. Each base a is between 2 and n - 2."""
+    # Your code here</textarea>
+<pre class="tests">import random
+from booktest import fail, line_budget, TooSlow
+
+def truly_prime(n):
+    if n &lt; 2: return False
+    i = 2
+    while i * i &lt;= n:
+        if n % i == 0: return False
+        i += 1
+    return True
+
+def ask(n, bases, what=None):
+    got = miller_rabin(n, list(bases))
+    if got is None:
+        fail(f"miller_rabin({n}, {list(bases)}) returned None. Return True or False.")
+    return got
+
+BASES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]
+for n in range(0, 4):
+    if ask(n, []) != (n in (2, 3)):
+        fail(f"miller_rabin({n}, []) returned {ask(n, [])}. Handle n &lt; 4 directly: only 2 and 3 are prime.")
+for n in range(4, 400):
+    bases = [a for a in BASES if a &lt;= n - 2]
+    got, want = ask(n, bases), truly_prime(n)
+    if got != want:
+        if n % 2 == 0:
+            fail(f"miller_rabin({n}, {bases}) returned {got}, but {n} is even. Return False for even n (other than 2) before using the bases.")
+        if want:
+            fail(f"miller_rabin({n}, {bases}) returned False, but {n} is prime.\n\n"
+                 f"Write n - 1 = 2^s × d with d odd (here {n - 1} = 2^{(n - 1 &amp; -(n - 1)).bit_length() - 1} × {(n - 1) // (n - 1 &amp; -(n - 1))}). "
+                 "For each base, x = pow(a, d, n). If x is 1 or n - 1, the base can't tell: go on to the next base. Otherwise square x "
+                 "up to s - 1 times; if it ever becomes n - 1, go on. Only if it never does is n composite.")
+        fail(f"miller_rabin({n}, {bases}) returned True, but {n} is composite ({next(f for f in range(2, n) if n % f == 0)} × "
+             f"{n // next(f for f in range(2, n) if n % f == 0)}).\n\n"
+             "Check every base, not just the first: return False as soon as one base proves n composite, and True only after all pass.")
+
+# Carmichael numbers fool Fermat's test with any base that shares no factor with them. Not this one.
+for n in [561, 1105, 1729, 2465, 2821, 6601, 8911, 41041, 825265]:
+    bases = [a for a in [2, 3, 5, 7] if n % a]
+    if ask(n, bases):
+        fail(f"miller_rabin({n}, {bases}) returned True, but {n} is a Carmichael number: composite, yet a^({n} - 1) ≡ 1 (mod {n}) "
+             "for every base a that shares no factor with it. Fermat's test alone is fooled.\n\n"
+             "Don't just check pow(a, n - 1, n) == 1. Start from x = pow(a, d, n) with n - 1 = 2^s × d, d odd, and square step by step: "
+             "a prime n can only reach 1 through n - 1. If x isn't 1 or n - 1 at the start and never becomes n - 1, n is composite.")
+# 2047 = 23 × 89 is the smallest number that base 2 alone can't catch. With base 3, it's caught.
+if not ask(2047, [2]):
+    fail("miller_rabin(2047, [2]) returned False. 2047 = 23 × 89 is composite, but it passes Miller and Rabin's check with base 2: "
+         "2^1023 ≡ 1 (mod 2047). The check with base 2 alone should say 'probably prime' here. "
+         "Are you testing something besides the bases you were given, like trial division?")
+if ask(2047, [2, 3]):
+    fail("miller_rabin(2047, [2, 3]) returned True. Base 2 can't tell, but base 3 proves 2047 = 23 × 89 composite.\n\n"
+         "A base that can't tell isn't a proof of anything: go on to the next base. Return True only after every base has passed.")
+if ask(2047, [3]):
+    fail("miller_rabin(2047, [3]) returned True, but base 3 proves 2047 = 23 × 89 composite.")
+
+# A prime of about 100 digits, and the product of two such primes.
+p = 2 ** 332 - 2 ** 166 + 1
+while not miller_rabin(p, BASES[:5]):
+    p += 2
+rnd = random.Random(1977)
+try:
+    got, lines = line_budget(miller_rabin, 200_000, p, [rnd.randrange(2, p - 2) for _ in range(20)])
+except TooSlow:
+    fail("Testing a 100-digit number with 20 bases ran more than 200,000 lines of Python, and the tests stopped it.\n\n"
+         "Use pow(a, d, n), or your own repeated squaring, and at most s - 1 more squarings per base. Never try dividing "
+         "by small numbers one at a time, or multiplying by a one step at a time.")
+if not got:
+    fail(f"miller_rabin said the 100-digit prime {p} is composite.")
+print(f"A {len(str(p))}-digit prime checked with 20 random bases in {lines:,} lines of Python.")
+print("All tests passed.")</pre>
+<pre class="solution">
+def miller_rabin(n, bases):
+    if n &lt; 4:
+        return n in (2, 3)
+    if n % 2 == 0:
+        return False
+    s, d = 0, n - 1
+    while d % 2 == 0:                 # n - 1 = 2^s × d, with d odd
+        s, d = s + 1, d // 2
+    for a in bases:
+        x = pow(a, d, n)
+        if x == 1 or x == n - 1:
+            continue                  # this base can't tell
+        for _ in range(s - 1):
+            x = x * x % n
+            if x == n - 1:
+                break                 # reached -1: this base can't tell
+        else:
+            return False              # never reached -1: a proves n composite
+    return True</pre>
+</div>
