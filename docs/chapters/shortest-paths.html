@@ -1,5 +1,5 @@
 <h1>Shortest Paths</h1>
-<p class="lede">Find the shortest route from one node to every other node: first with Dijkstra's <span class="pron">(say it 🇳🇱: DYKE-struh)</span> growing frontier, then with Bellman–Ford's patient rounds once edges can be negative.</p>
+<p class="lede">Find the shortest route from one place to every other in a network whose links have lengths. The first method grows outward from the start, settling the nearest unsettled place each time. The second is slower, but it still works when some links subtract from the total instead of adding to it.</p>
 
 <div class="objectives">
   <h4>After this chapter you can</h4>
@@ -40,7 +40,7 @@
 <p>Relaxing never makes \(d[v]\) wrong in the dangerous direction: \(d[v]\) is always the length of some real path, so it can never drop below the true distance \(\delta(s,v)\). The algorithms differ only in <i>which</i> edges they relax and in what order, and that choice decides how quickly the estimates reach the truth.</p>
 
 <h2>Dijkstra: settle the nearest node</h2>
-<p>Dijkstra's idea is greedy. Keep a set of <b>settled</b> nodes whose distances are final. Repeatedly take the unsettled node with the smallest tentative distance, declare it settled, and relax every edge leaving it.</p>
+<p>Dijkstra's <span class="pron">(say it 🇳🇱: DYKE-struh)</span> idea is greedy. Keep a set of <b>settled</b> nodes whose distances are final. Repeatedly take the unsettled node with the smallest tentative distance, declare it settled, and relax every edge leaving it.</p>
 <p class="aside">In a 2001 interview, Dijkstra said he designed this algorithm in 1956 "in about twenty minutes," without pencil and paper, sitting on a café terrace in Amsterdam with his fiancée (<a href="https://doi.org/10.1145/1787234.1787249">Frana, 2010</a>). Twenty minutes. Come on. I don't believe it, and you don't have to either. He probably believed it: that's what 45 years of telling a story does to it. But look at what the twenty minutes leave out. He was a paid programmer at the Mathematical Centre in Amsterdam, looking for a problem to show off its new computer. His own <a href="https://doi.org/10.1007/BF01386390">1959 paper</a> compares his method with one Lester Ford published in 1956. And in 1957, two years before that paper, a group of seven researchers at the Case Institute of Technology in Cleveland, working for the US Army, described an equivalent method in a report. Alexander Schrijver, who went back through the records, puts it plainly: when the problem came into focus, "several researchers independently developed similar methods" (<a href="https://ems.press/books/dms/251/4930">Schrijver, 2012</a>). The method is credited to Dijkstra. That's not the same as one man inventing it over a coffee.</p>
 
 <div class="predict" data-key="direct-road">
