@@ -119,6 +119,7 @@ print(f"shortest network: {prim(points):,.0f} miles, found in {time.perf_counter
 </div>
 <p>Thousandths of a second, instead of more years than the universe has existed.</p>
 <p>Prim's paper cites Kruskal, and through him a 1926 Czech paper by Otakar Borůvka <span class="pron">(say it 🇨🇿: OH-tuh-kar BOR-oof-kuh)</span>, “On a minimal problem.” Prim reports that Kruskal called it “an obscure Czech paper” whose construction was inferior to his own.</p>
+<p>It wasn't obscure where it was written. Borůvka's problem came from the electrification of southern Moravia. As he recalled in his memoir, a friend brought it to him: Jindřich Saxel, who worked for the West Moravian Powerplants and wanted the cheapest network of power lines connecting the towns. (Saxel was Jewish, and was executed by the Nazis in Brno during the war.) Borůvka published two papers on it in 1926, one for mathematicians and one for electrical engineers. And the method this chapter calls Prim's was published in 1930, in Czech, by the number theorist Vojtěch Jarník. Borůvka's paper was at least cited; Jarník's went unrecognized until long after Prim's.</p>
 
 <div class="quiz">
   <div class="q"><p>Every edge in a graph has a different weight. How many minimum spanning trees can it have?</p></div>
@@ -241,4 +242,4 @@ def kruskal(n, edges):
     return tree
 </pre>
 </div>
-<p class="source">Sources: J. B. Kruskal, Jr., “<a href="https://doi.org/10.1090/S0002-9939-1956-0078686-7">On the shortest spanning subtree of a graph and the traveling salesman problem</a>,” <i>Proceedings of the American Mathematical Society</i> 7(1), 1956; R. C. Prim (above), whose references give Borůvka's paper as “On a Minimal Problem,” <i>Práce Moravské Přírodovědecké Společnosti</i> 3, 1926.</p>
+<p class="source">Sources: J. B. Kruskal, Jr., “<a href="https://doi.org/10.1090/S0002-9939-1956-0078686-7">On the shortest spanning subtree of a graph and the traveling salesman problem</a>,” <i>Proceedings of the American Mathematical Society</i> 7(1), 1956; R. C. Prim (above), whose references give Borůvka's paper as “On a Minimal Problem,” <i>Práce Moravské Přírodovědecké Společnosti</i> 3, 1926; J. Nešetřil, E. Milková and H. Nešetřilová, “<a href="https://doi.org/10.1016/S0012-365X(00)00224-7">Otakar Borůvka on Minimum Spanning Tree Problem: Translation of Both the 1926 Papers, Comments, History</a>,” <i>Discrete Mathematics</i> 233, 2001 (<a href="https://kam.mff.cuni.cz/kamserie/clanky/2000/s466.pdf">preprint</a>), for both 1926 papers, Saxel (from Borůvka's memoir), the electrification of Moravia, and Jarník 1930.</p>

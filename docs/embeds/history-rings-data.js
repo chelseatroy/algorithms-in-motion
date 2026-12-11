@@ -134,8 +134,10 @@ const RAW_EVENTS = [
     description: 'A contest with no prizes, to learn how fast algorithms really are. One test map had 23,947,347 intersections. With a plain to-do list one search takes about a week; with a heap, about three seconds.', source: 'http://web.archive.org/web/2021/http://www.dis.uniroma1.it/challenge9/' },
 
   // Spanning trees
-  { year: '1926', event: 'On a minimal problem', people: 'Otakar Borůvka', place: 'Moravia, Czechoslovakia', state: 0, corp: 0, people_pow: 1, chapter: 'mst',
-    description: 'The earliest paper on the problem that Prim’s and Kruskal’s papers cite. Kruskal called it “an obscure Czech paper.”', source: 'https://archive.org/details/bstj36-6-1389' },
+  { year: '1926', event: 'On a minimal problem', people: 'Otakar Borůvka; the problem from Jindřich Saxel', place: 'Brno, Moravia, Czechoslovakia', state: 0, corp: 0, people_pow: 1, chapter: 'mst',
+    description: 'For the electrification of southern Moravia: the problem came to Borůvka from his friend Jindřich Saxel of the West Moravian Powerplants. Kruskal later called it “an obscure Czech paper.”', source: 'https://doi.org/10.1016/S0012-365X(00)00224-7' },
+  { year: '1930', event: 'On a certain minimal problem', people: 'Vojtěch Jarník', place: 'Czechoslovakia', state: 0, corp: 0, people_pow: 1, chapter: 'mst', read: 'mst',
+    description: 'The method now called Prim’s, published in Czech 27 years before Prim. Unlike Borůvka’s, it went unrecognized for decades.', source: 'https://doi.org/10.1016/S0012-365X(00)00224-7' },
   { year: '1956', event: 'The shortest spanning subtree', people: 'Joseph Kruskal', place: 'United States', state: 0, corp: 0, people_pow: 1, chapter: 'mst',
     description: 'Take the shortest link that doesn’t close a loop, and repeat.', source: 'https://doi.org/10.1090/S0002-9939-1956-0078686-7' },
   { year: '1957', event: 'Shortest connection networks', people: 'R. C. Prim', place: 'Bell System, United States', state: 0, corp: 1, people_pow: 0, chapter: 'mst',
@@ -203,6 +205,7 @@ const CONNECTIONS = [
   { fromYear: '1959', fromEvent: 'A note on two', toYear: '2006', toEvent: 'Shortest paths on', type: 'builds_on', note: 'The classic way to find shortest routes, run on 24 million intersections.' },
   { fromYear: '1964', fromEvent: 'Heapsort', toYear: '2006', toEvent: 'Shortest paths on', type: 'enables', note: 'With a heap as its to-do list, Dijkstra’s algorithm takes seconds on the map instead of a week.' },
   { fromYear: '1926', fromEvent: 'On a minimal', toYear: '1956', toEvent: 'The shortest spanning', type: 'competes', note: 'Kruskal knew Borůvka’s paper and called its construction inferior to his own.' },
+  { fromYear: '1930', fromEvent: 'On a certain minimal', toYear: '1957', toEvent: 'Shortest connection', type: 'anticipates', note: 'Jarník published the same method 27 years earlier, in Czech.' },
   { fromYear: '1956', fromEvent: 'The shortest spanning', toYear: '1957', toEvent: 'Shortest connection', type: 'builds_on', note: 'Prim’s paper cites Kruskal’s.' },
   { fromYear: '1955', fromEvent: 'A secret report', toYear: '1956', toEvent: 'Maximal flow', type: 'provokes', note: 'Ford and Fulkerson had the problem from Harris.' },
   { fromYear: '1956', fromEvent: 'Maximal flow', toYear: '1972', toEvent: 'Shortest augmenting', type: 'builds_on', note: 'Edmonds and Karp chose which augmenting path to push along, and bounded the time.' },
