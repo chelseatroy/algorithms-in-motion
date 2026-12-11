@@ -54,12 +54,11 @@
 
     { slug: 'number-theory', part: 6, adv: true, title: 'Number-Theoretic Algorithms', blurb: 'Euclid’s gcd, fast modular exponentiation, RSA and the Miller–Rabin primality test.', stories: ['1977: RSA (people), and GCHQ’s earlier, secret discovery of public-key cryptography, made public in 1997 (government)'], walks: ['fig-number-theory'] },
     { slug: 'strings', part: 6, adv: true, title: 'String Algorithms', blurb: 'KMP’s failure function, Rabin–Karp fingerprints, and Aho–Corasick.', stories: ['1968: Thompson’s regular-expression search at Bell Labs, which went into grep (company)', '1975: Aho–Corasick, built into the search program for the Bell Labs technical libraries’ citation index (company)'], walks: ['fig-str', 'kmp', 'rabin-karp', 'kmp-arcs'] },
-    { slug: 'streaming', part: 6, adv: true, title: 'Online and Streaming Algorithms', blurb: 'Counting, heavy hitters and sketches with tiny memory; potential functions.', walks: ['misra-gries', 'count-min'],
-      plan: ['Morris’s approximate counter', 'Potential functions: the doubling array', 'Misra–Gries heavy hitters', 'Count–Min sketch', 'Bloom filters', 'Multiplicative weights'] },
+    { slug: 'streaming', part: 6, adv: true, title: 'Online and Streaming Algorithms', blurb: 'Counting, heavy hitters and sketches with tiny memory; potential functions.', stories: ['1970s: Robert Morris counts typo’s trigrams in one byte each at Bell Labs (company)'], walks: ['fig-streaming'] },
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['history', 'reasoning', 'stable-matching', 'divide-and-conquer', 'fft', 'sorting', 'greedy', 'advanced-dp', 'search-trees', 'advanced-data-structures', 'np-completeness', 'approximation', 'number-theory', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
+  let READY = new Set(['history', 'reasoning', 'stable-matching', 'divide-and-conquer', 'fft', 'sorting', 'greedy', 'advanced-dp', 'search-trees', 'advanced-data-structures', 'np-completeness', 'approximation', 'number-theory', 'streaming', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {

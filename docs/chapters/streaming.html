@@ -1,0 +1,346 @@
+<h1>Online and Streaming Algorithms</h1>
+<p class="lede">Sometimes the data goes by once and there's no room to keep it: words in a stream of documents, packets through a router, events in a log. This chapter is about answering questions with a small, fixed amount of memory anyway. How many events have there been? Which items are most common? Have I seen this one before? The answers are approximate, and the chapter shows exactly how approximate. Along the way it shows how to charge the cost of a rare expensive step to the many cheap ones around it.</p>
+
+<div class="opener">
+<p>At Bell Labs in the early 1970s, Robert Morris wrote a program called typo to find typing mistakes. Doug McIlroy, his Bell Labs colleague, remembered how it worked: “gather trigram frequencies in the document, then print out a list of the individual words in increasing order of the likelihood that they came from the statistical source that those frequencies characterize.” A trigram is a sequence of three letters. Typing mistakes make letter sequences that are rare in the rest of the document, so they “generally floated toward the beginning of the list and so were easy to spot.” Because it used only the document's own statistics, typo needed no dictionary, and in Morris's words, McIlroy wrote, it “would work just as well in Urdu as in English.”</p>
+<p>That meant a counter for every trigram: 26 × 26 × 26 = 17,576 of them. McIlroy: “26^3 16-bit trigram counts didn't fit in the PDP-11 memory, so he counted them in 8-bit bytes.” Morris described the trouble in his own paper. An 8-bit byte counts only to 255, “the most common events were recorded as having occurred 255 times when in fact some of them were much more frequent,” and there was no way out: “Running time was important because the program was already painfully slow. There was no significant additional space available in the machine.”</p>
+<div data-walk="reel-byte" data-caption="One byte counts to 255. After that, it says 255 whatever the truth is."></div>
+<div class="py" data-title="17,576 counters, one byte each">
+<textarea class="src"># typo counted every three-letter sequence: aaa, aab, ..., zzz.
+counters = 26 ** 3
+print(f"{counters:,} trigram counters: {2 * counters:,} bytes at 16 bits each, {counters:,} at 8 bits")
+
+# An 8-bit counter holds 0 to 255. Past that it has nowhere to go.
+def add_one_byte(count):
+    return min(count + 1, 255)
+
+count = 0
+for event in range(1000):
+    count = add_one_byte(count)
+print("After 1,000 events, the byte says", count)</textarea>
+</div>
+<p>He had one thing to give up: “precise counts of the events were not necessary since the processing was statistical in nature and a reasonable margin of error was tolerable.”</p>
+<p class="source">Sources: D. McIlroy, <a href="https://www.tuhs.org/pipermail/tuhs/2023-March/027926.html">message to the Unix Heritage Society list</a>, 2 March 2023 (his recollection), for typo and the PDP-11; R. Morris, “<a href="https://doi.org/10.1145/359619.359627">Counting Large Numbers of Events in Small Registers</a>,” <i>Communications of the ACM</i> 21(10), 1978 (<a href="https://graphics.stanford.edu/courses/cs321/Private/Readings/p840-morris.pdf">scan</a>), for the counting problem in his own words. typo itself is described in R. Morris and L. L. Cherry, “<a href="https://doi.org/10.1109/TPC.1975.6593963">Computer Detection of Typographical Errors</a>,” 1975.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Count to about 128,000 in one byte with Morris's counter, and say how far off it will be.</li>
+    <li>Use a potential function to show that appending to a doubling array costs at most 3 per append, averaged over any sequence.</li>
+    <li>Find every item that makes up more than 1/k of a stream with k − 1 counters (Misra and Gries).</li>
+    <li>Estimate how often any item appeared with a Count–Min sketch, and say how big its error can be.</li>
+    <li>Answer “have I seen this before?” with a Bloom filter, and predict how often it wrongly says yes.</li>
+    <li>Read, and say out loud, the notation: \(\Phi\), \(n / k\), \(\lceil x \rceil\), \(e^{-x}\).</li>
+  </ul>
+</div>
+
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(n\)</td><td>“n”</td><td>How many items have gone by in the stream so far.</td></tr>
+    <tr><td>\(\Phi\)</td><td>“phi” (capital)</td><td>A potential: a number computed from the data structure's state, used to pay for expensive steps.</td></tr>
+    <tr><td>\(\hat{c}\)</td><td>“c hat”</td><td>An estimate of the count c.</td></tr>
+    <tr><td>\(e^{-x}\)</td><td>“e to the minus x”</td><td>The number e ≈ 2.718 to the power −x: <code>math.exp(-x)</code>.</td></tr>
+    <tr><td>\(\Pr[\ldots]\)</td><td>“the probability that …”</td><td>How likely the event in the brackets is.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Morris's counter</h2>
+<p>Counting only every other event, by flipping a coin, doubles the range. But as Morris noted, “if one event had occurred, I was guaranteed a 100 percent error.” His fix keeps the logarithm of the count instead: the register holds v, and each event raises v by 1 only with a probability that shrinks as v grows. Small counts stay nearly exact, and big ones are off by about the same fraction.</p>
+<div data-walk="morris"></div>
+<p>His general version has a setting a. Each event adds 1 to v with probability</p>
+\[ \Pr[v \text{ goes up}] = \left( \frac{a}{a + 1} \right)^{v}, \qquad \hat{n} = a \times \left( \left(1 + \frac{1}{a}\right)^{v} - 1 \right) \]
+<p class="say-it"><b>Say it:</b> “the probability that v goes up is a over a plus one, to the v. And n hat, the estimate, is a times the quantity one plus one over a, to the v, minus one.”</p>
+<pre class="code">if random() &lt; (a / (a + 1)) ** v: v += 1
+estimate = a * ((1 + 1 / a) ** v - 1)</pre>
+<p>The chance is chosen so that each event raises the estimate by exactly 1 on average. With a = 30, Morris wrote, one byte counts to about 130,000, and the error is under 24 percent 95 percent of the time.</p>
+<div data-walk="fig-morris"></div>
+<div class="py" data-title="Morris's counter, a = 30">
+<textarea class="src">import random
+
+def morris_add(v, a, rnd):
+    """Morris's counter: add 1 to the register v only with probability (a / (a + 1))^v."""
+    return v + 1 if rnd.random() &lt; (a / (a + 1)) ** v else v
+
+def morris_estimate(v, a):
+    """What register value v stands for: a × ((1 + 1/a)^v − 1) events."""
+    return a * ((1 + 1 / a) ** v - 1)
+
+a = 30
+print(f"With a = {a}, the largest register value, 255, stands for {morris_estimate(255, a):,.0f} events")
+
+rnd = random.Random(1978)
+n = 100_000
+for trial in range(5):
+    v = 0
+    for _ in range(n):
+        v = morris_add(v, a, rnd)
+    est = morris_estimate(v, a)
+    print(f"  run {trial + 1}: register {v:&gt;3}, estimate {est:&gt;9,.0f}, off by {abs(est - n) / n:.0%}")
+
+within = 0
+for trial in range(200):
+    v = 0
+    for _ in range(10_000):
+        v = morris_add(v, a, rnd)
+    within += abs(morris_estimate(v, a) - 10_000) &lt;= 0.24 * 10_000
+print(f"200 runs of 10,000 events: {within / 200:.0%} came within 24%. Morris: 'less than 24 percent' 95 percent of the time")</textarea>
+</div>
+
+<h3>Back to typo</h3>
+<p>For typo this was enough. A trigram that appeared 10,000 times and one that appeared 12,000 times are both common; what matters is that neither one reads as 255. McIlroy: “This counting method merited a patent and is now recognized as the first of what is now an active subfield of theoretical computer science—memory-bounded streaming algorithms.” Morris's paper was written in 1977 and published in 1978. typo had been described in 1975 by Morris and Lorinda Cherry. Cherry also co-wrote deroff, the program that the later Unix spelling checker used to strip formatting commands out of a document before checking its words.</p>
+<p class="source">Sources: McIlroy and Morris (above); M. D. McIlroy, “<a href="https://www.cs.dartmouth.edu/~doug/spell.pdf">Development of a Spelling List</a>,” 1982, for deroff by S. I. Feldman and L. L. Cherry.</p>
+
+<h2>Paying for the expensive steps: potential functions</h2>
+<p>A stream algorithm handles each item as it arrives, so it matters what one step costs, and what the steps cost together. Python's list is an array that doubles in size when it fills up. Most appends cost 1, but an append that finds the array full has to copy everything first.</p>
+<div data-walk="doubling"></div>
+<p>To show that the copies average out, define a potential Φ from the array's state. Think of it as savings: each cheap append adds to Φ, and each copy spends it.</p>
+\[ \Phi = 2 \times \text{size} - \text{capacity}, \qquad \text{cost} + \Delta\Phi = 3 \text{ for every append} \]
+<p class="say-it"><b>Say it:</b> “phi equals two times the size minus the capacity. The cost plus the change in phi is three, for every append.”</p>
+<pre class="code">phi = 2 * size - capacity</pre>
+<p>A cheap append costs 1 and raises Φ by 2. An append that copies c items costs c + 1, and Φ drops from c to 2. Either way, cost plus the change in Φ is 3. Add that up over n appends: the total cost is 3n minus Φ's overall rise. Φ starts at −1 and is never below −1, so the total cost is at most 3n + 1. Robert Tarjan's 1985 paper set out this way of reasoning, called amortized analysis.</p>
+<div class="py" data-title="A million appends">
+<textarea class="src">def appends(n):
+    """Append n items to an array that doubles its capacity when full. Return the total cost and the most any
+    single append cost, counting 1 per item written, including the items copied into a new array."""
+    size, capacity, total, worst = 0, 1, 0, 0
+    for _ in range(n):
+        cost = 1
+        if size == capacity:
+            cost += size          # copy everything into an array twice as big
+            capacity *= 2
+        size += 1
+        total += cost
+        worst = max(worst, cost)
+    return total, worst
+
+for n in [10, 1_000, 1_000_000]:
+    total, worst = appends(n)
+    print(f"{n:&gt;9,} appends: total cost {total:&gt;9,} = {total / n:.2f} per append; the worst single append cost {worst:,}")</textarea>
+</div>
+
+<h2>The most common items: Misra and Gries</h2>
+<p>Which items make up more than a tenth of a stream? Counting every item exactly needs a counter for each different one. Jayadev Misra and David Gries (1982) need only k − 1 counters to find every item that is more than 1/k of the stream. When a new item finds no free counter, it cancels against one copy of each counted item: subtract 1 from every counter. Each cancelling removes k copies from the stream, so it happens at most n / k times. An item that makes up more than n / k of the stream can't be cancelled away entirely.</p>
+<div data-walk="misra-gries"></div>
+\[ c - \frac{n}{k} \;\le\; \hat{c} \;\le\; c \]
+<p class="say-it"><b>Say it:</b> “c minus n over k is at most c hat, which is at most c.” The estimate is never too high, and is short by at most n over k.</p>
+<pre class="code">true_count - n / k &lt;= estimate &lt;= true_count</pre>
+<p>A stream to try it on:</p>
+<div class="py" data-title="A stream of words">
+<textarea class="src">import random
+from collections import Counter
+
+def zipf_stream(n, words, seed):
+    """n words drawn so that word i turns up about 1/i as often as word 1, as words in text roughly do."""
+    rnd = random.Random(seed)
+    names = [f"w{i}" for i in range(1, words + 1)]
+    return rnd.choices(names, weights=[1 / i for i in range(1, words + 1)], k=n)
+
+stream = zipf_stream(100_000, 20_000, 7)
+truth = Counter(stream)
+print(f"{len(stream):,} items, {len(truth):,} different ones. The most common:", truth.most_common(4))</textarea>
+</div>
+
+<h2>How often did it appear? Count–Min</h2>
+<p>Misra and Gries keep track of the common items only. To estimate the count of any item, Graham Cormode and S. Muthukrishnan's Count–Min sketch (2005) keeps a few rows of counters. Each row has its own hash, so an item adds 1 to one counter per row. Other items can land in the same counters, so every counter for an item is at least its true count, and the smallest is the best guess.</p>
+<div data-walk="count-min"></div>
+<p>In one row, the other items add n / width to an item's counter on average, so more than twice that happens at most half the time. All the rows have to go wrong at once for the estimate to be off by that much:</p>
+\[ \Pr\left[ \hat{c} > c + \frac{2n}{\text{width}} \right] \;\le\; \left(\frac{1}{2}\right)^{\text{depth}} \]
+<p class="say-it"><b>Say it:</b> “the probability that c hat is more than c plus two n over the width is at most one half to the depth.”</p>
+<pre class="code">estimate = min(row[h(item)] for row, h in zip(rows, hashes))</pre>
+<div class="py" data-title="Count–Min on 100,000 words">
+<textarea class="src">import random
+
+class CountMin:
+    """depth rows of width counters. Each row has its own hash; an item adds 1 to one counter in every row.
+    The estimate is the smallest of its counters: every one is at least the truth, since collisions only add."""
+    P = 2 ** 61 - 1
+    def __init__(self, width, depth, seed=0):
+        rnd = random.Random(seed)
+        self.width = width
+        self.rows = [[0] * width for _ in range(depth)]
+        self.hashes = [(rnd.randrange(1, self.P), rnd.randrange(self.P)) for _ in range(depth)]
+    def _cols(self, item):
+        x = int.from_bytes(item.encode(), "big")
+        return [(a * x + b) % self.P % self.width for a, b in self.hashes]
+    def add(self, item):
+        for row, col in zip(self.rows, self._cols(item)):
+            row[col] += 1
+    def estimate(self, item):
+        return min(row[col] for row, col in zip(self.rows, self._cols(item)))
+
+sketch = CountMin(width=2_000, depth=4, seed=1)
+for word in stream:
+    sketch.add(word)
+print(f"{4 * 2_000:,} counters for {len(truth):,} different items")
+for w in ["w1", "w2", "w10", "w100", "w5000"]:
+    print(f"  {w:&gt;6}: true {truth[w]:&gt;6,}, estimate {sketch.estimate(w):&gt;6,}")
+bound = 2 * len(stream) / 2_000
+over = sum(sketch.estimate(w) - c &gt; bound for w, c in truth.items())
+print(f"Never under. Items overcounted by more than 2n / width = {bound:.0f}: {over} of {len(truth):,}")</textarea>
+</div>
+
+<h2>Have I seen it before? Bloom filters</h2>
+<p>Burton Bloom (1970) answered “is this item in the set?” with a row of m bits and k hashes. Adding an item sets its k bits; asking about an item checks them. If any is 0, the item was never added. If all are 1, it probably was, but other items may have set those bits. The Unix spelling checker that followed typo used Bloom's method, supplied by Dennis Ritchie, to fit a 25,000-word list into 50,000 bytes, accepting that an occasional misspelling would pass. McIlroy aimed for a chance of “as low as 1 in 2000” per bad word.</p>
+\[ \Pr[\text{wrong “maybe”}] \;\approx\; \left(1 - e^{-kn/m}\right)^{k} \]
+<p class="say-it"><b>Say it:</b> “the probability of a wrong maybe is about one minus e to the minus k n over m, all to the k.”</p>
+<pre class="code">(1 - math.exp(-k * n / m)) ** k</pre>
+<p>Each bit is still 0 with probability about e<sup>−kn/m</sup> after n items set k bits each. A stranger is wrongly accepted when all k of its bits are 1.</p>
+<div class="py" data-title="A Bloom filter">
+<textarea class="src">import math
+
+class Bloom:
+    """m bits and k hashes. Adding an item sets k bits; asking about one checks them. 'No' is always right;
+    'maybe' is wrong when other items happened to set all k bits."""
+    P = 2 ** 61 - 1
+    def __init__(self, m, k, seed=0):
+        rnd = random.Random(seed)
+        self.m, self.bits = m, bytearray(m)
+        self.hashes = [(rnd.randrange(1, self.P), rnd.randrange(self.P)) for _ in range(k)]
+    def _spots(self, item):
+        x = int.from_bytes(item.encode(), "big")
+        return [(a * x + b) % self.P % self.m for a, b in self.hashes]
+    def add(self, item):
+        for s in self._spots(item):
+            self.bits[s] = 1
+    def maybe_has(self, item):
+        return all(self.bits[s] for s in self._spots(item))
+
+n, m, k = 10_000, 100_000, 7
+words = Bloom(m, k, seed=2)
+for i in range(n):
+    words.add(f"word{i}")
+missed = sum(not words.maybe_has(f"word{i}") for i in range(n))
+wrong = sum(words.maybe_has(f"other{i}") for i in range(100_000))
+print(f"{m:,} bits for {n:,} words: {m // n} bits each. Words it forgot: {missed}")
+print(f"Strangers it said 'maybe' to: {wrong / 100_000:.2%}. Predicted (1 − e^(−kn/m))^k = {(1 - math.exp(-k * n / m)) ** k:.2%}")</textarea>
+</div>
+<p class="source">Sources: J. Misra and D. Gries, “<a href="https://doi.org/10.1016/0167-6423(82)90012-0">Finding Repeated Elements</a>,” 1982; G. Cormode and S. Muthukrishnan, “<a href="https://doi.org/10.1016/j.jalgor.2003.12.001">An Improved Data Stream Summary: The Count-Min Sketch and Its Applications</a>,” 2005; B. H. Bloom, “<a href="https://doi.org/10.1145/362686.362692">Space/Time Trade-offs in Hash Coding with Allowable Errors</a>,” 1970; R. E. Tarjan, “<a href="https://doi.org/10.1137/0606031">Amortized Computational Complexity</a>,” 1985; McIlroy 1982 (above) for spell's use of Bloom's method and its numbers.</p>
+
+<h2>Your turn: Misra and Gries</h2>
+<p>Finish <code>add</code>. If the item has a counter, add 1. Otherwise, if there are fewer than k − 1 counters, start one at 1. Otherwise, subtract 1 from every counter and delete those that reach 0; the new item gets no counter. The tests check, after every item, that you never hold more than k − 1 counters, and at the end that every estimate is within n / k below the truth.</p>
+<div class="py exercise" data-title="Your turn: MisraGries">
+<textarea class="src">class MisraGries:
+    """Keep at most k - 1 counters. Any item that makes up more than 1/k of the stream is guaranteed to have one."""
+    def __init__(self, k):
+        self.k = k
+        self.counters = {}
+
+    def add(self, item):
+        # Your code here
+        pass
+
+    def estimate(self, item):
+        return self.counters.get(item, 0)</textarea>
+<pre class="tests">import random
+from collections import Counter
+from booktest import fail, line_budget, TooSlow
+
+def run(stream, k, label):
+    mg = MisraGries(k)
+    for i, x in enumerate(stream):
+        mg.add(x)
+        if len(mg.counters) == k and len(mg.counters) &gt; k - 1:
+            fail(f"{label}: after {i + 1} items, MisraGries({k}) holds {k} counters: {dict(mg.counters)}. "
+                 f"It may hold at most k - 1 = {k - 1}. Check len(self.counters) &lt; self.k - 1 before giving a new item a counter.\n\n"
+                 "When there's no room, don't give the new item a counter: subtract 1 from every counter instead, and delete those that reach 0.")
+        if len(mg.counters) &gt; k - 1:
+            fail(f"{label}: after {i + 1} items, MisraGries({k}) holds {len(mg.counters)} counters: {dict(mg.counters)}. "
+                 f"It may hold at most k - 1 = {k - 1}.\n\n"
+                 "When a new item arrives and there's no free counter, don't give it one. Instead subtract 1 from every "
+                 "counter (the new item cancels against them), and delete the counters that reach 0.")
+        if any(c &lt;= 0 for c in mg.counters.values()):
+            z = [key for key, c in mg.counters.items() if c &lt;= 0]
+            fail(f"{label}: after {i + 1} items, the counters for {z} are at 0 or below, but still kept. "
+                 "Delete a counter when it reaches 0, so its place is free for the next new item.")
+    return mg
+
+def check(stream, k, label):
+    mg = run(stream, k, label)
+    truth, n = Counter(stream), len(stream)
+    for item, c in truth.items():
+        e = mg.estimate(item)
+        if e &gt; c:
+            fail(f"{label}: estimate({item!r}) is {e}, but {item!r} appeared only {c} times. "
+                 "Misra and Gries's counters never overcount: add 1 only when the item itself arrives.")
+        if e &lt; c - n / k:
+            hint = ("When a new item finds no room, subtract 1 from every counter and delete those that reach 0. "
+                    "Don't replace a counter with the new item, and don't just ignore it: either way, an item that only "
+                    "becomes common later never gets a counter."
+                    if e == 0 else
+                    "Subtract 1 from every counter only when a new item finds no room, and then drop the new item: "
+                    "don't give it a counter of its own. Add 1 when an item already has a counter.")
+            fail(f"{label}: {item!r} appeared {c} times in {n} items, but estimate({item!r}) is {e}. "
+                 f"With k = {k} the estimate can be short by at most n / k = {n / k:g}.\n\n{hint}")
+    return mg
+
+mg = MisraGries(3)
+if mg.counters != {}:
+    fail("A new MisraGries should start with no counters.")
+mg.add("a")
+if mg.counters != {"a": 1}:
+    fail(f"After add('a') on an empty MisraGries(3), counters are {mg.counters}. Expected {{'a': 1}}.")
+
+check(list("abacabadabacaba"), 3, "The stream abacabadabacaba with k = 3")
+check(list("aabbc"), 3, "The stream aabbc with k = 3")
+check(list("abcabcabcxxxxxxxxxx"), 3, "The stream abcabcabcxxxxxxxxxx with k = 3")
+check(list("xyzxyzxyz") * 3 + list("q" * 30), 4, "Many x, y, z, then a run of q, with k = 4")
+for seed in range(30):
+    rnd = random.Random(seed)
+    k = rnd.randint(2, 8)
+    stream = [rnd.choice("abcdefghij"[: rnd.randint(2, 10)]) for _ in range(rnd.randint(1, 200))]
+    check(stream, k, f"A random stream (seed {seed}) with k = {k}")
+
+# Every item that is more than 1/k of the stream must still have a counter at the end.
+rnd = random.Random(1982)
+stream = ["heavy"] * 2600 + [f"x{i}" for i in range(7400)]
+rnd.shuffle(stream)
+mg = check(stream, 5, "10,000 items, one of them 26% of the stream, with k = 5")
+if "heavy" not in mg.counters:
+    fail("'heavy' is 26% of the stream, more than 1/k = 1/5, but has no counter at the end.")
+
+stream = [f"w{min(int(1 / rnd.random()), 10 ** 6)}" for _ in range(30_000)]
+try:
+    _, lines = line_budget(lambda: run(stream, 50, "30,000 items with k = 50"), 3_000_000)
+except TooSlow:
+    fail("30,000 items with k = 50 ran more than 3,000,000 lines of Python, and the tests stopped it. "
+         "Checking whether an item has a counter should be one dictionary lookup, not a loop over the counters.")
+run([f"n{i}" for i in range(49)] * 2, 50, "49 names, twice each, with k = 50")
+def feed(stream, k):
+    mg = MisraGries(k)
+    for x in stream:
+        mg.add(x)
+stream = [f"n{rnd.randrange(49)}" for _ in range(30_000)]
+try:
+    _, lines2 = line_budget(feed, 600_000, stream, 50)
+except TooSlow:
+    fail("30,000 items with 49 different names and k = 50 ran more than 600,000 lines of Python, and the tests stopped it. "
+         "Every item here already has a counter, so each add should be one dictionary lookup and one addition. "
+         "Use `item in self.counters`, not a loop over the counters.")
+print(f"30,000 items with k = 50 in {lines + lines2:,} lines of Python.")
+print("All tests passed.")</pre>
+<pre class="solution">
+class MisraGries:
+    def __init__(self, k):
+        self.k = k
+        self.counters = {}
+
+    def add(self, item):
+        if item in self.counters:
+            self.counters[item] += 1
+        elif len(self.counters) &lt; self.k - 1:
+            self.counters[item] = 1
+        else:
+            # No room: this item and one of every counted item cancel out.
+            for key in list(self.counters):
+                self.counters[key] -= 1
+                if self.counters[key] == 0:
+                    del self.counters[key]
+
+    def estimate(self, item):
+        return self.counters.get(item, 0)</pre>
+</div>

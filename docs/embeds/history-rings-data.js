@@ -20,6 +20,7 @@ const SLICES = [
   { key: 'linear-programming', part: 5, read: 'linear-programming', title: 'Linear programming', theme: ['The cheapest diet,', 'by hand and then', 'by machine'] },
   { key: 'np', part: 6, read: 'reductions', title: 'Hard problems', theme: ['Which problems are', 'as hard as all', 'the others'] },
   { key: 'crypto', part: 7, read: 'number-theory', title: 'Public keys', theme: ['Locking a message', 'with no secret key', 'delivered first'] },
+  { key: 'streaming', part: 7, read: 'streaming', title: 'Streams', theme: ['Answering questions', 'about data you', 'can’t keep'] },
   { key: 'strings', part: 7, read: 'strings', title: 'Searching text', theme: ['Finding a pattern', 'without reading', 'any letter twice'] },
 ];
 
@@ -61,6 +62,12 @@ const RAW_EVENTS = [
     description: 'Two large primes, their product published: “essentially the RSA Algorithm,” in Ellis’s words, four years before RSA. Secret until 1997.', source: 'https://www.cryptocellar.org/cesg/ellis.pdf' },
   { year: '1977', event: 'RSA', people: 'Ron Rivest, Adi Shamir and Leonard Adleman', place: 'MIT', state: 0, corp: 0, people_pow: 1, chapter: 'crypto', read: 'number-theory',
     description: 'Public keys from two secret primes, with repeated squaring to compute and Euclid to find the secret key. Published openly, so it became the one the world knew.', source: 'https://doi.org/10.1145/359340.359342' },
+  { year: '1975', event: 'typo: finding typing mistakes from trigram counts', people: 'Robert Morris and Lorinda Cherry', place: 'Bell Labs', state: 0, corp: 1, people_pow: 0, chapter: 'streaming', read: 'streaming',
+    description: 'Ranked a document’s words by how unusual their three-letter sequences were in that document. Needed 17,576 counters that did not fit in 16 bits each.', source: 'https://doi.org/10.1109/TPC.1975.6593963' },
+  { year: '1978', event: 'Counting large numbers of events in small registers', people: 'Robert Morris', place: 'Bell Labs', state: 0, corp: 1, people_pow: 0, chapter: 'streaming', read: 'streaming',
+    description: 'A counter that adds 1 only by chance, so one byte counts to about 128,000 with a known error. The first memory-bounded streaming algorithm, in McIlroy’s telling.', source: 'https://doi.org/10.1145/359619.359627' },
+  { year: '1982', event: 'Finding repeated elements', people: 'Jayadev Misra and David Gries', place: 'University of Texas at Austin and Cornell', state: 0, corp: 0, people_pow: 1, chapter: 'streaming', read: 'streaming',
+    description: 'k − 1 counters find every item that is more than 1/k of a stream.', source: 'https://doi.org/10.1016/0167-6423(82)90012-0' },
   { year: '1962', event: 'Multiplying with three half-size products', people: 'credited to Anatoly Karatsuba; paper by Andrey Kolmogorov, perhaps with Yuri Ofman', place: 'Moscow State University', state: 0, corp: 0, people_pow: 1, chapter: 'multiplication',
     description: 'Three half-size multiplications instead of four, so multiplying takes fewer than n² steps. Karatsuba said, in 1995, that he found it at Kolmogorov’s 1960 seminar, and that Kolmogorov wrote the 1962 paper under the names Karatsuba and Ofman without telling him.', source: 'https://www.mathnet.ru/eng/dan26729' },
 
@@ -209,6 +216,7 @@ const CONNECTIONS = [
   { fromYear: '1954', fromEvent: 'A 49-city tour', toYear: '1972', toEvent: 'Karp’s 21', type: 'other', note: 'Karp’s list explains why the 1954 method could only promise “sometimes”: a method fast for every tour question would be fast for all of NP.' },
   { fromYear: '1970', fromEvent: 'The possibility of non-secret', toYear: '1973', toEvent: 'A note on non-secret', type: 'builds_on', note: 'Ellis left the practical method to others; Cocks found one.' },
   { fromYear: '1973', fromEvent: 'A note on non-secret', toYear: '1977', toEvent: 'RSA', type: 'anticipates', note: 'The same method, found in secret four years earlier.' },
+  { fromYear: '1975', fromEvent: 'typo: finding typing', toYear: '1978', toEvent: 'Counting large numbers', type: 'provokes', note: 'typo’s trigram counts did not fit in memory; Morris’s counter made them fit in one byte each.' },
   { fromYear: '1962', fromEvent: 'College Admissions', toYear: '1984', toEvent: 'The match was stable', type: 'builds_on', note: 'Roth found the match was largely Gale and Shapley’s algorithm, hospitals proposing.' },
   { fromYear: '1971', fromEvent: 'Cook', toYear: '1972', toEvent: 'Karp', type: 'builds_on', note: 'Karp’s reductions grow the tree from Cook’s root.' },
 ];
