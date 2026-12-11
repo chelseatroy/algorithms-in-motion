@@ -103,6 +103,8 @@ const RAW_EVENTS = [
     description: 'A test of Dantzig’s new simplex method, “the first large-scale computation in this field.” Nine clerks did the arithmetic on hand-operated desk calculators, about 120 days of work. Their names aren’t in the record.', source: 'https://www.rand.org/pubs/reports/R366.html' },
   { year: '1953', event: 'The diet problem in 12 minutes', people: 'RAND', place: 'RAND Corporation', state: 1, corp: 0, people_pow: 0, chapter: 'linear-programming',
     description: 'An IBM 701 running RAND’s simplex code solved Stigler’s problem in 12 minutes and 24 steps, printing out every one.', source: 'https://www.rand.org/pubs/reports/R366.html' },
+  { year: '1960', event: 'Branch and bound, by hand', people: 'Ailsa Land and Alison Doig', place: 'London School of Economics, for British Petroleum', state: 0, corp: 1, people_pow: 1, chapter: 'linear-programming', read: 'advanced-lp',
+    description: 'BP’s refinery model needed some answers in whole numbers. With no computer at LSE, Land and Doig built a general method instead, solved a linear program at every step on desk calculators, and published under their initials so as not to be identified as women.', source: 'https://doi.org/10.2307/1910129' },
 
   // Hard problems
   { year: '1971', event: 'Cook’s theorem', people: 'Stephen Cook', place: '', state: 0, corp: 0, people_pow: 1, chapter: 'np',
@@ -140,5 +142,6 @@ const CONNECTIONS = [
   { fromYear: '1955', fromEvent: 'A secret report', toYear: '1999', toEvent: 'The rail report', type: 'other', note: 'The report stayed secret for 44 years.' },
   { fromYear: '1945', fromEvent: 'The Cost of', toYear: '1947', toEvent: 'The diet problem solved', type: 'builds_on', note: 'Laderman took on Stigler’s problem as a test of the simplex method.' },
   { fromYear: '1947', fromEvent: 'The diet problem solved', toYear: '1953', toEvent: 'The diet problem in', type: 'builds_on', note: 'The same problem, by machine: 120 man-days became 12 minutes.' },
+  { fromYear: '1947', fromEvent: 'The diet problem solved', toYear: '1960', toEvent: 'Branch and bound', type: 'builds_on', note: 'Land and Doig ran the simplex method again and again, one linear program per box, also on desk calculators.' },
   { fromYear: '1971', fromEvent: 'Cook', toYear: '1972', toEvent: 'Karp', type: 'builds_on', note: 'Karp’s reductions grow the tree from Cook’s root.' },
 ];

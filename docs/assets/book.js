@@ -53,8 +53,7 @@
       plan: ['Ford–Fulkerson: augmenting paths in the residual graph', 'Why undoing flow is necessary', 'The min cut that certifies the max flow', 'Bipartite matching as flow'] },
 
     { slug: 'linear-programming', part: 4, title: 'Linear Programming', blurb: 'Stigler’s cheapest diet: feasible regions, corners, and the simplex method’s walk downhill.', walks: ['fig-linear-programming'] },
-    { slug: 'advanced-lp', part: 4, adv: true, title: 'Advanced Linear Programming', blurb: 'Duality, integer programs, and rounding.', stories: ['1939: Kantorovich’s plywood-trust problem in the USSR, linear programming before Dantzig (government)', '1984: Karmarkar’s interior-point method at Bell Labs, which was patented (company)', '1960: Ailsa Land and Alison Doig’s branch and bound for integer programs, Econometrica 28(3) (people): verify affiliation and funding'], walks: ['lp-rounding'],
-      plan: ['Primal and dual side by side', 'Weak and strong duality', 'Integer programs and the integrality gap', 'Vertex cover by LP rounding'] },
+    { slug: 'advanced-lp', part: 4, adv: true, title: 'Advanced Linear Programming', blurb: 'Whole-number answers: duality’s proofs, branch and bound, and rounding.', stories: ['1939: Kantorovich’s plywood-trust problem in the USSR, linear programming before Dantzig (government)', '1984: Karmarkar’s interior-point method at Bell Labs, which was patented (company)'], walks: ['fig-advanced-lp'] },
 
     { slug: 'np-completeness', part: 5, title: 'NP-Completeness', blurb: 'P, NP, certificates and polynomial-time reductions.', stories: ['1954: Dantzig, Fulkerson and Johnson solve a 49-city traveling-salesman tour at RAND with linear programming: arrows to Linear Programming and to Prim’s 48 capitals'], walks: ['certificate'],
       plan: ['Checking a certificate vs. finding one', 'What a reduction promises, in both directions', 'A first reduction: Independent Set ≤ Vertex Cover', 'The NP-complete family tree'] },
@@ -70,7 +69,7 @@
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', walks: ['convex-hull', 'sweep'],
       plan: ['Orientation tests', 'Andrew’s monotone chain convex hull', 'Sweep-line segment intersection', 'Voronoi diagrams and Delaunay triangulations'] },
   ];
-  let READY = new Set(['history', 'reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'reductions', 'strings']);
+  let READY = new Set(['history', 'reasoning', 'divide-and-conquer', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {

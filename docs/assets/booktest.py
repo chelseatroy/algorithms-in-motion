@@ -73,3 +73,30 @@ class WatchedStr(str):
         for ch in super().__iter__():
             self.reads += 1
             yield ch
+
+
+class TooSlow(Exception):
+    """Raised by line_budget when the code runs more lines than it was allowed."""
+
+
+def line_budget(fn, limit, *args):
+    """Call fn(*args), counting every line of Python it runs (the reader's and any helpers'; built-ins like
+    sorted() count as one line). Return (result, lines). Raise TooSlow as soon as it passes `limit`, so a
+    brute-force answer stops in a fraction of a second instead of freezing the tab."""
+    import sys
+    count = 0
+
+    def tracer(frame, event, arg):
+        nonlocal count
+        if event == 'line':
+            count += 1
+            if count > limit:
+                raise TooSlow
+        return tracer
+
+    old = sys.gettrace()
+    sys.settrace(tracer)
+    try:
+        return fn(*args), count
+    finally:
+        sys.settrace(old)

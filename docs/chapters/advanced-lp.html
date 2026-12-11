@@ -1,0 +1,372 @@
+<h1>Advanced Linear Programming</h1>
+<p class="lede">Some amounts can only be whole numbers: you can't send three quarters of a ship. Requiring whole numbers breaks the simplex method's corner walk, and turns an easy problem into a hard one. This chapter uses linear programs anyway, three ways: as a proof of how good an answer could possibly be, as the engine of branch and bound, which searches for the best whole-number answer and skips most of the choices, and as a starting point to round off.</p>
+
+<div class="opener">
+<p>In the late 1950s, British Petroleum had a linear program for planning its refineries: how much crude oil to ship from each source to each refinery, and how much to store over time. But some of the amounts in BP's problem had to be whole numbers, and the simplex method answers in fractions. So the company brought the problem to two researchers at the London School of Economics, Ailsa Land and Alison Doig.</p>
+<p>They were the people to ask. Land had written her PhD on using linear programming to plan the transport of coal. Doig, an Australian, had written her master's thesis at the University of Melbourne on cutting rolls of paper into narrower widths with as little waste as possible: a problem whose answers have to be whole numbers of cuts. She met Land at the first international operational research conference, at Oxford in 1957, and joined her at LSE. But LSE had no computer they could use, and BP's model was far too big to solve on paper. They agreed with BP to set the model aside and look instead for a general method that could solve any problem like it, step by step, with no judgment calls along the way: a method a computer could one day run.</p>
+<p>Here is a small made-up problem of the same kind, small enough to draw. A shipping line can send out large tankers and small ones. A large tanker earns 8 thousand pounds a trip and takes 9 hours to load; a small one earns 5 and takes 5 hours. There are 45 loading hours and 6 crews. How many of each, as whole numbers, earn the most?</p>
+<p>There are two obvious ways in. One is to solve the linear program, with fractions allowed, and round the answer to whole numbers. The other is to check every whole-number plan:</p>
+<div data-walk="reel-rounding" data-caption="Each dot is a whole-number plan: across, large tankers; up, small ones. The blue region is every plan, fractions included, that keeps to both rules. The diamond is the best plan if fractions were allowed. Rounding it breaks a rule (red ring) or falls well short. Checking every whole plan (blue) finds the best one (green), far from the diamond."></div>
+<p>Here's the same in code:</p>
+<div class="py" data-title="Round it, or check every plan">
+<textarea class="src">def profit(x, y):
+    return 8 * x + 5 * y
+
+def obeys(x, y):
+    return x &gt;= 0 and y &gt;= 0 and 9 * x + 5 * y &lt;= 45 and x + y &lt;= 6
+
+print("With fractions allowed: x = 3.75, y = 2.25 earns", profit(3.75, 2.25))
+for how, (x, y) in [("to the nearest", (4, 2)), ("both down", (3, 2))]:
+    print(f"Round {how}: x = {x}, y = {y}", f"earns {profit(x, y)}" if obeys(x, y) else "breaks a rule")
+
+plans = [(x, y) for x in range(7) for y in range(8) if obeys(x, y)]
+best = max(plans, key=lambda p: profit(*p))
+print(f"Checking all {len(plans)} whole plans: x = {best[0]}, y = {best[1]} earns {profit(*best)}")</textarea>
+</div>
+<p>Rounding gives the wrong answer: the best whole plan isn't next to the best fractional one at all. Checking every plan gives the right answer here, but each new kind of ship multiplies the number of plans:</p>
+<div class="py" data-title="Every plan, for more kinds of ship">
+<textarea class="src">import itertools, time
+
+values = [8, 5, 7, 6, 9, 4]              # what one ship of each kind earns
+# With n kinds of ship, and from 0 to 10 of each, there are 11 ** n plans to check.
+for n in [3, 4, 5]:
+    start = time.perf_counter()
+    for plan in itertools.product(range(11), repeat=n):
+        earns = sum(k * v for k, v in zip(plan, values))
+    seconds = time.perf_counter() - start
+    print(f"{n} kinds: {11 ** n:&gt;9,} plans, {seconds:.2f} s")
+print(f"30 kinds: {11 ** 30:.1e} plans, about {seconds * 11 ** 25 / 3.15e7:.0e} years at that speed")</textarea>
+</div>
+<p>So with a real model, neither works. How could Land and Doig find the best whole-number answer without checking every plan, using nothing but linear programs, desk calculators and paper?</p>
+<p class="source">Sources: Gilbert Laporte, “<a href="https://www.gerad.ca/en/papers/G-2023-60">A seminal contribution of Ailsa Land and Alison Doig Harcourt to the field of mathematical programming</a>,” Les Cahiers du GERAD G-2023-60, which draws on Land's own writings: BP's refinery problem, the two researchers' backgrounds, the Oxford conference, and the agreement to work on a general method instead; LSE Department of Mathematics, “<a href="https://www.lse.ac.uk/Mathematics/News/In-memory-of-Ailsa-Land">In memory of Ailsa Land</a>,” which says the method “was motivated by a model on refinery operations for British Petroleum.” The tanker problem is made up for this chapter.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Combine a linear program's rules with multipliers to prove that no answer beats some amount, and write down the dual program that finds the best multipliers.</li>
+    <li>State weak and strong duality, and use a matching pair of answers as a certificate that both are the best.</li>
+    <li>Write an integer program, solve its relaxation, and explain what the relaxation's answer does and doesn't tell you.</li>
+    <li>Run branch and bound by hand and in code, and say why skipping a box never loses the best answer.</li>
+    <li>Round a linear program's answer to a vertex cover at most twice the best, and prove the factor of two.</li>
+    <li>Read, and say out loud, the notation: \(y_i\), \(\sum_i a_{ij} y_i \ge c_j\), \(\lfloor x \rfloor\), \(\lceil x \rceil\), \(x_v \in \{0, 1\}\), and OPT.</li>
+  </ul>
+</div>
+
+<h2>A proof that nothing earns more</h2>
+<p>Start with the fractional problem, where the <a href="#linear-programming">simplex method</a> works. With fractions allowed, the best tanker plan is 3.75 large and 2.25 small, earning 41.25. The simplex method stops there because no edge goes uphill. But someone who didn't watch it run has to take that on trust. Is there a short proof, one anybody could check in a minute, that no plan earns more than 41.25?</p>
+<p>There is, and it needs nothing but the rules. Multiply each rule by a number that isn't negative, and add the results. Every plan that obeys both rules obeys the sum too. If the sum's left side has at least 8 x's and at least 5 y's, then for any plan its left side is at least the profit, and so its right side caps the profit:</p>
+<div data-walk="dual-fences"></div>
+<p>The best multipliers, u = 0.75 and v = 1.25, cap the profit at 41.25, and a plan earns 41.25. So the cap can't come down any further, and the plan can't earn more: each proves the other is the best. Finding the best multipliers is itself a linear program, the <b>dual</b>; the original is called the <b>primal</b>.</p>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(x_j\)</td><td>“x sub j”</td><td>An amount to choose in the primal: how many of ship j. <code>x[j]</code>.</td></tr>
+    <tr><td>\(c_j\)</td><td>“c sub j”</td><td>What one unit of j earns. <code>c[j]</code>.</td></tr>
+    <tr><td>\(y_i\)</td><td>“y sub i”</td><td>The multiplier on rule i: an amount to choose in the dual. In the walkthrough, \(y_1\) was u and \(y_2\) was v. <code>y[i]</code>.</td></tr>
+    <tr><td>\(\sum_i a_{ij} y_i \ge c_j\)</td><td>“the sum over i of a i j times y i is at least c j”</td><td>The combined rule has at least \(c_j\) of amount j: <code>sum(A[i][j] * y[i] for i in range(m)) &gt;= c[j]</code>.</td></tr>
+    <tr><td>\(\lfloor x \rfloor\)</td><td>“the floor of x”</td><td>x rounded down to a whole number. <code>math.floor(x)</code>.</td></tr>
+    <tr><td>\(\lceil x \rceil\)</td><td>“the ceiling of x”</td><td>x rounded up. <code>math.ceil(x)</code>.</td></tr>
+    <tr><td>\(x_v \in \{0, 1\}\)</td><td>“x sub v is in the set zero, one”</td><td>\(x_v\) must be 0 or 1, nothing else. <code>x[v] in (0, 1)</code>.</td></tr>
+    <tr><td>OPT</td><td>“opt”</td><td>The value of the best answer, whatever it is, even when nobody knows it.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Written out, side by side, for m rules and n amounts:</p>
+\[ \begin{aligned} \text{primal:} \quad & \text{maximize } \textstyle\sum_j c_j x_j \quad \text{subject to } \textstyle\sum_j a_{ij} x_j \le b_i \text{ for each rule } i, \quad x_j \ge 0 \\ \text{dual:} \quad & \text{minimize } \textstyle\sum_i b_i y_i \quad \text{subject to } \textstyle\sum_i a_{ij} y_i \ge c_j \text{ for each amount } j, \quad y_i \ge 0 \end{aligned} \]
+<p class="say-it"><b>Say it:</b> “Primal: maximize the sum over j of c j times x j, subject to: for each rule i, the sum over j of a i j times x j is at most b i, and each x j is at least zero. Dual: minimize the sum over i of b i times y i, subject to: for each amount j, the sum over i of a i j times y i is at least c j, and each y i is at least zero.” The table of numbers \(a_{ij}\) is the same in both, read across its rows in the primal and down its columns in the dual.</p>
+<p>The reasoning from the walkthrough works for any plan x obeying the primal's rules and any multipliers y obeying the dual's. That's <b>weak duality</b>:</p>
+\[ \textstyle\sum_j c_j x_j \;\le\; \sum_i b_i y_i \]
+<p class="say-it"><b>Say it:</b> “The sum over j of c j x j is at most the sum over i of b i y i.” Every plan earns at most what every valid set of multipliers caps it at.</p>
+<pre class="code">assert sum(c[j] * x[j] for j in range(n)) &lt;= sum(b[i] * y[i] for i in range(m))   # for any valid x and y</pre>
+<p><b>Strong duality</b> says more: when the primal has a best plan, the dual's best value is exactly equal to it, as 41.25 and 41.25 were. That's harder to prove. The short version is that when the simplex method stops, the table it has built already holds the multipliers; the code below reads them off. So the simplex method's answer can come with a <b>certificate</b>: the multipliers, which anyone can check with one multiplication per number in the table.</p>
+<div class="py" data-title="A linear program, with its certificate">
+<textarea class="src">import math
+
+def lp(c, A, b, lo=None, hi=None):
+    """Maximize the total of c[j] * x[j], subject to A x &lt;= b and lo &lt;= x &lt;= hi, where no number in A or b is negative.
+    Returns (value, x, y), where y are the multipliers that prove the value is the best;
+    or None if no x obeys every rule."""
+    n, m = len(c), len(A)
+    lo = lo or [0] * n
+    hi = hi or [math.inf] * n
+    # Write x = lo + z, with z &gt;= 0. Then each rule reads A z &lt;= b - A lo.
+    rhs = [b[i] - sum(A[i][j] * lo[j] for j in range(n)) for i in range(m)]
+    if any(r &lt; -1e-9 for r in rhs) or any(h &lt; l for l, h in zip(lo, hi)):
+        return None
+    rows = [list(row) for row in A]
+    for j in range(n):                                # an upper bound is one more rule: z_j &lt;= hi - lo
+        if hi[j] &lt; math.inf:
+            rows.append([1 if k == j else 0 for k in range(n)])
+            rhs.append(hi[j] - lo[j])
+    R = len(rows)
+    # One slack per rule: how much of it is left unused. z = 0, all slack, is a first corner.
+    T = [list(map(float, rows[i])) + [1.0 if k == i else 0.0 for k in range(R)] + [float(rhs[i])] for i in range(R)]
+    cost = list(map(float, c)) + [0.0] * R
+    basis = [n + i for i in range(R)]
+
+    def reduced():
+        return [cost[j] - sum(cost[basis[i]] * T[i][j] for i in range(R)) for j in range(n + R)]
+
+    while True:
+        red = reduced()
+        enter = next((j for j in range(n + R) if red[j] &gt; 1e-9), None)
+        if enter is None:
+            break                                    # no edge goes uphill: this corner is the best
+        leave = min((i for i in range(R) if T[i][enter] &gt; 1e-9), key=lambda i: (T[i][-1] / T[i][enter], basis[i]))
+        p = T[leave][enter]
+        T[leave] = [v / p for v in T[leave]]
+        for i in range(R):
+            if i != leave and T[i][enter]:
+                f = T[i][enter]
+                T[i] = [v - f * w for v, w in zip(T[i], T[leave])]
+        basis[leave] = enter
+    z = [0.0] * n
+    for i in range(R):
+        if basis[i] &lt; n:
+            z[basis[i]] = T[i][-1]
+    x = [lo[j] + z[j] for j in range(n)]
+    red = reduced()
+    y = [-red[n + i] + 0.0 for i in range(m)]       # what one more unit of rule i's limit is worth
+    return sum(cj * xj for cj, xj in zip(c, x)), x, y
+
+value, x, y = lp([8, 5], [[9, 5], [1, 1]], [45, 6])
+print(f"Best plan with fractions: x = {x[0]:g}, y = {x[1]:g}, earning {value:g}")
+print(f"Multipliers: u = {y[0]:g} on the hours rule, v = {y[1]:g} on the crews rule")
+
+# The certificate: anyone can check it, without knowing how it was found.
+u, v = y
+print("Combined rule covers 8x and 5y:", 9 * u + v &gt;= 8, 5 * u + v &gt;= 5)
+print("Its right side:", 45 * u + 6 * v)</textarea>
+</div>
+
+<div class="quiz">
+  <div class="q"><p>On some much larger shipping problem, a friend sends you multipliers that obey the dual's rules and cap the profit at 900. You've found a whole-number plan that earns 870. What do you know about the best whole-number plan?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="Weak duality caps every plan, whole-number ones included, at 900; but nothing says a whole plan reaches 900. With whole numbers required, the best can be strictly below the dual's cap, as in the tanker problem (40 against 41.25).">It earns exactly 900.</button>
+    <button class="opt" data-right data-why="Your plan shows the best earns at least 870, and the multipliers show nothing earns more than 900. So you're within 30 of the best without knowing exactly where it is. That gap is how branch and bound, below, decides which boxes to skip.">Between 870 and 900.</button>
+    <button class="opt" data-why="Nothing says your plan is the best: there may be whole plans between 870 and 900.">It earns 870: yours is the best.</button>
+  </div>
+</div>
+
+<h2>Integer programs</h2>
+<p>A linear program whose amounts must be whole numbers is an <b>integer program</b>. Allowing fractions again gives its <b>relaxation</b>, an ordinary linear program. Every whole-number plan is also a fractional one, so the relaxation's best is at least as good as the integer program's best: it's a bound. For the tankers, 41.25 caps every whole plan. It isn't reached: the best whole plan earns 40. The difference between the two is the <b>integrality gap</b>.</p>
+<p>The gap is why rounding failed. A whole-number plan can't be a corner of the region unless it happens to land on one, so the simplex method's walk from corner to corner doesn't find it, and the best whole plan can be far from the best corner. Integer programs, even with every amount 0 or 1, include the hard problems of <a href="#np-completeness">Part 6</a>: no method is known that solves every one of them quickly.</p>
+<div data-walk="fig-triangle-gap" data-caption="The smallest example. Choose points so every line touches a chosen one. With fractions, half of each point covers every line (½ + ½ = 1), for a total of 1.5. With whole numbers, at least two points are needed."></div>
+
+<h2>Branch and bound</h2>
+<p>Here is what Land and Doig saw. Suppose the relaxation's best plan has x = 3.75. No whole-number plan has x strictly between 3 and 4, so every whole plan is in one of two smaller problems: the one with the extra rule x ≤ 3, or the one with x ≥ 4. Solve each one's relaxation. If its best is already whole, that's a whole plan. If not, split it again. That's the <b>branch</b>.</p>
+<p>Splitting alone could still lead to every plan. The <b>bound</b> is what saves the work: once some whole plan is in hand, any box whose relaxation can't beat it can be skipped, without looking inside, because the relaxation caps everything in the box.</p>
+<div data-walk="branch-and-bound"></div>
+<p>Each split adds a rule \(x_j \le \lfloor v \rfloor\) to one side and \(x_j \ge \lceil v \rceil\) to the other, where v is the fractional value of \(x_j\):</p>
+<pre class="code">def explore(box):
+    best_point = solve the relaxation in box          # a linear program
+    if there is none, or its value &lt;= best whole plan so far:
+        return                                         # bound: skip the box
+    if every amount in best_point is whole:
+        best whole plan so far = best_point
+        return
+    v = a fractional amount, x_j
+    explore(box with x_j &lt;= floor(v))                  # branch
+    explore(box with x_j &gt;= ceiling(v))</pre>
+<p>Why is skipping safe? A box is skipped only when its relaxation's value is at most the best whole plan so far. Every whole plan in the box is one of the relaxation's options, so it earns no more than the relaxation's value, and so no more than the plan already found. And when the tree is finished, every whole plan lies in some box that was split, skipped, or ended in a whole answer. So nothing better was missed.</p>
+
+<div class="predict" data-key="bb-order">
+  <p>The tree above explored x ≤ 3 first, and found a whole plan there earning 39. Suppose instead it had stumbled on the plan x = 5, y = 0 (earning 40) right at the start. Would that change the answer, or only the work?</p>
+  <div class="reveal"><p><b>Only the work.</b> The answer is the same, 40. But with 40 in hand from the start, any box whose relaxation is at most 40 is skipped at once. Here that's the x ≤ 3 box, whose relaxation is 39, so it would never be explored. A good guess early means more skipping. Land and Doig looked hard at which box to explore next for this reason.</p></div>
+</div>
+
+<p>Here it is in code, built on the <code>lp</code> function above. The bigger problem has 30 kinds of ship and four limits:</p>
+<div class="py" data-title="Branch and bound">
+<textarea class="src">import math, random, time
+
+def branch_and_bound(c, A, b):
+    """Maximize the total of c[j] * x[j], subject to A x &lt;= b, x &gt;= 0, every x_j a whole number.
+    Returns (value, x, how many linear programs it solved)."""
+    best = [None, None]
+    solved = 0
+
+    def explore(lo, hi):
+        nonlocal solved
+        solved += 1
+        result = lp(c, A, b, lo, hi)
+        if result is None:
+            return                                        # no plan in this box
+        value, x, _ = result
+        if best[0] is not None and value &lt;= best[0] + 1e-9:
+            return                                        # bound: nothing in here beats the best so far
+        j = next((j for j in range(len(x)) if abs(x[j] - round(x[j])) &gt; 1e-7), None)
+        if j is None:
+            best[:] = [value, [round(t) for t in x]]      # whole numbers: a new best plan
+            return
+        down = hi[:]; down[j] = math.floor(x[j])          # branch: x_j &lt;= floor ...
+        explore(lo, down)
+        up = lo[:]; up[j] = math.ceil(x[j])               # ... or x_j &gt;= ceiling
+        explore(up, hi)
+
+    explore([0] * len(c), [math.inf] * len(c))
+    return best[0], best[1], solved
+
+value, x, solved = branch_and_bound([8, 5], [[9, 5], [1, 1]], [45, 6])
+print(f"Tankers: x = {x[0]}, y = {x[1]}, earning {value:g}, after {solved} linear programs\n")
+
+# A bigger one: 30 kinds of ship, 4 limits.
+rnd = random.Random(3)
+n, m = 30, 4
+A = [[rnd.randint(1, 30) for _ in range(n)] for _ in range(m)]
+b = [rnd.randint(60, 120) for _ in range(m)]
+c = [rnd.randint(5, 40) for _ in range(n)]
+plans = math.prod(min(b[i] // A[i][j] for i in range(m)) + 1 for j in range(n))
+start = time.perf_counter()
+value, x, solved = branch_and_bound(c, A, b)
+print(f"30 kinds: best earns {value:g}, buying {sum(x)} ships")
+print(f"{solved} linear programs, {time.perf_counter() - start:.2f} s; checking every plan would mean {plans:.1e} plans")</textarea>
+</div>
+
+<h3>Back to the London School of Economics</h3>
+<p>That is Land and Doig's method, the answer to the opening's question. Every box is an ordinary linear program, which they already knew how to solve, and the bounds skip almost all of the plans. On the 30-kind problem above, 129 linear programs stand in for more than 10<sup>15</sup> plans.</p>
+<p>And they did it all by hand. As they recalled in 2010:</p>
+<blockquote><p>We became quite skillful at doing vector operations by multiplying with the left hand, and adding and subtracting with the right on another machine! Storage of bases and intermediate results did not present a limitation since it was all simply recorded on paper and kept in a folder.</p></blockquote>
+<p>With everything on paper, they found it worked best to follow each branch until its bound was no longer the best, and to estimate the next bound in each direction before putting a branch aside. Their paper, “An Automatic Method of Solving Discrete Programming Problems,” appeared in <i>Econometrica</i> in July 1960. It was signed A. H. Land and A. G. Doig. According to Land's own writings, which Laporte quotes, they used their initials so as not to be identified as women. Nobody tested the method on a computer until the mid-1960s. It's still how general-purpose solvers handle problems with whole-number amounts.</p>
+<p>They didn't call it branch and bound: they thought of it as exploring the region the rules define. The name came in 1963, from John Little, Katta Murty, Dura Sweeney and Caroline Karel, in a paper on the traveling-salesman problem. Credit for the idea is shared, too. Harry Markowitz and Alan Manne laid out its outline in 1957, without a method that ran by itself, and Willard Eastman used a version for the traveling-salesman problem in his 1958 Harvard thesis. Land and Doig's was the first general method built on linear programs. Alison Doig, later Alison Harcourt, went back to the University of Melbourne and spent her career there in statistics. Ailsa Land stayed at LSE and became a professor of operational research, the first woman in Britain to hold such a chair.</p>
+<p class="source">Sources: A. H. Land and A. G. Doig, “<a href="https://doi.org/10.2307/1910129">An Automatic Method of Solving Discrete Programming Problems</a>,” <i>Econometrica</i> 28(3), 1960; their 2010 introduction to it in <a href="https://doi.org/10.1007/978-3-540-68279-0_5"><i>50 Years of Integer Programming 1958–2008</i></a>, quoted in William Cook, “<a href="https://doi.org/10.4171/dms/6/25">Markowitz and Manne + Eastman + Land and Doig = Branch and Bound</a>,” <i>Documenta Mathematica</i>, Optimization Stories, 2012, which also gives Markowitz and Manne, Eastman, and the origin of the name; Laporte (above) for the initials, the first computer test (Balinski, 1965: untested “save by hand” as of February 1964; then Beale and Small, 1965), and Doig's career; the <a href="https://www.theguardian.com/science/2021/jun/14/ailsa-land-obituary">Guardian's obituary of Ailsa Land</a> for her chair.</p>
+
+<h2>Rounding, with a guarantee</h2>
+<p>Branch and bound finds the best whole answer, but on hard problems its tree can still grow huge. Sometimes an answer guaranteed to be close is enough, and then rounding, which failed for the tankers, can work, provided the rounding comes with a proof.</p>
+<p>The <b>vertex cover</b> problem: given a network of points and lines, choose as few points as possible so that every line touches a chosen point. As an integer program, give each point v an amount \(x_v\), 1 for chosen and 0 for not:</p>
+\[ \begin{aligned} \text{minimize} \quad & \textstyle\sum_v x_v \\ \text{subject to} \quad & x_u + x_v \ge 1 \quad \text{for each line from } u \text{ to } v \\ & x_v \in \{0, 1\} \quad \text{for each point } v \end{aligned} \]
+<p class="say-it"><b>Say it:</b> “Minimize the sum over v of x v, subject to: for each line from u to v, x u plus x v is at least 1; and each x v is zero or one.” Each line needs at least one of its ends chosen.</p>
+<div data-walk="lp-rounding"></div>
+<p>The guarantee, step by step. Write LP for the relaxation's best total, C for the rounded cover, and OPT for the size of the best cover. Rounding turns each chosen amount, at least ½, into 1, so it at most doubles it, and the amounts not chosen are dropped. And the relaxation's best is at most OPT, because the best cover is one of the relaxation's options. So:</p>
+\[ |C| \;\le\; 2 \times \text{LP} \;\le\; 2 \times \text{OPT} \]
+<p class="say-it"><b>Say it:</b> “The size of C is at most two times LP, which is at most two times opt.” The bars around C mean “the number of points in.” The rounded cover is never more than twice the best one, though nobody knows what the best one is.</p>
+<pre class="code">assert len(cover) &lt;= 2 * lp_total &lt;= 2 * best_cover_size</pre>
+<p>The code solves the relaxation through its dual, which is a small surprise of its own: the dual puts a number on each line, with the numbers at each point adding to at most 1, and its multipliers come back as the cover's amounts.</p>
+<div class="py" data-title="Vertex cover by rounding">
+<textarea class="src">import itertools, random
+
+def cover_by_rounding(points, lines):
+    """Vertex cover: the fractional amounts, by duality, then rounded."""
+    # lp() maximizes with &lt;= rules. The cover program minimizes with &gt;= rules, so solve its dual: a number
+    # on each line, the numbers at each point adding to at most 1, total as large as possible.
+    A = [[1 if p in line else 0 for line in lines] for p in points]
+    total, _, multipliers = lp([1] * len(lines), A, [1] * len(points))
+    amounts = dict(zip(points, multipliers))          # the dual's multipliers are the cover's amounts
+    return total, amounts, [p for p in points if amounts[p] &gt;= 0.5 - 1e-9]
+
+points = list("abcdefg")
+lines = [("a", "b"), ("b", "c"), ("a", "c"), ("c", "d"), ("d", "e"), ("e", "f"), ("d", "f"), ("f", "g")]
+total, amounts, cover = cover_by_rounding(points, lines)
+print("amounts:", {p: round(a, 2) for p, a in amounts.items()}, "total", round(total, 2))
+print("rounded cover:", cover)
+
+def best_cover(points, lines):
+    for k in range(len(points) + 1):
+        for s in itertools.combinations(points, k):
+            if all(u in s or v in s for u, v in lines):
+                return list(s)
+
+print("best cover:  ", best_cover(points, lines), "\n")
+
+# Random graphs: how far is rounding from the best?
+rnd = random.Random(2)
+worst = 1
+for trial in range(40):
+    n = rnd.randint(5, 11)
+    pts = list(range(n))
+    lns = [e for e in itertools.combinations(pts, 2) if rnd.random() &lt; 0.35]
+    if not lns:
+        continue
+    _, _, cover = cover_by_rounding(pts, lns)
+    assert all(u in cover or v in cover for u, v in lns)
+    worst = max(worst, len(cover) / len(best_cover(pts, lns)))
+print(f"40 random graphs: rounding was at worst {worst:.2f} times the best cover")</textarea>
+</div>
+<p>No method is known that guarantees a factor much better than two for vertex cover on every network. <a href="#approximation">Approximation Algorithms</a> takes this kind of guarantee further.</p>
+
+<h2>Your turn: branch and bound for a knapsack</h2>
+<p>Every item has a value and a weight, and the knapsack holds at most <code>capacity</code> pounds. Take each item whole or leave it. That's an integer program with one 0-or-1 amount per item and a single rule. <a href="#dynamic-programming">Dynamic Programming</a> solved it with a table that has a column for every weight up to the capacity. When the weights are large numbers, that table is far too wide, so use branch and bound instead.</p>
+<p>Write <code>best_load(items, capacity)</code>, which returns the largest total value. Branch on one item at a time: take it, or leave it. For the bound, use the relaxation, which is easy to solve here. Sort the items by value per pound, best first. Then fill the room that's left with whole items in that order, and a fraction of the first item that doesn't fit. Nothing in the box can beat that. Skip any box whose bound is no better than the best load found so far.</p>
+<div class="py exercise" data-title="Your turn: best_load">
+<textarea class="src">def best_load(items, capacity):
+    """items: a list of (value, weight) pairs, every weight above 0. Take each item whole or leave it.
+    Return the largest total value whose total weight is at most capacity."""
+    # Your code here</textarea>
+<pre class="tests">import itertools, random
+from booktest import expect, fail, line_budget, TooSlow
+
+def brute(items, capacity):
+    best = 0
+    for picks in itertools.product([0, 1], repeat=len(items)):
+        if sum(w for (v, w), p in zip(items, picks) if p) &lt;= capacity:
+            best = max(best, sum(v for (v, w), p in zip(items, picks) if p))
+    return best
+
+# 1. Small, by hand.
+expect(best_load([], 10), 0, "best_load([], 10)")
+expect(best_load([(5, 4)], 3), 0, "best_load([(5, 4)], 3)", "An item heavier than the capacity can't be taken.")
+items = [(60, 10), (100, 20), (120, 30)]
+expect(best_load(items, 50), 220, f"best_load({items}, 50)",
+       "The item with the best value per pound, (60, 10), isn't in the best load: (100, 20) and (120, 30) are. "
+       "Taking items greedily by value per pound can miss the best load. Branch on each item: take it, or leave it.")
+
+# 2. Random small cases, checked against every possible load.
+rnd = random.Random(4)
+for trial in range(300):
+    items = [(rnd.randint(1, 30), rnd.randint(1, 20)) for _ in range(rnd.randint(0, 9))]
+    capacity = rnd.randint(0, 60)
+    want = brute(items, capacity)
+    got = best_load(list(items), capacity)
+    if got != want:
+        hint = ("Is your bound the fractional one? Sort the items by value per pound, best first; fill the room left "
+                "with whole items in that order, then a fraction of the first one that doesn't fit. Without the sort, "
+                "the bound can be too low, and it throws away boxes that hold the best load.")
+        expect(got, want, f"best_load({items}, {capacity})", hint)
+
+# 3. The approach: 40 items with big weights. Every load is 2 ** 40 (about a trillion) to check, and a table with
+#    a column for every weight up to the capacity has millions of columns. Branch and bound needs a few thousand lines.
+for trial in range(3):
+    items = [(rnd.randint(10_000, 100_000), rnd.randint(10_000, 100_000)) for _ in range(40)]
+    capacity = sum(w for _, w in items) // 2
+    try:
+        got, lines = line_budget(best_load, 400_000, list(items), capacity)
+    except TooSlow:
+        fail("Your code ran more than 400,000 lines of Python on 40 items, and the tests stopped it. Checking every "
+             "load means about a trillion of them, and a table with a column for every weight up to the capacity has over a "
+             "million columns. Prune with a bound: before exploring a box, work out the most it "
+             "could possibly hold, with the fractional bound, and skip it if that can't beat the best load so far.")
+    if trial == 0:
+        print(f"40 items: your code ran {lines:,} lines of Python.")
+print("All tests passed.")</pre>
+<pre class="solution">
+def best_load(items, capacity):
+    """items: a list of (value, weight) pairs, every weight above 0. Take each item whole or leave it.
+    Return the largest total value whose total weight is at most capacity."""
+    order = sorted(items, key=lambda item: item[0] / item[1], reverse=True)   # best value per pound first
+    best = 0
+
+    def bound(i, room, value):
+        """The fractional bound: fill the room with items i, i+1, ... in order, and a fraction of the first that doesn't fit."""
+        for v, w in order[i:]:
+            if w &lt;= room:
+                room -= w
+                value += v
+            else:
+                return value + v * room / w
+        return value
+
+    def explore(i, room, value):
+        nonlocal best
+        best = max(best, value)
+        if i == len(order) or bound(i, room, value) &lt;= best:
+            return                                     # nothing in this box beats the best so far
+        v, w = order[i]
+        if w &lt;= room:
+            explore(i + 1, room - w, value + v)        # take item i
+        explore(i + 1, room, value)                    # or leave it
+
+    explore(0, capacity, 0)
+    return best</pre>
+</div>
