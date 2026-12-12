@@ -81,6 +81,9 @@ main { padding: 28px 0 96px; min-height: 80vh; }
 .page.wide { max-width: none; }
 .eyebrow { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
 .lede { font-size: 19px; color: var(--muted); margin: 0 0 18px; max-width: 70ch; }
+.lede-questions { font-size: 17px; color: var(--muted); margin: -6px 0 18px; max-width: 70ch; padding-left: 1.4em; }
+.lede-questions li { margin: 0 0 10px; }
+.lede-questions li > b:first-child { display: block; font-size: 19px; color: var(--ink); }
 .prose p, .prose li { max-width: 72ch; }
 /* A formula never breaks across lines: a phrase split in two is even harder to read. */
 .katex { white-space: nowrap; }

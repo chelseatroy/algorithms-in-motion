@@ -1,5 +1,10 @@
 <h1>Reasoning About Algorithms</h1>
-<p class="lede">Every algorithm in this book gets asked the same two questions: does it always give the right answer, and how much work does it do? This chapter gives you the tools for both.</p>
+<p class="lede">Two questions come up for the algorithms in this book:</p>
+<ol class="lede-questions">
+  <li><b>Does it give the right answer?</b> Most of the algorithms here are right on every input. A few give up a little on purpose and say exactly how much: a test for prime numbers that can be wrong, with a chance you can make as small as you like, or a method that promises an answer close to the best one.</li>
+  <li><b>How much work does it do?</b> Usually that means counting steps. When the data is too big to keep, it means memory too.</li>
+</ol>
+<p class="lede">This chapter gives you the tools to answer both for an algorithm that is always right. A few chapters later ask a third question, <a href="#sorting">Sorting</a> and <a href="#np-completeness">NP-Completeness</a> among them: could <i>any</i> algorithm do better?</p>
 
 <div class="objectives">
   <h4>After this chapter you can</h4>
@@ -51,8 +56,8 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
 </div>
 
 <h2>Speed: count the steps, not the seconds</h2>
-<p>A stopwatch measures your laptop, your Python version and what else was running, as well as the algorithm. To compare algorithms, we count the basic steps they take (comparisons, here) as a function of the input size \(n\).</p>
-<p>The count usually depends on <i>which</i> input of size \(n\) you get. Insertion sort on already-sorted input makes one comparison per number and never shifts anything. On reversed input, every new number has to travel all the way to the front.</p>
+<p>Timing a program with a stopwatch doesn't measure only the algorithm. The time also depends on how fast your laptop is, which version of Python you run, and what else the computer was doing at the time. To compare the algorithms themselves, we count the basic steps they take (comparisons, here) as a function of the input size \(n\).</p>
+<p>The count usually depends on <i>which</i> input of size \(n\) you get. Insertion sort on already-sorted input makes one comparison for each number after the first, and never shifts anything. On reversed input, every new number has to travel all the way to the front.</p>
 
 <div class="predict" data-key="reversed-8">
   <p>Insertion sort is given 8 numbers in reverse order (8, 7, 6, …, 1). How many comparisons does it make in total?</p>
@@ -60,7 +65,7 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
   <div data-walk="fig-triangle"></div></div>
 </div>
 
-<p>So insertion sort's <b>best case</b> grows like \(n\) and its <b>worst case</b> grows like \(n^2\). When people quote one running time without saying which, they almost always mean the worst case, because it's a promise: the algorithm will never be slower than that.</p>
+<p>So on \(n\) numbers, insertion sort's <b>best case</b> takes \(n - 1\) comparisons (7, for 8 sorted numbers) and its <b>worst case</b> takes \((n - 1) \times n \div 2\) (28, for 8 reversed numbers: the staircase above). Neither count is exactly \(n\) or \(n^2\). What we care about is how they grow. Double the input to 16 numbers, and the best case roughly doubles, to 15, while the worst case roughly quadruples, to \(15 \times 16 \div 2 = 120\). That's what we mean by saying the best case <b>grows like \(n\)</b> and the worst case <b>grows like \(n^2\)</b>: they have the same shape as \(n\) and \(n^2\), once you ignore the "\(- 1\)" and the halving. The Big-O section below makes "grows like" exact. When people quote one running time without saying which, they almost always mean the worst case, because it's a promise: the algorithm will never be slower than that.</p>
 
 <h2>Big-O: "eventually, up to a constant"</h2>
 <p>Exact step counts like \(3n^2 + 20n\) are fussy, and the fussy parts don't matter much. The \(20n\) is swamped by \(3n^2\) once \(n\) is big, and the 3 depends on what you decided to count as a step. Big-O keeps just the part that matters: the <b>shape</b> of the growth.</p>
