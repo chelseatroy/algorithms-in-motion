@@ -13,6 +13,7 @@
     <li>Count the steps an algorithm takes on its best and worst inputs.</li>
     <li>Explain Big-O, Big-Ω and Big-Θ in words, and read them off a picture.</li>
     <li>Rank common growth rates, and say why the gap between them matters more than any constant.</li>
+    <li>Say which inputs a running time is about, and what it assumes about the inputs you'll really get.</li>
   </ul>
 </div>
 
@@ -69,6 +70,7 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
 
 <h2>Big-O: "eventually, up to a constant"</h2>
 <p>Exact step counts like \(3n^2 + 20n\) are fussy, and the fussy parts don't matter much. The \(20n\) is swamped by \(3n^2\) once \(n\) is big, and the 3 depends on what you decided to count as a step. Big-O keeps just the part that matters: the <b>shape</b> of the growth.</p>
+<p>Big-O compares two functions, so it needs two names. \(f(n)\) (say "f of n") is the real count: exactly how many steps the algorithm takes on an input of size \(n\), fussy parts and all. \(g(n)\) ("g of n") is the simple shape we compare it to, like \(n\), \(n \log n\) or \(n^2\). So \(O(g(n))\) is a sentence with a blank in it, O( ___ ), and \(g\) is whatever goes in the blank. When you see \(O(n)\), that's \(O(g(n))\) with \(g(n) = n\). When you see \(O(n^2)\), the blank holds \(n^2\). Nobody says an algorithm "is \(O(g(n))\)." They fill in the blank.</p>
 <p>In words: <b>\(f\) is \(O(g)\) if, past some starting point, \(f\) never rises above some fixed multiple of \(g\).</b> Here's \(f(n) = 3n^2 + 20n\) against \(g(n) = n^2\):</p>
 
 <div data-walk="fig-bigo" data-caption="f (red) is above n² (dashed) everywhere, so it isn't below n² itself. But it is below 5 × n² (blue) from n = 10 onward (the green region). One multiple and one starting point are all Big-O asks for, so 3n² + 20n is O(n²)."></div>
@@ -77,6 +79,10 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
 <p>If you think in code, it's this check, run for every \(n\) from the starting size on, forever:</p>
 <pre class="code">f(n) &lt;= multiplier * g(n)    # for every n &gt;= starting_size</pre>
 <p>Math writes the same rule with one-letter names: \(c\) for the multiplier and \(n_0\) for the starting size. \(f(n) = O(g(n))\) means there are numbers \(c > 0\) and \(n_0\) such that \(f(n) \le c \times g(n)\) for every \(n \ge n_0\). In the picture, \(c = 5\) and \(n_0 = 10\).</p>
+<p>Here's the blank being filled in for real. The dots are insertion sort's own counts from the staircase above: best case \(n - 1\) and worst case \((n \div 2) \times (n - 1)\). Step through trying \(n\), and then \(n^2\), in the blank:</p>
+
+<div data-walk="fig-slot"></div>
+
 <p>Two relatives complete the set:</p>
 <ul>
   <li><b>Big-Ω</b> ("at least"): past some starting size, \(f\) never falls <i>below</i> \(g\) times some multiplier. Insertion sort's worst case is \(\Omega(n^2)\): it never does fewer steps than some multiple of \(n^2\).</li>
@@ -87,7 +93,9 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
 <table class="say">
   <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
   <tbody>
-    <tr><td>\(f(n)\)</td><td>"f of n"</td><td>The function f, run on an input of size n. Here, the number of steps.</td></tr>
+    <tr><td>\(f(n)\)</td><td>"f of n"</td><td>The function f, run on an input of size n. Here, the exact number of steps.</td></tr>
+    <tr><td>\(g(n)\)</td><td>"g of n"</td><td>The simple shape f is compared to, like n or n². g is just the next letter after f: a second function name.</td></tr>
+    <tr><td>\(O(g(n))\)</td><td>"big O of g of n"</td><td>The general form, with a blank where g goes. \(O(n^2)\) is this with \(n^2\) in the blank.</td></tr>
     <tr><td>\(O(n^2)\)</td><td>"big O of n squared"</td><td>Grows no faster than \(n^2\), give or take a multiplier.</td></tr>
     <tr><td>\(f(n) = O(n^2)\)</td><td>"f of n is big O of n squared"</td><td>The = is read "is." It doesn't mean equal; it means f belongs to that group of functions.</td></tr>
     <tr><td>\(\Omega(n^2)\)</td><td>"big omega of n squared"</td><td>Grows no slower than \(n^2\). Ω is the capital Greek letter omega.</td></tr>
@@ -131,6 +139,62 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
     <div data-walk="fig-crossover" data-caption="Steps for each algorithm as the input grows. A's big multiplier of 100 makes it slower on small inputs (the amber region). But n² curves upward faster than n log₂ n, so at about n = 1,000 the two lines cross. From there on A is faster, by more and more as n grows (the green region)."></div>
   </div>
 </div>
+
+<h2>The spherical cow: what the analysis leaves out</h2>
+<p>Physicists tell a joke about a <a href="https://en.wikipedia.org/wiki/Spherical_cow">spherical cow</a>: a theorist is asked to help a dairy farm, and comes back with a solution that works only for spherical cows in a vacuum. Simplifying is how you get to do the math at all. The joke is about forgetting what you simplified away.</p>
+<p>Everything so far in this chapter has a spherical cow too, and it's worth saying plainly what it is: <b>the inputs</b>. A step count is always a count on some input. Which input? The analysis picks one for you, and it usually isn't yours.</p>
+
+<h3>Two separate choices</h3>
+<p>Every running time answers two separate questions, even when it only states one:</p>
+<ol>
+  <li><b>Which inputs?</b> The best case (the friendliest input of each size), the worst case (the most hostile), or the average case (an average over many inputs). Each choice gives its own function, its own \(f\).</li>
+  <li><b>Which bound?</b> \(O\), \(\Omega\) or \(\Theta\): how that \(f\) compares with a \(g\).</li>
+</ol>
+<p>For insertion sort, the three choices of input give three different functions:</p>
+<table class="say">
+  <thead><tr><th>Which inputs</th><th>Comparisons on n numbers</th><th>For 100 numbers</th><th>Shape</th></tr></thead>
+  <tbody>
+    <tr><td>Best case: already sorted</td><td>\(n - 1\)</td><td>99</td><td>\(\Theta(n)\)</td></tr>
+    <tr><td>Average case: shuffled</td><td>about \(n^2 \div 4\) ("n squared over 4")</td><td>about 2,570</td><td>\(\Theta(n^2)\)</td></tr>
+    <tr><td>Worst case: reversed</td><td>\((n \div 2) \times (n - 1)\)</td><td>4,950</td><td>\(\Theta(n^2)\)</td></tr>
+  </tbody>
+</table>
+<p>The two choices mix freely. "The best case is \(\Theta(n)\)" and "the worst case is \(O(n^2)\)" are both true sentences. Big-O doesn't mean "worst case." It only seems to, because when someone quotes one running time and doesn't say which case, they almost always mean the worst.</p>
+
+<h3>The worst case needs to know nothing about your inputs</h3>
+<p>That's why it's the default. It's a promise: whatever arrives, sorted, shuffled or built on purpose to hurt you, the algorithm won't take longer than this. You don't have to know anything about your data for it to hold. The price is pessimism. If every list you ever sort is nearly in order, the worst case still says \(n^2\).</p>
+
+<h3>The average case assumes something about your inputs</h3>
+<p>An average is always an average over some mix of inputs, and someone has to choose the mix. The textbook choice is that every ordering is equally likely, as if the input had been shuffled. That's an assumption about your data, made before anyone looked at it.</p>
+
+<div class="predict" data-key="shuffled-100">
+  <p>Shuffle 100 numbers and sort them with insertion sort, 2,000 times over. The worst case is 4,950 comparisons. How many of the 2,000 runs come within 1,000 comparisons of it?</p>
+  <div class="reveal"><p><b>None.</b> The most any of them took was 3,138.</p></div>
+</div>
+
+<p>Here's that experiment, and two more. The only thing that changes from pile to pile is where the inputs come from:</p>
+
+<div data-walk="fig-distribution"></div>
+
+<p>So the honest picture isn't one number. It's a spread of costs, one for each input you might get, and best, worst and average are three summaries of it. The worst case is the right edge. The average case is the middle of the pile you'd get from shuffled input. Neither tells you where <i>your</i> inputs land.</p>
+<p>For insertion sort we can say exactly what decides it: how many pairs of numbers are out of order. Insertion sort makes at least one comparison for each out-of-order pair, and at most \(n - 1\) more. Sorted input has no such pairs. Reversed input has every possible pair out of order: 28 of them for 8 numbers, the same 28 as the staircase above.</p>
+
+<h3>When the average case was too optimistic</h3>
+<p>Real inputs often aren't shuffled. Tim Peters rewrote Python's <code>list.sort()</code> for <a href="https://docs.python.org/3/whatsnew/2.3.html">Python 2.3, released in 2003</a>, and the sort he wrote, Timsort, is built on a bet about real data. In his <a href="https://github.com/python/cpython/blob/main/Objects/listsort.txt">own design notes</a> he wrote: "I believe that lists very often do have exploitable partial order in real life, and this is the strongest argument in favor of timsort." Timsort looks for stretches that are already in order (or in reverse order, which it flips) and merges them. His benchmarks don't just use shuffled lists. They include "ascending, then 3 random exchanges" and "ascending, then randomly replace 1% of elements w/ random values," which are the nearly-sorted lists he expected real programs to hand it. On 32,768 numbers already in order, his table shows 32,767 comparisons: \(n - 1\).</p>
+<p>The average case can also go wrong because real inputs happen to hit the slow case. The <a href="#randomized">Randomized</a> chapter opens with one: in 1991 at Bell Labs, the standard C library sort, quick on shuffled input, ran for hours on a list that rises and then falls. That chapter's fix moves the spherical cow. The algorithm picks its pivot at random, so the randomness comes from the algorithm instead of from an assumption about the input, and its expected running time holds on every input.</p>
+
+<h3>When the worst case was too pessimistic</h3>
+<p>The spherical cow cuts the other way too. When you install a package with a tool like pip, the tool has to choose a version of every package so that all of their requirements agree. That problem is <a href="#np-completeness">NP-complete</a>: nobody knows a method that is fast on every input, and the best known ones take exponentially many steps on the worst ones. That was shown for Linux package installers in a <a href="https://hal.inria.fr/hal-00697463">2005 report</a> from the EDOS research project, and Russ Cox showed it holds for most language package managers in <a href="https://research.swtch.com/version-sat">"Version SAT" (2016)</a>.</p>
+<p>Judged by the worst case, that's hopeless. In practice, most package managers solve it anyway. Many use SAT solvers, programs for a famous NP-complete problem, which, as Cox quotes Donald Knuth, "are able to deal routinely with practical problems that involve many thousands of variables." Real dependency graphs almost never look like the worst case. Almost never isn't never, though: pip's own <a href="https://pip.pypa.io/en/stable/topics/dependency-resolution/">documentation</a> warns that "it can take a long time to complete when pip starts backtracking."</p>
+<p>Go took a third route. Cox's <a href="https://research.swtch.com/vgo-mvs">Minimal Version Selection</a> (2018) changes the rules: a package may say "at least version 1.2" but never "at most version 1.4." With that one rule removed, the problem stops being NP-complete, and Go's tool takes time proportional to the size of the dependency graph on every input.</p>
+
+<h3>What to do with this</h3>
+<ul>
+  <li>When you read a running time, ask which inputs it's about. Is it the worst case, or an average over some assumed mix?</li>
+  <li>Use the worst case when you need a promise, especially when strangers choose the inputs.</li>
+  <li>Before trusting an average, ask whether your inputs look like the ones it averages over. The only way to know is to look at your real inputs and measure.</li>
+</ul>
+<p>None of this makes Big-O wrong. It answers the question it asks exactly. The spherical cow is only a problem when you forget it's there.</p>
 
 <h2>Your turn: binary search and its invariant</h2>
 <p>Binary search finds a target in a sorted list by repeatedly halving the range where it could be. The invariant to keep: <b>if the target is in the list at all, it is somewhere in <code>a[lo:hi]</code></b>. Each pass looks at the middle and throws away the half that can't contain it.</p>

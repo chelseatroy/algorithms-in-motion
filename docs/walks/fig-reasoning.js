@@ -255,4 +255,147 @@
       },
     };
   });
+
+  // g is the blank in O( ___ ). Insertion sort's two real counts (best and worst case, the f's) are plotted as
+  // dots, and we try filling the blank with n, then n². Every dot comes from the counting formulas the chapter
+  // just derived, checked against the sort itself in the chapter's Python cell.
+  Walk.define('fig-slot', () => {
+    const NMAX = 16, VMAX = 140;
+    const best = (n) => n - 1, worst = (n) => (n / 2) * (n - 1);
+    const steps = [
+      { title: 'Two real counts: these are the f’s',
+        body: `<p>Each dot is a real comparison count for insertion sort on n numbers. The blue dots are the best case, best(n) = n − 1 (say "n minus 1"). The red dots are the worst case, worst(n) = (n ÷ 2) × (n − 1). Each is an <b>f</b>: the messy, exact count.</p><p>Now fill in the blank in <b>O( ___ )</b>. Whatever goes in the blank is the <b>g</b>.</p>`,
+        state: { show: [] } },
+      { title: 'Try g(n) = n for the best case',
+        body: `<p>Put n in the blank and draw 1 × n (the dashed line). Every blue dot is under it. So the best case <b>is O(n)</b>: the multiplier is 1 and the starting size is 1.</p>`,
+        state: { show: [['n', 1]], judge: 'best', ok: true } },
+      { title: 'Try g(n) = n for the worst case',
+        body: `<p>The same line against the red dots. They stay under it until n = 3, then climb past it and never come back.</p>`,
+        state: { show: [['n', 1]], judge: 'worst', ok: false, cross: 4 } },
+      { title: 'A bigger multiplier? 4 × n',
+        body: `<p>Big-O lets us pick any multiplier, so try 4 × n. The red dots stay under it longer, but they still escape, at n = 10. Any multiplier you pick, they escape eventually, because the worst case curves upward and n doesn't. So the worst case is <b>not</b> O(n).</p>`,
+        state: { show: [['n', 1], ['n', 4]], judge: 'worst', ok: false, cross: 10 } },
+      { title: 'Try g(n) = n² for the worst case',
+        body: `<p>Put n² in the blank and draw 1 × n² (it leaves the top of the chart at n = 12). Every red dot is under it. So the worst case <b>is O(n²)</b>.</p><p>That's all g is: the simple shape you put in the blank. "O(n)" and "O(n²)" are O(g(n)) with the blank filled in.</p>`,
+        state: { show: [['n2', 1]], judge: 'worst', ok: true } },
+    ];
+    return {
+      title: 'Filling in the blank in O( ___ )', w: 640, h: 330, stacked: true, speed: 2600, steps,
+      render({ S }, st) {
+        const d = D();
+        const X0 = 70, X1 = 540, Y0 = 280, Y1 = 50;
+        const px = (n) => X0 + (n / NMAX) * (X1 - X0), py = (v) => Y0 - (Math.min(v, VMAX) / VMAX) * (Y0 - Y1);
+        S.put('ax', 'path', { d: `M${X0},${Y1} L${X0},${Y0} L${X1},${Y0}`, style: 'fill:none;stroke:var(--muted);stroke-width:1.5' }, 'edges');
+        [1, 4, 8, 12, 16].forEach((n) => d.label(S, `xt${n}`, px(n), Y0 + 20, String(n), ''));
+        d.label(S, 'xn', X1 + 30, Y0 + 20, 'n →', '', 'start');
+        [0, 50, 100].forEach((v) => d.label(S, `yt${v}`, X0 - 8, py(v) + 5, String(v), '', 'end'));
+        d.label(S, 'ys', X0 - 30, Y1 - 14, 'comparisons', '', 'start');
+        // The candidate g lines. Keys stay fixed per (shape, multiplier) so a line glides rather than blinks.
+        const lines = [['n', 1], ['n', 4], ['n2', 1]];
+        lines.forEach(([shape, c]) => {
+          const on = st.show.some(([s2, c2]) => s2 === shape && c2 === c);
+          const f = shape === 'n' ? (n) => c * n : (n) => c * n * n;
+          let p = '';
+          for (let n = 0; n <= NMAX; n += 0.1) { const v = f(n); if (v > VMAX) break; p += `${p ? 'L' : 'M'}${px(n).toFixed(1)},${py(v).toFixed(1)}`; }
+          S.put(`g${shape}${c}`, 'path', { d: p, style: `fill:none;stroke:var(--s-idle);stroke-width:2.5;stroke-dasharray:7 5;opacity:${on ? 1 : 0};transition:opacity .4s` }, 'edges');
+          const name = shape === 'n' ? `${c === 1 ? '' : c + ' × '}n` : 'n²';
+          const lx = shape === 'n' ? Math.min(NMAX - 0.3, VMAX / c - 0.3) : Math.sqrt(VMAX) - 0.4;
+          d.label(S, `gl${shape}${c}`, shape === 'n' ? px(NMAX) + 12 : px(lx) - 8, shape === 'n' ? py(f(NMAX)) + 5 : py(f(lx)) - 2, on ? `${name}` : '', '', shape === 'n' ? 'start' : 'end');
+        });
+        // The dots: both f's, the one being judged in full colour, the other faded.
+        for (let n = 1; n <= NMAX; n++) {
+          [['b', best, 'var(--s-done)', 'best'], ['w', worst, 'var(--s-cur)', 'worst']].forEach(([k, f, col, which]) => {
+            const v = f(n), out = v > VMAX;
+            const dim = st.judge && st.judge !== which;
+            const escaped = st.judge === which && !st.ok && st.cross && n >= st.cross;
+            S.put(`${k}${n}`, 'circle', { cx: px(n), cy: py(v), r: escaped ? 6 : 4.5,
+              style: `fill:${col};stroke:${escaped ? 'var(--s-front)' : 'var(--bg)'};stroke-width:${escaped ? 3 : 1.5};opacity:${out ? 0 : dim ? 0.25 : 1}` }, 'nodes');
+          });
+        }
+        d.label(S, 'bl', px(16) + 12, py(15) + 26, 'best(n)', 'v-txt-blue', 'start');
+        d.label(S, 'wl', px(16) + 12, py(worst(16)) + 5, 'worst(n)', 'v-txt-red', 'start');
+        if (st.cross) S.put('xline', 'line', { x1: px(st.cross), y1: Y1, x2: px(st.cross), y2: Y0, style: 'stroke:var(--s-front);stroke-width:2;stroke-dasharray:5 4' }, 'edges');
+        else S.put('xline', 'line', { x1: 0, y1: 0, x2: 0, y2: 0, style: 'opacity:0' }, 'edges');
+        // The sentence at the top, with the blank filled in.
+        const g = st.show.length ? (st.show[st.show.length - 1][0] === 'n' ? 'n' : 'n²') : '___';
+        const who = st.judge === 'best' ? 'best(n)' : st.judge === 'worst' ? 'worst(n)' : 'f(n)';
+        const verdict = st.judge ? (st.ok ? '  Yes.' : '  No.') : '';
+        d.label(S, 'q', (X0 + X1) / 2, 24, `Is ${who} O( ${g} )?${verdict}`, st.judge ? (st.ok ? 'v-txt-green' : 'v-txt-amber') : '');
+        return '';
+      },
+    };
+  });
+
+  // Where real inputs land. Insertion sort runs on samples of 100 numbers from three different sources, and each
+  // run's comparison count drops into a histogram. Best and worst case are two marks at the edges; the
+  // "average case" is the middle of one particular pile, the one you get if every ordering is equally likely.
+  Walk.define('fig-distribution', () => {
+    const N = 100, RUNS = 2000, MAXC = (N * (N - 1)) / 2, BIN = 50;
+    let seed = 20261214; // fixed, so the picture is the same on every visit
+    const rand = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const comparisons = (a) => { // the chapter's insertion sort, counting comparisons
+      a = a.slice(); let c = 0;
+      for (let j = 1; j < a.length; j++) { const key = a[j]; let i = j - 1; while (i >= 0) { c++; if (a[i] <= key) break; a[i + 1] = a[i]; i--; } a[i + 1] = key; }
+      return c;
+    };
+    const sorted = () => Array.from({ length: N }, (_, i) => i);
+    const shuffled = () => { const a = sorted(); for (let i = N - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const threeSwaps = () => { const a = sorted(); for (let k = 0; k < 3; k++) { const i = Math.floor(rand() * N), j = Math.floor(rand() * N); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const pile = (make) => { const counts = []; for (let r = 0; r < RUNS; r++) counts.push(comparisons(make())); return counts; };
+    const random = pile(shuffled), near = pile(threeSwaps), backwards = Array(RUNS).fill(comparisons(sorted().reverse()));
+    const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
+    const fmt = (x) => Math.round(x).toLocaleString();
+    const piles = { random, near, backwards };
+    const steps = [
+      { title: 'What best and worst case tell you',
+        body: `<p>Sort 100 numbers with insertion sort. The fewest comparisons it can make is <b>${N - 1}</b>, on numbers already in order: the best case. The most is <b>${fmt(MAXC)}</b>, on numbers in reverse order: the worst case. Those two marks are all the best and worst case say. They don't say where your inputs will land between them.</p>`,
+        state: { on: [] } },
+      { title: 'The "average case": every ordering equally likely',
+        body: `<p>The textbook average case assumes every ordering of the 100 numbers is equally likely, as if someone shuffled them. Here are ${RUNS.toLocaleString()} shuffled lists, each sorted and dropped into the chart by its comparison count. They pile up around <b>${fmt(mean(random))}</b>, and not one lands anywhere near either edge.</p><p>That middle is the number "average case" means. It's the average of this one pile, and the pile comes from an assumption: shuffled input.</p>`,
+        state: { on: ['random'], cur: 'random' } },
+      { title: 'Lists that are nearly in order',
+        body: `<p>Now ${RUNS.toLocaleString()} lists that start sorted and then have 3 random pairs swapped (one of the test inputs Tim Peters used for Python's sort). This pile sits around <b>${fmt(mean(near))}</b>, about one ${["","","half","third","quarter","fifth","sixth","seventh","eighth","ninth","tenth","eleventh","twelfth"][Math.round(mean(random) / mean(near))] || "tenth"} of what the average case predicts.</p>`,
+        state: { on: ['random', 'near'], cur: 'near' } },
+      { title: 'Lists that arrive backwards',
+        body: `<p>Last, lists that arrive in reverse order, like records sorted newest-first being re-sorted oldest-first. Every one costs the full <b>${fmt(MAXC)}</b>. For this data the worst case is the <i>usual</i> case.</p>`,
+        state: { on: ['random', 'near', 'backwards'], cur: 'backwards' } },
+      { title: 'Same algorithm, three answers',
+        body: `<p>Insertion sort didn't change. Only the inputs did, and the cost moved by a factor of ${Math.round(MAXC / mean(near))}. The worst case is a promise that covers all three piles. The average case describes only the middle one. Which pile you're in depends on your data, and the analysis can't tell you that.</p>`,
+        state: { on: ['random', 'near', 'backwards'] } },
+    ];
+    return {
+      title: 'Where real inputs land', w: 660, h: 330, stacked: true, speed: 3200, steps,
+      render({ S }, st) {
+        const d = D();
+        const X0 = 40, X1 = 630, Y0 = 250, Y1 = 60, NB = Math.ceil((MAXC + 1) / BIN);
+        const px = (c) => X0 + (c / MAXC) * (X1 - X0), bw = (X1 - X0) / NB;
+        S.put('ax', 'line', { x1: X0, y1: Y0, x2: X1, y2: Y0, style: 'stroke:var(--muted);stroke-width:1.5' }, 'edges');
+        [0, 1000, 2000, 3000, 4000].forEach((c) => d.label(S, `xt${c}`, px(c), Y0 + 20, c.toLocaleString(), ''));
+        d.label(S, 'xn', X1, Y0 + 42, 'comparisons to sort 100 numbers →', '', 'end');
+        // Best and worst: two marks at the edges, always shown.
+        [['bm', N - 1, 'best case: 99', 'start'], ['wm', MAXC, `worst case: ${fmt(MAXC)}`, 'end']].forEach(([k, c, t, a]) => {
+          S.put(k, 'line', { x1: px(c), y1: Y1 - 18, x2: px(c), y2: Y0, style: 'stroke:var(--s-ans);stroke-width:2;stroke-dasharray:5 4' }, 'edges');
+          d.label(S, `${k}l`, px(c) + (a === 'start' ? 4 : -4), Y1 - 26, t, 'v-txt-green', a);
+        });
+        // The piles. Each pile's tallest bar has the same height, so a narrow pile and a spread-out one are
+        // equally easy to see; the point is where each sits, not how tall.
+        const look = { random: ['var(--s-done)', 'var(--s-done-fill)', 'shuffled'], near: ['var(--s-front)', 'var(--s-front-fill)', 'nearly in order'], backwards: ['var(--s-cur)', 'var(--s-cur-fill)', 'backwards'] };
+        Object.entries(piles).forEach(([name, xs]) => {
+          const bins = Array(NB).fill(0);
+          xs.forEach((c) => bins[Math.min(NB - 1, Math.floor(c / BIN))]++);
+          const top = Math.max(...bins), on = st.on.includes(name);
+          const [stroke, fill, label] = look[name];
+          bins.forEach((b, i) => {
+            const h = on && b ? Math.max(3, (b / top) * (Y0 - Y1 - 30)) : 0;
+            S.put(`${name}${i}`, 'rect', { x: X0 + i * bw + 0.5, y: Y0 - h, width: bw - 1, height: h,
+              style: `fill:${fill};stroke:${stroke};stroke-width:1;opacity:${on ? (st.cur && st.cur !== name ? 0.45 : 1) : 0};transition:y .6s, height .6s, opacity .4s` }, 'nodes');
+          });
+          const m = mean(xs), anchor = { near: 'start', random: 'middle', backwards: 'end' }[name];
+          const mx = name === 'near' ? X0 + 4 : name === 'backwards' ? px(m) - 10 : px(m);
+          d.label(S, `${name}l`, mx, Y1 + 6, on ? `${label}: ${name === 'backwards' ? 'all' : 'about'} ${fmt(m)}` : '', name === 'near' ? 'v-txt-amber' : name === 'random' ? 'v-txt-blue' : 'v-txt-red', anchor);
+        });
+        return '';
+      },
+    };
+  });
 })();
