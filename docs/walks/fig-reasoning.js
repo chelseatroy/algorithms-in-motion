@@ -145,11 +145,11 @@
     };
   });
   // Reversed input 8, 7, …, 1, sorted one comparison at a time. Each comparison drops a square into
-  // the staircase below, so the staircase is literally a record of the sort. Then a flipped copy fills
-  // the rest of a 7 × 8 rectangle to show why the total is half of it.
+  // the staircase below, so the staircase is literally a record of the sort. Then the rows pair up the
+  // way Chelsea counts a chipper (7, 6 + 1, 5 + 2, 4 + 3) into 4 full rows of 7.
   Walk.define('fig-triangle', () => {
     const AX = 150, AY = 74, AW = 46, CELL = 40;       // the array
-    const X0 = 200, Y0 = 150, C = 30, ROWS = 7, COLS = 8; // the staircase
+    const X0 = 200, Y0 = 150, C = 30, ROWS = 7;          // the staircase
     const arr = [8, 7, 6, 5, 4, 3, 2, 1];
     const rows = Array(ROWS + 1).fill(0);
     const steps = [];
@@ -184,16 +184,24 @@
       body: `<p>Each row is one number being inserted, and each square is one comparison. Number 2 in line made 1 comparison, number 3 made 2, … number 8 made 7. Together the rows make a staircase of 28 squares.</p>`,
       state: snap({ sorted: true }),
     });
+    // Pair the rows the way you'd count a 7-down-to-1 chipper: keep the 7, then 6 + 1, 5 + 2, 4 + 3.
+    for (let k = 1; k <= ROWS >> 1; k++) {
+      const r = ROWS - k;
+      steps.push({
+        title: `${r} + ${k} = ${ROWS}`,
+        body: (k === 1
+          ? `<p>Now count the squares without adding them one by one. Leave the longest row, ${ROWS}, where it is. Then slide the shortest row onto the end of the second longest.</p>`
+          : `<p>Next, slide the shortest row that's left onto the longest row that's left.</p>`) +
+          `<p>${r} + ${k} = <b>${ROWS}</b>, a full row again.</p>`,
+        state: snap({ sorted: true, paired: k }),
+      });
+    }
     steps.push({
-      title: 'Flip a copy and fit it on top',
-      body: `<p>Take a second copy of the staircase (amber), turn it upside down, and slot it into the gap. The two copies fill a rectangle <b>7 tall and 8 wide</b> exactly: 56 squares.</p>`,
-      state: snap({ sorted: true, flip: true }),
-    });
-    steps.push({
-      title: '28 = half of 7 × 8',
-      body: `<p>The rectangle is two staircases, so one staircase is half of it: 7 × 8 ÷ 2 = <b>28</b>.</p>
-        <p>The same picture works for any n: the staircase is half of an (n − 1)-by-n rectangle, so reversed input costs (n − 1) × n ÷ 2 comparisons. That grows like n².</p>`,
-      state: snap({ sorted: true, flip: true, done: true }),
+      title: `4 rows of 7: 4 × 7 = 28`,
+      body: `<p>Every row is now 7 long, and there are 4 of them: <b>4 × 7 = 28</b>. The 4 is half of the 8 numbers, because each row holds two of them (one row holds only the 7, but that one was full to begin with).</p>
+        <p>The same pairing works for any n: you get n ÷ 2 rows (say "n over 2"), each n − 1 long (say "n minus 1"). So reversed input costs (n ÷ 2) × (n − 1) comparisons. Multiplied out, that's ½ × n² − ½ × n. Its biggest term is ½ × n², so it grows like n².</p>
+        <p>Sometimes a row has no partner. For 10, 9, …, 1, the middle 5 is left over. It's half a row of 10, so the total is 5½ rows of 10, which is 55. That still matches n ÷ 2 rows: 11 numbers make those 10 rows, and 11 ÷ 2 = 5½.</p>`,
+      state: snap({ sorted: true, paired: ROWS >> 1, done: true }),
     });
 
     return {
@@ -213,29 +221,36 @@
         });
         d.label(S, 'cmp', 590, 30, `comparisons: ${st.total}`, 'v-txt-blue', 'end');
 
-        // The staircase: one row per inserted number, one square per comparison.
+        // The staircase: one row per inserted number, one square per comparison. Once paired, row k (k short)
+        // slides onto the end of row ROWS − k, so its squares keep their keys and glide there.
+        const paired = st.paired || 0;
         for (let k = 1; k <= ROWS; k++) {
-          const y = Y0 + (k - 1) * C, n = st.rows[k];
-          if (n === 0 && !st.flip) continue;
+          const n = st.rows[k];
+          if (n === 0) continue;
+          const moved = k <= paired, target = moved ? ROWS - k : k;
           const active = k === st.row && !st.sorted;
-          d.label(S, `r${k}`, X0 - 14, y + 20, `insert ${8 - k}: ${n}`, active ? 'v-txt-red' : '', 'end');
-          for (let j = 0; j < COLS; j++) {
-            const mine = j < n;
-            if (!mine && !st.flip) continue;
+          if (!moved) {
+            const partner = ROWS - k <= paired && ROWS - k !== k ? ROWS - k : 0;
+            const txt = partner ? `${k} + ${partner} = ${k + partner}` : paired ? `${n}` : `insert ${8 - k}: ${n}`;
+            d.label(S, `r${k}`, X0 - 14, Y0 + (k - 1) * C + 20, txt, active ? 'v-txt-red' : (partner || st.done) ? 'v-txt-green' : '', 'end');
+          }
+          for (let j = 0; j < n; j++) {
             const newest = active && j === n - 1;
-            S.put(`c${k}:${j}`, 'rect', {
-              x: X0 + j * C + 3, y: y + 3, width: C - 6, height: C - 6, rx: 6,
-              class: mine ? (newest ? 'v-fill-amber' : 'v-fill-blue') : 'v-fill-amber',
-              style: `stroke:${mine && !newest ? 'var(--s-done)' : 'var(--s-front)'};stroke-width:${newest ? 2.5 : 1.5}`,
-            }, 'nodes');
+            const col = moved ? target + j : j;
+            const just = moved && k === paired && !st.done;
+            const cls = st.done ? 'v-fill-green' : (newest || just) ? 'v-fill-amber' : 'v-fill-blue';
+            const stroke = st.done ? 'var(--s-ans)' : (newest || just) ? 'var(--s-front)' : 'var(--s-done)';
+            S.put(`c${k}:${j}`, 'g', { pos: [X0 + col * C + 3, Y0 + (target - 1) * C + 3] }, 'nodes');
+            S.put(`c${k}:${j}:r`, 'rect', { parent: `c${k}:${j}`, width: C - 6, height: C - 6, rx: 6, class: cls, style: `stroke:${stroke};stroke-width:${newest ? 2.5 : 1.5}` });
           }
         }
-        if (st.flip) {
-          S.put('rect', 'rect', { x: X0 - 3, y: Y0 - 3, width: COLS * C + 6, height: ROWS * C + 6, rx: 8, style: `fill:none;stroke:${st.done ? 'var(--s-ans)' : 'var(--s-idle)'};stroke-width:2.5` }, 'top');
-          d.label(S, 'w', X0 + (COLS * C) / 2, Y0 + ROWS * C + 24, '8 wide', '');
-          d.label(S, 'h', X0 + COLS * C + 14, Y0 + (ROWS * C) / 2 + 5, '7 tall', '', 'start');
+        if (st.done) {
+          const left = ROWS - (ROWS >> 1), top = Y0 + (ROWS - left) * C; // 4 rows remain: the 7 and 3 pairs
+          S.put('rect', 'rect', { x: X0 - 3, y: top - 3, width: ROWS * C + 6, height: left * C + 6, rx: 8, style: 'fill:none;stroke:var(--s-ans);stroke-width:2.5' }, 'top');
+          d.label(S, 'w', X0 + (ROWS * C) / 2, Y0 + ROWS * C + 24, '7 in every row', 'v-txt-green');
+          d.label(S, 'h', X0 + ROWS * C + 14, top + left * C / 2, '4 rows', 'v-txt-green', 'start');
+          d.label(S, 'tot', X0 + ROWS * C + 14, top + left * C / 2 + 25, '4 × 7 = 28', 'v-txt-green', 'start');
         }
-        if (st.done) d.label(S, 'tot', X0 + COLS * C + 14, Y0 + (ROWS * C) / 2 + 30, 'blue: 56 ÷ 2 = 28', 'v-txt-green', 'start');
         return '';
       },
     };
