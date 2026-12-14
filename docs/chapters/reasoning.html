@@ -70,15 +70,20 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
 
 <h2>Big-O: "eventually, up to a constant"</h2>
 <p>Exact step counts like \(3n^2 + 20n\) are fussy, and the fussy parts don't matter much. The \(20n\) is swamped by \(3n^2\) once \(n\) is big, and the 3 depends on what you decided to count as a step. Big-O keeps just the part that matters: the <b>shape</b> of the growth.</p>
-<p>Big-O compares two functions, so it needs two names. \(f(n)\) (say "f of n") is the real count: exactly how many steps the algorithm takes on an input of size \(n\), fussy parts and all. \(g(n)\) ("g of n") is the simple shape we compare it to, like \(n\), \(n \log n\) or \(n^2\). So \(O(g(n))\) is a sentence with a blank in it, O( ___ ), and \(g\) is whatever goes in the blank. When you see \(O(n)\), that's \(O(g(n))\) with \(g(n) = n\). When you see \(O(n^2)\), the blank holds \(n^2\). Nobody says an algorithm "is \(O(g(n))\)." They fill in the blank.</p>
+<p>Big-O compares two functions, so it needs two names. \(f(n)\) (say "f of n") is the real count: exactly how many steps the algorithm takes on an input of size \(n\), fussy parts and all. \(g(n)\) ("g of n") is the simple shape we compare it to, like \(n\), \(n \log n\) or \(n^2\). So \(O(g(n))\) is a sentence with a blank in it, O( ___ ), and \(g\) is whatever goes in the blank.</p>
+<p><b>For example</b>, take insertion sort on reversed input, from the staircase above. Its real count is \(f(n) = (n \div 2) \times (n - 1)\): 28 comparisons for 8 numbers, 4,950 for 100. Its simple shape is \(g(n) = n^2\), because that count grows like \(n^2\). So we say insertion sort's worst case is \(O(n^2)\). On already-sorted input, the real count is \(f(n) = n - 1\), the simple shape is \(g(n) = n\), and the best case is \(O(n)\).</p>
+<p>When you see \(O(n)\), that's \(O(g(n))\) with \(g(n) = n\). When you see \(O(n^2)\), the blank holds \(n^2\). Nobody says an algorithm "is \(O(g(n))\)." They fill in the blank.</p>
 <p>In words: <b>\(f\) is \(O(g)\) if, past some starting point, \(f\) never rises above some fixed multiple of \(g\).</b> Here's \(f(n) = 3n^2 + 20n\) against \(g(n) = n^2\):</p>
 
 <div data-walk="fig-bigo" data-caption="f (red) is above n² (dashed) everywhere, so it isn't below n² itself. But it is below 5 × n² (blue) from n = 10 onward (the green region). One multiple and one starting point are all Big-O asks for, so 3n² + 20n is O(n²)."></div>
 
-<p>Here's the same rule written out exactly. In plain English: <b>you can pick a multiplier and a starting size, and from that size on, \(f\) never goes above \(g\) times that multiplier.</b> In the picture, the multiplier is 5 and the starting size is 10.</p>
+<p>Here's the same rule written out exactly. In plain English: <b>you can pick a multiplier and a starting size, and from that size on, \(f\) never goes above \(g\) times that multiplier.</b> In the picture, \(f\) is the red curve, \(3n^2 + 20n\), and \(g\) is the dashed curve, \(n^2\). The multiplier is 5 and the starting size is 10. So the rule says: from size 10 on, \(3n^2 + 20n\) never goes above \(5 \times n^2\).</p>
 <p>If you think in code, it's this check, run for every \(n\) from the starting size on, forever:</p>
 <pre class="code">f(n) &lt;= multiplier * g(n)    # for every n &gt;= starting_size</pre>
-<p>Math writes the same rule with one-letter names: \(c\) for the multiplier and \(n_0\) for the starting size. \(f(n) = O(g(n))\) means there are numbers \(c > 0\) and \(n_0\) such that \(f(n) \le c \times g(n)\) for every \(n \ge n_0\). In the picture, \(c = 5\) and \(n_0 = 10\).</p>
+<p>Filled in with the picture's numbers, that check is:</p>
+<pre class="code">3 * n**2 + 20 * n &lt;= 5 * n**2    # for every n &gt;= 10</pre>
+<p>At \(n = 10\), the left side is 300 + 200 = 500 and the right side is 500, so it just holds. At \(n = 20\), it's 1,200 + 400 = 1,600 against 2,000.</p>
+<p>Math writes the same rule with one-letter names: \(c\) for the multiplier and \(n_0\) for the starting size. \(f(n) = O(g(n))\) means there are numbers \(c > 0\) and \(n_0\) such that \(f(n) \le c \times g(n)\) for every \(n \ge n_0\). In the picture, \(f(n) = 3n^2 + 20n\), \(g(n) = n^2\), \(c = 5\) and \(n_0 = 10\).</p>
 <p>Here's the blank being filled in for real. The dots are insertion sort's own counts from the staircase above: best case \(n - 1\) and worst case \((n \div 2) \times (n - 1)\). Step through trying \(n\), and then \(n^2\), in the blank:</p>
 
 <div data-walk="fig-slot"></div>
