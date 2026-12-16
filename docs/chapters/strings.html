@@ -1,5 +1,35 @@
 <h1>String Algorithms</h1>
-<p class="lede">Finding a pattern in a text sounds trivial until the text is a genome or a log file. Two ideas make it fast: never go back over letters that already matched, and before comparing a stretch of text letter by letter, compare one number computed from it.</p>
+<div class="opener">
+<p>In the summer of 1969, James H. Morris was writing a text editor for a CDC 6400 computer, and it needed a search command: find this word in this file. The obvious way to search is to line the pattern up with the start of the text and compare letter by letter. At the first letter that's wrong, move the pattern along by one and start comparing again.</p>
+<p>That last step was a nuisance. Starting again means going back to letters you've already read. A file can be too big to hold in memory all at once, so a program reads it a piece at a time, and by the time it needs to go back, the earlier piece may be gone. Watch how often the obvious search goes back:</p>
+<div data-walk="reel-backup" data-caption="Looking for AABAAC. Red is the letter being read, and the amber count goes up every time the search reads a letter of the text that it has read before."></div>
+<p>Text with a lot of repetition makes it much worse. Here's a file of ruled lines, and a search for an arrow drawn with dashes:</p>
+<div class="py" data-title="How often does the obvious search go back?">
+<textarea class="src">def obvious_search(text, pattern):
+    """Returns (position of pattern or -1, letters read, how many of those had been read before)."""
+    reads = again = 0
+    furthest = -1
+    for start in range(len(text) - len(pattern) + 1):
+        for k in range(len(pattern)):
+            reads += 1
+            if start + k <= furthest:
+                again += 1
+            else:
+                furthest = start + k
+            if text[start + k] != pattern[k]:
+                break
+        else:
+            return start, reads, again
+    return -1, reads, again
+
+text = ("-" * 79 + "\n") * 50 + "-" * 30 + ">"
+for pattern in ["->", "-" * 10 + ">", "-" * 30 + ">"]:
+    where, reads, again = obvious_search(text, pattern)
+    print(f"{len(text):,} letters, pattern of {len(pattern):>2}: {reads:>7,} reads, {again:>7,} of them repeats")</textarea>
+</div>
+<p>Morris wanted a search that never goes back, one that reads every letter of the file once and moves on. But when a match fails partway, how can you move on without missing a match that started in the letters you've just passed?</p>
+<p class="source">Source: Donald E. Knuth, James H. Morris Jr. and Vaughan R. Pratt, “<a href="https://doi.org/10.1137/0206024">Fast Pattern Matching in Strings</a>,” <i>SIAM Journal on Computing</i> 6(2), 1977: its introduction, for the trouble with backing up, and its “Historical remarks,” for Morris's editor.</p>
+</div>
 
 <div class="objectives">
   <h4>After this chapter you can</h4>
@@ -142,6 +172,10 @@ text, pat = "A" * 20000, "A" * 199 + "B"
 print("naive:", naive_search(text, pat)[1], "comparisons")
 print("KMP:  ", kmp_search(text, pat)[1], "comparisons")</textarea>
 </div>
+
+<h3>Back to the text editor</h3>
+<p>Morris got the search that never goes back, and put it in the editor. It didn't last. The other people working on the system couldn't follow it, and several months later Morris found that, in the paper's words, “gratuitous ‘fixes’ had turned his routine into a shambles.”</p>
+<p>Knuth reached the same method separately, in 1970, starting from a theorem of Stephen Cook's about an abstract kind of machine. Knuth showed it to Pratt, who improved it and described it to Morris, who recognized it. Morris had also never made clear how fast the method was, and “was pleasantly surprised to learn” it took only about m + n steps.</p>
 
 <h2>Rabin–Karp</h2>
 <p>A different idea: turn each length-\(m\) window into a number, its <b>fingerprint</b>, and compare numbers. Read a window of digits as an ordinary number, then keep only its remainder after dividing by a prime \(q\). For characters, the same idea works with base 256 instead of base 10.</p>

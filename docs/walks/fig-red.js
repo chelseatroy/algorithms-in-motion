@@ -127,4 +127,29 @@
       d.label(S, 'tot', 490, 244, 'tour A→B→C→D→A: 1+1+1+1 = 4 ≤ n', 'v-txt-green');
     },
   }));
+
+  // The opener: a coloring problem rewritten, one condition at a time, as a logic puzzle (Karp's own example).
+  Walk.define('reel-rewrite', () => {
+    const P = { A: [60, 70], B: [210, 70], C: [210, 220], D: [60, 220] };
+    const E = [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A'], ['A', 'C']];
+    const COL = { A: 'red', B: 'blue', C: 'green', D: 'blue' }, VAR = { red: '--s-cur', blue: '--s-done', green: '--s-ans' };
+    E.forEach(([u, v]) => { if (COL[u] === COL[v]) throw new Error('reel-rewrite: not a coloring'); });
+    const lines = [...Object.keys(P).map((v) => ({ v, t: `${v} is red, or ${v} is blue, or ${v} is green.` })), ...E.map((e) => ({ e, t: `${e[0]} and ${e[1]} aren't both red, or both blue, or both green.` }))];
+    const frames = [...Array(lines.length + 1).keys()].map((n) => ({ n }));
+    frames.push({ n: lines.length, end: true });
+    return {
+      reel: true, title: 'A coloring problem, rewritten as conditions', w: 660, h: 290, maxw: 660, frames, ms: 900, hold: 6000,
+      render({ S }, f) {
+        const d = D(), now = f.n && !f.end ? lines[f.n - 1] : {};
+        E.forEach((e, i) => S.put(`e${i}`, 'line', { x1: P[e[0]][0], y1: P[e[0]][1], x2: P[e[1]][0], y2: P[e[1]][1], style: now.e === e ? 'stroke:var(--s-front);stroke-width:6' : 'stroke:var(--s-idle);stroke-width:2.5' }, 'edges'));
+        Object.entries(P).forEach(([v, pos]) => {
+          S.put(`n${v}`, 'g', { cls: `v-node ${now.v === v ? 'st-front' : ''}`, pos }, 'nodes');
+          S.put(`n${v}:c`, 'circle', { parent: `n${v}`, r: 20, style: f.end ? `fill:var(${VAR[COL[v]]}-fill);stroke:var(${VAR[COL[v]]});stroke-width:4` : '' });
+          S.put(`n${v}:t`, 'text', { parent: `n${v}`, cls: 'lbl', y: 5, 'text-anchor': 'middle', text: v });
+        });
+        lines.slice(0, f.n).forEach((l, i) => d.text(S, `t${i}`, 275, 40 + 25 * i, l.t, { cls: 'v-cap' }));
+        d.text(S, 'end', 275, 275, f.end ? 'A is red, B and D blue, C green: every condition holds.' : '', { cls: 'v-axis' });
+      },
+    };
+  });
 })();

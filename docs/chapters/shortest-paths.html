@@ -1,5 +1,31 @@
 <h1>Shortest Paths</h1>
-<p class="lede">Find the shortest route from one place to every other in a network whose links have lengths. The first method grows outward from the start, settling the nearest unsettled place each time. The second is slower, but it still works when some links subtract from the total instead of adding to it.</p>
+<div class="opener">
+<p>In the early 1950s, making a long-distance call in the United States usually meant asking an operator to connect you. The operator's main problem, as E. Jacobitti put it in the <i>Bell Laboratories Record</i> in 1955, was “how to get the call to its destination.” There was a first-choice route, “of course,” the most direct one. “If this is busy, the second choice is made, followed by other available choices at the operator's discretion.”</p>
+<p>Then the telephone company started letting machines connect the calls. A machine has no discretion. “Since the ‘intelligence’ of a machine is limited to previously ‘programmed’ operations,” Jacobitti wrote, “the choice of routes has to be decided upon.” Somebody had to turn an operator's judgment into rules: of all the routes still open, which is the most direct?</p>
+<div data-walk="reel-calls" data-caption="A made-up telephone network, with the length of each link. Green is the most direct open route from A to G. Each time, one link on it goes busy (red, dashed), and the most direct route that's left can be a very different one."></div>
+<p>The obvious way is to list every route, add up each one's length, and keep the shortest. Here's how many routes there are between opposite corners of a square grid of towns:</p>
+<div class="py" data-title="Counting every route">
+<textarea class="src">def count_routes(k):
+    """How many ways from one corner of a k × k grid of towns to the other, never visiting a town twice?"""
+    seen = set()
+    def go(x, y):
+        if (x, y) == (k - 1, k - 1):
+            return 1
+        seen.add((x, y))
+        total = 0
+        for nx, ny in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]:
+            if 0 <= nx < k and 0 <= ny < k and (nx, ny) not in seen:
+                total += go(nx, ny)
+        seen.remove((x, y))
+        return total
+    return go(0, 0)
+
+for k in [2, 3, 4, 5]:
+    print(f"{k * k:>3} towns: {count_routes(k):>6,} routes")</textarea>
+</div>
+<p>Going from 16 towns to 25 takes it from 184 routes to 8,512, and a national telephone network is far bigger than 25 towns. How can you be sure you've found the shortest route without looking at them all?</p>
+<p class="source">Source: Alexander Schrijver, “<a href="https://ems.press/books/dms/251/4930">On the History of the Shortest Path Problem</a>,” <i>Documenta Mathematica</i>, 2012, which quotes E. Jacobitti, “Automatic alternate routing in the 4A crossbar system,” <i>Bell Laboratories Record</i> 33, 1955.</p>
+</div>
 
 <div class="objectives">
   <h4>After this chapter you can</h4>
@@ -148,6 +174,39 @@ def path_to(parent, target):
 
 print(path_to(parent, 't'))</pre>
 </div>
+
+<h3>Back to the phone call</h3>
+<p>When a link is busy, take it out of the graph and run Dijkstra again. On the opening's network:</p>
+<div class="py" data-title="The next-best route, link by link">
+<textarea class="src">import heapq
+
+links = {('A','B'): 4, ('A','C'): 3, ('B','D'): 5, ('C','D'): 4, ('C','E'): 7,
+         ('B','F'): 9, ('D','F'): 3, ('D','E'): 4, ('F','G'): 4, ('E','G'): 5}
+
+def best_route(links, start, end):
+    near = {}
+    for (u, v), w in links.items():               # calls can go either way along a link
+        near.setdefault(u, []).append((v, w))
+        near.setdefault(v, []).append((u, w))
+    heap, done = [(0, start, [start])], set()
+    while heap:
+        d, u, route = heapq.heappop(heap)
+        if u == end:
+            return d, route
+        if u in done:
+            continue
+        done.add(u)
+        for v, w in near.get(u, []):
+            if v not in done:
+                heapq.heappush(heap, (d + w, v, route + [v]))
+    return None
+
+print("all links open: ", best_route(links, 'A', 'G'))
+for busy in [('F','G'), ('C','E'), ('C','D')]:
+    del links[busy]
+    print(f"{'-'.join(busy)} goes busy:", best_route(links, 'A', 'G'))</textarea>
+</div>
+<p>Dijkstra settles each place once, however many routes there are.</p>
 
 <h2>When Dijkstra breaks</h2>
 <div class="predict" data-key="negative-edge">

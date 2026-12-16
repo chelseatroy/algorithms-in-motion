@@ -68,4 +68,34 @@
       d.label(S, 'note', 320, 158, 'Three arithmetic steps, however long the window is.', '');
     },
   }));
+
+  // The opener: the obvious search, one letter read per frame, counting letters read again.
+  Walk.define('reel-backup', () => {
+    const T = 'AABAABAAABAAC', P = 'AABAAC', frames = [];
+    let far = -1, reads = 0, again = 0;
+    frames.push({ s: 0, k: -1, reads, again });
+    search: for (let s = 0; s + P.length <= T.length; s++) for (let k = 0; k < P.length; k++) {
+      reads++;
+      const back = s + k <= far;
+      if (back) again++;
+      far = Math.max(far, s + k);
+      const ok = T[s + k] === P[k];
+      frames.push({ s, k, ok, back, reads, again });
+      if (!ok) break;
+      if (k === P.length - 1) { frames[frames.length - 1].found = true; break search; }
+    }
+    if (!frames[frames.length - 1].found) throw new Error('reel-backup: the pattern should be found');
+    const C = 46, X0 = 32;
+    return {
+      reel: true, title: 'The obvious search keeps going back', w: 660, h: 220, maxw: 660, frames, ms: 600, hold: 4500,
+      render({ S }, f) {
+        const d = D();
+        [...T].forEach((c, i) => d.box(S, `t${i}`, X0 + C * i, 44, C - 5, 38, c, f.found && i >= f.s && i < f.s + P.length ? 'st-ans' : i === f.s + f.k ? 'st-cur' : ''));
+        [...P].forEach((c, i) => d.box(S, `p${i}`, X0 + C * (f.s + i), 100, C - 5, 38, c, f.found ? 'st-ans' : i < f.k || (i === f.k && f.ok) ? 'st-done' : i === f.k ? 'st-cur' : ''));
+        d.text(S, 'm', X0, 26, f.found ? 'Found it.' : f.k < 0 ? 'Line the pattern up with the start.' : f.ok ? 'Match. Keep going.' : 'No match. Move along by one, and start comparing again.', { cls: 'v-title' });
+        d.text(S, 'r', X0, 176, `${f.reads} letters read`, { cls: 'v-cap' });
+        d.text(S, 'a', X0, 200, `${f.again} of them read before`, { cls: 'v-cap v-txt-amber' });
+      },
+    };
+  });
 })();

@@ -1,5 +1,33 @@
 <h1>Dynamic Programming</h1>
-<p class="lede">When a recursive solution keeps solving the same smaller problems over and over, solve each one once and write the answer in a table.</p>
+<div class="opener">
+<p>At Bell Labs in the early 1970s, programs and documents lived in computer files, and they kept changing. Before accepting a new version, somebody had to check what was different about it. A colleague, Steve Johnson, had written a program to compare two files, and Mike Lesk had made a version for Unix. They worked line by line until the files disagreed, then looked a few lines ahead in each file for a place where they matched again.</p>
+<p>On small changes, that worked well. But on harder cases, Doug McIlroy and James Hunt wrote, it “can missynchronize badly”: it loses its place, and reports lines as changed that never were. The trouble is that one added line pushes everything after it out of step. Here are the two small files from their report, compared the simplest way of all, line 1 with line 1, line 2 with line 2:</p>
+<div data-walk="reel-diff" data-caption="The letters stand for lines of text. Compared position by position, all seven lines look changed. But a, b and e are in both files, in the same order (green). Only the other lines really changed."></div>
+<p>What you'd want is the smallest set of changes that turns one file into the other. That means keeping as many lines as possible, in the same order in both files. There's a simple way to find that number. Look at the first line of each file. If they match, keep it. If not, one of the two has to go, so try both and take the better result:</p>
+<div class="py" data-title="Keep as many lines as possible">
+<textarea class="src">calls = 0
+
+def most_kept(old, new):
+    """The most lines that can stay, in order, when old is changed into new."""
+    global calls
+    calls += 1
+    if not old or not new:
+        return 0
+    if old[0] == new[0]:
+        return 1 + most_kept(old[1:], new[1:])
+    return max(most_kept(old[1:], new),        # drop old's first line
+               most_kept(old, new[1:]))        # drop new's first line
+
+print("abcdefg -> wabxyze keeps", most_kept("abcdefg", "wabxyze"), "lines\n")
+
+for n in [4, 6, 8, 10]:
+    calls = 0
+    most_kept("abcdefghij"[:n], "ABCDEFGHIJ"[:n])       # nothing in common: the slowest case
+    print(f"two files of {n:>2} different lines: {calls:>8,} calls")</textarea>
+</div>
+<p>It's right, and it's hopeless. Two more lines in each file makes it about 14 times slower. Hunt and McIlroy's program, <code>diff</code>, compared files of 3,500 lines in under a minute, on a 1970s computer. How?</p>
+<p class="source">Sources: J. W. Hunt and M. D. McIlroy, “<a href="https://www.cs.dartmouth.edu/~doug/diff.pdf">An Algorithm for Differential File Comparison</a>,” Bell Laboratories Computing Science Technical Report 41, 1976, for the example, the earlier method and its trouble, and the timings; McIlroy's <a href="https://www.tuhs.org/pipermail/tuhs/2024-June/030111.html">2024 message</a> to the Unix Heritage Society list, for Johnson's and Lesk's programs.</p>
+</div>
 
 <div class="objectives">
   <h4>After this chapter you can</h4>
@@ -12,7 +40,7 @@
 </div>
 
 <h2>The problem with plain recursion</h2>
-<p>In the Fibonacci numbers, each number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, … Written as a formula, \(F(n) = F(n-1) + F(n-2)\) (say "F of n equals F of n minus 1 plus F of n minus 2"), starting from \(F(0)=0\) and \(F(1)=1\). That definition translates straight into a recursive function, and the function is correct. It is also astonishingly slow.</p>
+<p>The opening's function is slow for a reason that shows up more clearly in a smaller one. In the Fibonacci numbers, each number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, … Written as a formula, \(F(n) = F(n-1) + F(n-2)\) (say "F of n equals F of n minus 1 plus F of n minus 2"), starting from \(F(0)=0\) and \(F(1)=1\). That definition translates straight into a recursive function, and the function is correct. It is also astonishingly slow.</p>
 
 <div class="predict" data-key="fib-calls">
   <p>How many times does the naive recursive <code>fib</code> get called to compute <code>fib(30)</code>? A hundred? A thousand? A million? Commit to an order of magnitude, then run the cell below.</p>
@@ -139,6 +167,34 @@ print("distance:", D[-1][-1])
 
 # Try your own pairs: "kitten" / "sitting", or your name and a classmate's.</textarea>
 </div>
+
+<h3>Back to diff</h3>
+<p>Comparing two files is the same table, with lines in place of letters and no substitutions: a line is kept, deleted or added. The opening's recursion was slow because it kept asking about the same two leftover pieces. There are only (m + 1) × (n + 1) different pairs of leftovers, so write each answer down once:</p>
+<div class="py" data-title="The lines to keep, from a table">
+<textarea class="src">def lines_kept(old, new):
+    m, n = len(old), len(new)
+    P = [[0] * (n + 1) for _ in range(m + 1)]       # P[i][j]: most lines kept from old[:i] and new[:j]
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if old[i - 1] == new[j - 1]:
+                P[i][j] = P[i - 1][j - 1] + 1
+            else:
+                P[i][j] = max(P[i - 1][j], P[i][j - 1])
+    kept, i, j = [], m, n                            # walk back from the corner to see which lines
+    while i and j:
+        if old[i - 1] == new[j - 1]:
+            kept.append(old[i - 1]); i -= 1; j -= 1
+        elif P[i - 1][j] >= P[i][j - 1]:
+            i -= 1
+        else:
+            j -= 1
+    return kept[::-1], (m + 1) * (n + 1)
+
+print(lines_kept("abcdefg", "wabxyze"))
+kept, entries = lines_kept(list(range(1000)), list(range(1000, 2000)))
+print(f"two files of 1,000 different lines: {entries:,} table entries")</textarea>
+</div>
+<p>Hunt and McIlroy's report starts from this very table, and then says what's wrong with it: for long files it takes too much time and, “even worse,” too much space. Two files of 3,500 lines need more than 12 million entries. So <code>diff</code> works out only the entries that matter, the ones where a matching line makes the answer go up. On real files there are very few of those. McIlroy says that idea came from Harold Stone, “who invented the diff algorithm at a blackboard during a one-day visit to Bell Labs.”</p>
 
 <h2>0/1 knapsack</h2>
 <p>You have items with weights \(w_i\) and values \(v_i\) ("w sub i" and "v sub i": the weight and value of item number i, like <code>w[i]</code> and <code>v[i]</code>), and a capacity \(W\). Watch the case: capital \(W\) is the bag's capacity, a single number, while lowercase \(w_i\) is one item's weight. Choose a subset of the items with total weight at most \(W\) and the largest total value. Each item can be taken at most once.</p>

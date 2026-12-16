@@ -9,7 +9,7 @@
     { name: 'Foundations', blurb: 'How to tell that an algorithm is right, and how fast it is.' },
     { name: 'Design Techniques', blurb: 'Ways to build an algorithm: split the problem, flip coins, or fill in a table.' },
     { name: 'Data Structures for Speed', blurb: 'The parts inside fast algorithms, and the promises each one makes about time.' },
-    { name: 'Graphs', blurb: 'Searching, routing, connecting and pushing flow through networks.' },
+    { name: 'Graphs', blurb: 'Searching, routing, connecting, pushing flow through networks, and pairing things up.' },
     { name: 'Optimization', blurb: 'The best answer under constraints, as a walk around a many-sided shape.' },
     { name: 'Hard Problems', blurb: 'What no one knows how to solve fast, how to prove it, and what to do instead.' },
     { name: 'Beyond the Basics', blurb: 'Text, data streams and shapes: algorithms that industry leans on.' },
@@ -20,7 +20,6 @@
 
     { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort', 'fig-reasoning'],
       plan: ['Insertion sort, traced with its loop invariant', 'Big-O, Ω and Θ as "eventually, up to a constant"', 'Watching n log n, n² and 2ⁿ race'] },
-    { slug: 'stable-matching', part: 0, title: 'Stable Matching', blurb: 'Gale–Shapley: matching two sides that have ranked each other, so that no two would both drop their matches to pair up.', stories: ['2012: Roth and Shapley’s Nobel prize in economics (check against a source other than nobelprize.org, which blocks fetches)'], walks: ['fig-stable-matching'] },
 
     { slug: 'divide-and-conquer', part: 1, title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
       plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },
@@ -28,7 +27,7 @@
     { slug: 'randomized', part: 1, title: 'Randomized Algorithms', blurb: 'Quicksort, quickselect, and reasoning about expected running time.', stories: ['1946–49: the Monte Carlo method at Los Alamos (government). Ulam’s story of thinking of it on a car ride is his own recollection. Documented: Klara von Neumann wrote the code, in her handwriting, for the first Monte Carlo run on ENIAC in April 1948, and ran it and later runs (Haigh, Priestley and Rope, IEEE Annals of the History of Computing, 2014: https://www.tomandmaria.com/Tom/Writing/LosAlamosBetsOnENIAC.pdf)'], walks: ['partition', 'sort-multiples', 'quicksort-pairs', 'quickselect', 'fig-randomized'] },
     { slug: 'sorting', part: 1, title: 'Sorting', blurb: 'Why no comparison sort beats n log n, and how counting and radix sort get around it by not comparing.', stories: ['2015: formal verification finds a bug in Timsort, Python’s sort (people; arrow to Reasoning): not yet used, check the paper first'], walks: ['fig-sorting'] },
     { slug: 'greedy', part: 1, title: 'Greedy Algorithms', blurb: 'Take the best-looking choice and never look back, and the exchange argument that proves when that works.', walks: ['fig-greedy'] },
-    { slug: 'dynamic-programming', part: 1, title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', stories: ['1950s: Bellman at RAND names “dynamic programming,” by his own 1984 account to hide that he was doing mathematics (government). Treat as his story only: Dreyfus (Operations Research, 2002) dates the start differently, and check whether the Secretary of Defense he blames was even in office yet', '1976: Hunt and McIlroy’s diff, dynamic programming on text (company)'], walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
+    { slug: 'dynamic-programming', part: 1, title: 'Dynamic Programming', blurb: 'Subproblems, recurrences and tables: edit distance and knapsack, cell by cell.', stories: ['1950s: Bellman at RAND names “dynamic programming,” by his own 1984 account to hide that he was doing mathematics (government). Treat as his story only: Dreyfus (Operations Research, 2002) dates the start differently, and check whether the Secretary of Defense he blames was even in office yet'], walks: ['fib-tree', 'fig-dp', 'edit-distance', 'knapsack'] },
     { slug: 'advanced-dp', part: 1, adv: true, title: 'Advanced Dynamic Programming', blurb: 'Gilbert and Moore’s alphabetical codes, Knuth’s speedup to n², and divide-and-conquer optimization.', walks: ['fig-advanced-dp'] },
 
     { slug: 'hashing', part: 2, title: 'Hashing', blurb: 'Hash tables, collisions and load factor, and why a random hash function stops a flood.', walks: ['fig-hashing'] },
@@ -44,6 +43,7 @@
       plan: ['The cut property, as a draggable cut', 'Kruskal with union–find', 'Prim with a priority queue', 'Kruskal and Prim on the same graph'] },
     { slug: 'network-flow', part: 3, title: 'Network Flow', blurb: 'Residual graphs, augmenting paths, and max-flow = min-cut.', walks: ['fig-network-flow'],
       plan: ['Ford–Fulkerson: augmenting paths in the residual graph', 'Why undoing flow is necessary', 'The min cut that certifies the max flow', 'Bipartite matching as flow'] },
+    { slug: 'stable-matching', part: 3, title: 'Stable Matching', blurb: 'Gale–Shapley: matching two sides that have ranked each other, so that no two would both drop their matches to pair up.', stories: ['2012: Roth and Shapley’s Nobel prize in economics (check against a source other than nobelprize.org, which blocks fetches)'], walks: ['fig-stable-matching'] },
 
     { slug: 'linear-programming', part: 4, title: 'Linear Programming', blurb: 'Stigler’s cheapest diet: feasible regions, corners, and the simplex method’s walk downhill.', walks: ['fig-linear-programming'] },
     { slug: 'advanced-lp', part: 4, adv: true, title: 'Advanced Linear Programming', blurb: 'Whole-number answers: duality’s proofs, branch and bound, and rounding.', stories: ['1939: Kantorovich’s plywood-trust problem in the USSR, linear programming before Dantzig (government)', '1984: Karmarkar’s interior-point method at Bell Labs, which was patented (company)'], walks: ['fig-advanced-lp'] },
@@ -144,8 +144,12 @@
     const p = PARTS[k];
     const chapters = CHAPTERS.filter((c) => c.part === k);
     const hasStories = typeof SLICES !== 'undefined' && SLICES.some((x) => x.part === k + 1);
-    const history = hasStories ? `<p>Where this part's problems came from: its slices of the <a href="#history">tree-ring history</a>. Each ring is a decade, each dot a story told in one of the chapters below. Click a dot to read it.</p>
+    const keys = hasStories ? SLICES.filter((x) => x.part === k + 1).map((x) => x.key) : [];
+    const stories = hasStories ? RAW_EVENTS.filter((e) => keys.includes(e.chapter)).length : 0;
+    // One dot doesn't make a picture: point to the full history instead.
+    const history = stories > 1 ? `<p>Where this part's problems came from: its slices of the <a href="#history">tree-ring history</a>. Each ring is a decade, each dot a story told in one of the chapters below. Click a dot to read it.</p>
       <div class="embed" data-embed="embeds/history-rings.html?part=${k + 1}&title=${encodeURIComponent('Part ' + (k + 1) + ': ' + p.name)}" data-title="Tree-ring history of ${esc(p.name)}"></div>`
+      : stories === 1 ? `<p>This part has one story in the <a href="#history">tree-ring history</a> so far.</p>`
       : `<p>None of this part's chapters tells its history yet, so it has no slices in the <a href="#history">tree-ring history</a> so far.</p>`;
     return `<div class="page wide part-page"><p class="eyebrow">Part ${k + 1}</p><h1>${esc(p.name)}</h1>
       <p class="lede">${esc(p.blurb)}</p>

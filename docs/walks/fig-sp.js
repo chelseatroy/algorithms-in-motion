@@ -68,4 +68,50 @@
       },
     };
   });
+
+  // The opener: the most direct open route, as links go busy. Same network as the chapter's "Back to the phone call" cell.
+  Walk.define('reel-calls', () => {
+    const P = { A: [50, 150], B: [160, 60], C: [160, 235], D: [270, 150], E: [385, 235], F: [385, 60], G: [490, 150] };
+    const L = [['A', 'B', 4], ['A', 'C', 3], ['B', 'D', 5], ['C', 'D', 4], ['C', 'E', 7], ['B', 'F', 9], ['D', 'F', 3], ['D', 'E', 4], ['F', 'G', 4], ['E', 'G', 5]];
+    const id = (u, v) => [u, v].sort().join('');
+    const best = (busy) => { // Dijkstra, with routes
+      const todo = [[0, ['A']]], done = new Set();
+      while (todo.length) {
+        todo.sort((a, b) => a[0] - b[0]);
+        const [d, r] = todo.shift(), u = r[r.length - 1];
+        if (u === 'G') return { d, r };
+        if (done.has(u)) continue;
+        done.add(u);
+        L.forEach(([a, b, w]) => { const v = a === u ? b : b === u ? a : null; if (v && !done.has(v) && !busy.includes(id(a, b))) todo.push([d + w, [...r, v]]); });
+      }
+      throw new Error('reel-calls: no route left');
+    };
+    const frames = [], busy = [];
+    frames.push({ busy: [], ...best([]), msg: 'All links open.' });
+    ['FG', 'CE', 'CD'].forEach((x) => {
+      const prev = best(busy);
+      if (!prev.r.some((u, i) => i && id(u, prev.r[i - 1]) === x)) throw new Error('reel-calls: the busy link should be on the route');
+      busy.push(x);
+      frames.push({ busy: busy.slice(), r: [], msg: `The link ${x[0]} to ${x[1]} goes busy.` });
+      frames.push({ busy: busy.slice(), ...best(busy), msg: 'The most direct route left:' });
+    });
+    return {
+      reel: true, title: 'Routing a call when links are busy', w: 660, h: 300, maxw: 660, frames, ms: 1700, hold: 5000,
+      render({ S }, f) {
+        const d = D(), on = new Set(f.r.slice(1).map((v, i) => id(f.r[i], v)));
+        L.forEach(([a, b, w]) => {
+          const k = id(a, b), out = f.busy.includes(k), [x1, y1] = P[a], [x2, y2] = P[b];
+          S.put(`l${k}`, 'line', { x1, y1, x2, y2, style: out ? 'stroke:var(--s-cur);stroke-width:2;stroke-dasharray:5 5' : on.has(k) ? 'stroke:var(--s-ans);stroke-width:5' : 'stroke:var(--s-idle);stroke-width:2' }, 'edges');
+          d.label(S, `w${k}`, (x1 + x2) / 2, (y1 + y2) / 2 + 5, out ? 'busy' : String(w), out ? 'v-txt-red' : '');
+        });
+        Object.entries(P).forEach(([n, pos]) => {
+          S.put(`n${n}`, 'g', { cls: `v-node ${f.r.includes(n) ? 'st-ans' : ''}`, pos }, 'nodes');
+          S.put(`n${n}:c`, 'circle', { parent: `n${n}`, r: 17 });
+          S.put(`n${n}:t`, 'text', { parent: `n${n}`, cls: 'lbl', y: 5, 'text-anchor': 'middle', text: n });
+        });
+        d.text(S, 'm0', 20, 24, f.msg, { cls: 'v-title' });
+        if (f.r.length) { d.text(S, 'm1', 535, 140, f.r.join(' → ').length > 13 ? f.r.join('→') : f.r.join(' → '), { cls: 'v-cap' }); d.text(S, 'm2', 535, 164, `length ${f.d}`, { cls: 'v-cap' }); }
+      },
+    };
+  });
 })();

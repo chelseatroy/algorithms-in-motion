@@ -6,10 +6,11 @@
 //   A field left out counts as 0.
 const SLICES = [
   // key: slice, part: the book's part (1-based) whose opening page zooms to it, title, three short theme lines
-  { key: 'matching', part: 1, read: 'stable-matching', title: 'Matching', theme: ['Interns and hospitals,', 'without the race', 'to ask first'] },
+  { key: 'proof', part: 1, read: 'reasoning', title: 'Proving it right', theme: ['A proof, a test,', 'and a bug that', 'got past both'] },
   { key: 'multiplication', part: 2, read: 'divide-and-conquer', title: 'Multiplying', theme: ['Fewer than n² digit', 'multiplications, by', 'splitting in halves'] },
   { key: 'codes', part: 2, read: 'greedy', title: 'Short codes', theme: ['Fewer digits for', 'common letters,', 'from the bottom up'] },
   { key: 'sorting', part: 2, read: 'sorting', title: 'Sorting', theme: ['Pivots, pockets,', 'and the limit on', 'comparing'] },
+  { key: 'comparing', part: 2, read: 'dynamic-programming', title: 'Comparing files', theme: ['What changed', 'between two', 'versions?'] },
   { key: 'hashing', part: 3, read: 'hashing', title: 'Hash tables', theme: ['Fast lookups, and', 'attackers who fill', 'one bucket'] },
   { key: 'heaps', part: 3, read: 'heaps', title: 'Priority queues', theme: ['Always knowing', 'the smallest item', 'in O(log n)'] },
   { key: 'search-trees', part: 3, read: 'search-trees', title: 'Search trees', theme: ['Keeping keys in', 'order, and the tree', 'short, even on disc'] },
@@ -18,7 +19,8 @@ const SLICES = [
   { key: 'shortest-paths', part: 4, read: 'shortest-paths', title: 'Shortest routes', theme: ['From a 1959 note', 'to the road map', 'of the United States'] },
   { key: 'mst', part: 4, read: 'mst', title: 'Spanning trees', theme: ['Connecting every', 'point with the least', 'total length'] },
   { key: 'network-flow', part: 4, read: 'network-flow', title: 'Network flow', theme: ['How much a network', 'can carry, and where', 'its bottleneck is'] },
-  { key: 'linear-programming', part: 5, read: 'linear-programming', title: 'Linear programming', theme: ['The cheapest diet,', 'by hand and then', 'by machine'] },
+  { key: 'matching', part: 4, read: 'stable-matching', title: 'Matching', theme: ['Interns and hospitals,', 'without the race', 'to ask first'] },
+  { key: 'linear-programming', part: 5, read: 'linear-programming', title: 'Linear programs', theme: ['The cheapest diet,', 'by hand and then', 'by machine'] },
   { key: 'np', part: 6, read: 'reductions', title: 'Hard problems', theme: ['Which problems are', 'as hard as all', 'the others'] },
   { key: 'crypto', part: 7, read: 'number-theory', title: 'Public keys', theme: ['Locking a message', 'with no secret key', 'delivered first'] },
   { key: 'streaming', part: 7, read: 'streaming', title: 'Streams', theme: ['Answering questions', 'about data you', 'can’t keep'] },
@@ -27,6 +29,15 @@ const SLICES = [
 ];
 
 const RAW_EVENTS = [
+  // Openers added 2026-12-16
+  { year: '2006', event: 'The bug in a proven binary search', people: 'Joshua Bloch; Jon Bentley', place: 'Google', state: 0, corp: 1, people_pow: 0, chapter: 'proof', read: 'reasoning',
+    description: 'Java’s binary search broke on lists of more than about a billion items, after some nine years in use. A textbook version, proved correct and tested, had the same bug.', source: 'https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/' },
+  { year: '1976', event: 'diff', people: 'James Hunt and Doug McIlroy; key idea by Harold Stone; earlier programs by Steve Johnson and Mike Lesk', place: 'Bell Labs, New Jersey', state: 0, corp: 1, people_pow: 0, chapter: 'comparing', read: 'dynamic-programming',
+    description: 'The fewest line changes that turn one file into another, working out only the table entries that matter.', source: 'https://www.cs.dartmouth.edu/~doug/diff.pdf' },
+  { year: '1955', event: 'Teaching a machine to route phone calls', people: 'E. Jacobitti', place: 'Bell Telephone Laboratories', state: 0, corp: 1, people_pow: 0, chapter: 'shortest-paths', read: 'shortest-paths',
+    description: 'Operators picked another route when the direct one was busy. Automatic dialing needed the choice of routes worked out in advance.', source: 'https://ems.press/books/dms/251/4930' },
+  { year: '1969', event: 'A search that never goes back', people: 'James H. Morris', place: 'A text editor for the CDC 6400', state: 0, corp: 0, people_pow: 1, chapter: 'strings', read: 'strings',
+    description: 'Morris found the method while writing an editor, to avoid re-reading the file. Colleagues couldn’t follow it, and their fixes broke it.', source: 'https://doi.org/10.1137/0206024' },
   // Multiplying
   { year: '1805', event: 'Splitting a Fourier series to find asteroid orbits', people: 'Carl Friedrich Gauss', place: 'Germany; printed only in his collected works', state: 0, corp: 0, people_pow: 1, chapter: 'multiplication', read: 'fft',
     description: 'The FFT’s even-and-odd splitting, worked out to interpolate asteroid orbits and never published by Gauss himself. Heideman, Johnson and Burrus traced the FFT back to it in 1984.', source: 'https://doi.org/10.1007/BF00348431' },

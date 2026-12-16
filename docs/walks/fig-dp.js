@@ -70,4 +70,27 @@
       });
     },
   }));
+
+  // The opener: Hunt and McIlroy's two files, compared position by position, then with the kept lines joined up.
+  Walk.define('reel-diff', () => {
+    const A = [...'abcdefg'], B = [...'wabxyze'], keep = [[0, 1], [1, 2], [4, 6]];
+    keep.forEach(([i, j]) => { if (A[i] !== B[j]) throw new Error('reel-diff: kept lines must match'); });
+    const frames = [{ k: -1 }, ...A.map((_, k) => ({ k })), { k: 7, end: true }];
+    const W = 120, H = 30, XA = 60, XB = 270, y = (i) => 40 + 35 * i;
+    return {
+      reel: true, title: 'Two versions of a file', w: 660, h: 300, maxw: 660, frames, ms: 800, hold: 6000,
+      render({ S }, f) {
+        const d = Walk.draw;
+        d.text(S, 'ha', XA + W / 2, 24, 'old version', { cls: 'v-axis', anchor: 'middle' });
+        d.text(S, 'hb', XB + W / 2, 24, 'new version', { cls: 'v-axis', anchor: 'middle' });
+        const cls = (side, i) => f.end ? (keep.some((p) => p[side] === i) ? 'st-ans' : 'st-bad') : i <= f.k ? 'st-cur' : '';
+        A.forEach((c, i) => cell(S, `a${i}`, XA, y(i), W, H, c, cls(0, i)));
+        B.forEach((c, i) => cell(S, `b${i}`, XB, y(i), W, H, c, cls(1, i)));
+        if (f.end) keep.forEach(([i, j], n) => S.put(`k${n}`, 'line', { x1: XA + W, y1: y(i) + H / 2, x2: XB, y2: y(j) + H / 2, style: 'stroke:var(--s-ans);stroke-width:3' }, 'edges'));
+        else if (f.k >= 0) S.put('cmp', 'line', { x1: XA + W, y1: y(f.k) + H / 2, x2: XB, y2: y(f.k) + H / 2, style: 'stroke:var(--s-cur);stroke-width:2.5;stroke-dasharray:4 4' }, 'edges');
+        const msg = f.end ? ['Really, 3 lines stayed:', 'a, b and e.', '4 were removed, 4 added.'] : f.k < 0 ? ['Seven lines each.'] : [`Line ${f.k + 1}: ${A[f.k]} and ${B[f.k]}. Different.`, `${f.k + 1} of 7 look changed.`];
+        msg.forEach((m, i) => d.text(S, `m${i}`, 425, 90 + 26 * i, m, { cls: i ? 'v-cap' : 'v-title' }));
+      },
+    };
+  });
 })();

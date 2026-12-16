@@ -89,4 +89,21 @@
       d.label(S, 'box2', L + DL + 8, py - DL + 54, 'at most 1 point each', 'v-txt-blue', 'start');
     },
   }));
+
+  // The opener: the school method multiplies every digit by every digit.
+  Walk.define('reel-school', () => {
+    const N = 16, C = 15, X0 = 40, Y0 = 18;
+    return {
+      reel: true, title: 'The school method: every digit times every digit', w: 660, h: 280, maxw: 660, frames: [1, 2, 4, 8, 16], ms: 1500, hold: 4500,
+      render({ S }, n) {
+        const d = D();
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+          const on = i < n && j < n;
+          S.put(`c${i}-${j}`, 'rect', { x: X0 + j * C, y: Y0 + i * C, width: C - 2, height: C - 2, rx: 2, style: `fill:var(${on ? '--s-front' : '--s-idle-fill'})`, opacity: on ? 1 : 0.5 }, 'nodes');
+        }
+        d.text(S, 't1', 330, 100, `${n} digit${n > 1 ? 's' : ''} × ${n} digit${n > 1 ? 's' : ''}`, { cls: 'v-title' });
+        d.text(S, 't2', 330, 130, `${n} × ${n} = ${n * n} small multiplication${n > 1 ? 's' : ''}`, { cls: 'v-cap' });
+      },
+    };
+  });
 })();
