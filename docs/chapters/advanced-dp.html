@@ -1,6 +1,4 @@
 <h1>Advanced Dynamic Programming</h1>
-<p class="lede">Some of the table-filling solutions from <a href="#dynamic-programming">Dynamic Programming</a> try every way of splitting each piece of the problem, which adds up to about n³ steps. When the best place to split only ever moves one way as the pieces grow, most of those tries can be skipped. This chapter shows two ways to skip them, bringing the work down to about n² and to about n × log₂ n per row.</p>
-
 <div class="opener">
 <p>In September 1958, E. N. Gilbert and E. F. Moore at Bell Telephone Laboratories sent in a paper about codes for letters, made of 0s and 1s, that use fewer digits for common letters and more for rare ones. Huffman's 1952 method, from the <a href="#greedy">Greedy</a> chapter, gives the fewest digits possible. But Gilbert and Moore wanted a code with one more property: the codes should be in the same order as the letters, so that A's code is the smallest binary number, B's the next, and so on.</p>
 <p>They gave their reasons. With such a code, two coded words “could be compared for alphabetical order merely by putting the two entire phrases into a simple comparison circuit of the kind which would be used to compare binary numbers.” It “might be used as a means of saving memory space needed for names or other alphabetical data that are to be sorted into alphabetical order on a data-processing machine,” or for the words of a dictionary in “a language-translating machine.” A Huffman code doesn't keep the order:</p>
@@ -57,7 +55,7 @@ print("In order of Huffman code:", sorted(words, key=encode))</textarea>
 
 <h2>The best alphabetical code, run by run</h2>
 <p>An alphabetical code is a tree whose leaves, read left to right, are the letters in order. The top split divides the alphabet into two runs, A to some letter and the rest; the left run's codes start with 0 and the right run's with 1. Each run is split again, and so on down to single letters.</p>
-<p>So the best code for a run of letters, i to j, is: the best place to split it, plus the best code for each side. Splitting adds one digit to every letter in the run, which costs the run's total probability, W(i, j).</p>
+<p>So the best code for a run of letters, i to j, is: the best place to split it, plus the best code for each side. Splitting adds one digit to every letter in the run, which costs the run's total probability, W(i, j). That makes it a table to fill in, as in <a href="#dynamic-programming">Dynamic Programming</a>: solve the short runs first, write down each answer, and build the longer runs from them.</p>
 <div class="note">
 <p><b>How to read the notation in this chapter.</b></p>
 <table class="say">

@@ -1,6 +1,4 @@
 <h1>Greedy Algorithms</h1>
-<p class="lede">A greedy algorithm builds its answer one choice at a time, always taking whatever looks best right now, and never goes back to change a choice. Sometimes that finds the best answer, and sometimes it doesn't. This chapter shows how to tell the difference, with a kind of proof called an exchange argument, and uses it on scheduling a room and on making codes as short as possible.</p>
-
 <div class="opener">
 <p>In March 1949, Robert Fano, at the Research Laboratory of Electronics at the Massachusetts Institute of Technology, wrote a report on how to measure information. He had in mind telegraph, telephone and television, as well as teletype, telecontrol and telemetering. A message on such a line can be sent as a string of binary digits, 0s and 1s, and every digit takes time on the line. So the fewer digits a message needs, the more messages the line can carry.</p>
 <p>Some letters are used much more than others, so it pays to give them shorter codes. Fano's report gave a method for choosing the codes. Put the letters in order, most common first. Split them into two groups whose totals are as nearly equal as possible, and give one group a 0 and the other a 1. In Fano's words, “This procedure of division and selection is repeated over and over again until the desired message has been separated from the others.”</p>
@@ -47,7 +45,7 @@ print("Binary digits for the message:", bits(codes, counts), " (3 digits for eve
 </div>
 
 <h2>Scheduling a room: earliest finish first</h2>
-<p>A simpler problem first, where a greedy rule does work. One room, and a list of requests to use it, each from a start time to a finish time. Two requests that overlap can't both have the room. Which requests should get it, to fit in as many as possible?</p>
+<p>A <b>greedy algorithm</b> builds its answer one choice at a time. It always takes whatever looks best right now, and never goes back to change a choice. Fano's method is one, and it doesn't always find the best answer. Here's a simpler problem first, where a greedy rule does work. One room, and a list of requests to use it, each from a start time to a finish time. Two requests that overlap can't both have the room. Which requests should get it, to fit in as many as possible?</p>
 <p>The greedy rule that works: go through the requests in order of when they finish, earliest first, and take each one that doesn't clash with what's already taken.</p>
 <div data-walk="interval-scheduling"></div>
 <p>Other rules look just as reasonable and don't work. Earliest start first can take a long request that blocks many short ones. Shortest first can take a short request that straddles two others:</p>

@@ -1,6 +1,4 @@
 <h1>Hashing</h1>
-<p class="lede">A hash table finds a key in about one step, without searching, by computing where the key belongs. Python’s <code>dict</code> and <code>set</code> are hash tables. This chapter is about what keeps that promise of one step, and what breaks it.</p>
-
 <div class="opener">
 <p>In August 2003, at a security conference in Washington, D.C., Scott Crosby and Dan Wallach of Rice University described how they had knocked out a network's burglar alarm with a trickle of data. The alarm was Bro, an <b>intrusion detection system</b>: a program that watches every packet on a network for signs of attack. Using less bandwidth than a dial-up modem, they sent it carefully chosen packets. After six minutes, Bro was using all of its processor and dropping as much as 71% of the traffic it was supposed to be watching.</p>
 <p>They didn't exploit a bug, and that was their point: a program with no bugs at all can still be knocked out if it uses a poorly chosen algorithm. They picked Bro because it was open source and in real use at companies and universities, so they could read its code and attack the real thing. Their weapon was Bro's <b>hash table</b>, the structure behind every Python <code>dict</code> and <code>set</code>. They showed the same attack on Perl and on the Squid web proxy.</p>

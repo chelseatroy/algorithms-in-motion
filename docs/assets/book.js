@@ -18,9 +18,9 @@
   const CHAPTERS = [
     { slug: 'history', part: -1, front: true, title: 'A Tree-Ring History', blurb: 'The stories behind the book’s algorithms, placed in time: who needed each answer, and which ideas unlocked which.', walks: [] },
 
-    { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', stories: ['2006: the binary search bug in Java’s library: the midpoint overflowed on very large arrays (company)'], walks: ['insertion-sort', 'fig-reasoning'],
+    { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort', 'fig-reasoning'],
       plan: ['Insertion sort, traced with its loop invariant', 'Big-O, Ω and Θ as "eventually, up to a constant"', 'Watching n log n, n² and 2ⁿ race'] },
-    { slug: 'stable-matching', part: 0, title: 'Stable Matching', blurb: 'Gale–Shapley: proposals and rejections until no pair would rather have each other.', stories: ['2012: Roth and Shapley’s Nobel prize in economics (check against a source other than nobelprize.org, which blocks fetches)'], walks: ['fig-stable-matching'] },
+    { slug: 'stable-matching', part: 0, title: 'Stable Matching', blurb: 'Gale–Shapley: matching two sides that have ranked each other, so that no two would both drop their matches to pair up.', stories: ['2012: Roth and Shapley’s Nobel prize in economics (check against a source other than nobelprize.org, which blocks fetches)'], walks: ['fig-stable-matching'] },
 
     { slug: 'divide-and-conquer', part: 1, title: 'Divide and Conquer', blurb: 'Merge sort, recurrences, the recursion tree and the master theorem.', walks: ['merge-sort', 'recursion-tree', 'tree-rings', 'fig-dc'],
       plan: ['Merge sort, split and merge animated', 'Recursion trees: where the work lives', 'The master theorem as three tree shapes', 'Karatsuba multiplication', 'Closest pair of points'] },

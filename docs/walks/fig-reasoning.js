@@ -2,6 +2,37 @@
 (function () {
   const D = () => Walk.draw;
 
+  // The opener: binary search throwing away half of what's left with every look. Same steps as the Java version.
+  Walk.define('reel-halving', () => {
+    const A = [2, 5, 8, 12, 17, 23, 29, 34, 41, 48, 55, 62, 71, 80, 86, 93], KEY = 71;
+    const frames = [{ low: 0, high: A.length - 1, looks: 0, msg: `Is ${KEY} in this list? It could be anywhere.` }];
+    let low = 0, high = A.length - 1, looks = 0;
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2), v = A[mid];
+      looks++;
+      if (v === KEY) { frames.push({ low, high, mid, found: true, looks, msg: `Look at the middle: ${v}. Found it.` }); break; }
+      frames.push({ low, high, mid, looks, msg: `Look at the middle: ${v}. Too ${v < KEY ? 'small' : 'big'}.` });
+      if (v < KEY) low = mid + 1; else high = mid - 1;
+      frames.push({ low, high, looks, msg: `So ${KEY} can't be there, or anywhere to the ${v < KEY ? 'left' : 'right'} of it.` });
+    }
+    const CW = 40, X0 = 10, Y = 62;
+    return {
+      reel: true, title: 'Binary search throws away half the list with each look', w: 660, h: 160, maxw: 660, frames, ms: 1500, hold: 5000,
+      render({ S }, f) {
+        const d = D();
+        d.text(S, 'msg', X0, 30, f.msg, { cls: 'v-title' });
+        A.forEach((v, i) => {
+          const out = i < f.low || i > f.high;
+          const cls = i === f.mid ? (f.found ? 'st-ans' : 'st-cur') : out || f.found ? '' : 'st-front';
+          S.put(`c${i}`, 'g', { cls: `v-cell ${cls}`, pos: [X0 + CW * i, Y], opacity: out || (f.found && i !== f.mid) ? 0.3 : 1 }, 'nodes');
+          S.put(`c${i}:r`, 'rect', { parent: `c${i}`, width: CW - 4, height: CW - 4, rx: 5 });
+          S.put(`c${i}:t`, 'text', { parent: `c${i}`, x: (CW - 4) / 2, y: (CW - 4) / 2 + 5, 'text-anchor': 'middle', text: v });
+        });
+        d.text(S, 'looks', X0, 136, `${f.looks} look${f.looks === 1 ? '' : 's'}`, { cls: 'v-cap' });
+      },
+    };
+  });
+
   // f(n) = 3n² + 20n is O(n²): past n₀ = 10 it stays under 5 × n².
   Walk.define('fig-bigo', () => ({
     figure: true, title: 'Big-O: eventually below a constant times g', w: 640, h: 300, maxw: 640,

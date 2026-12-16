@@ -1,4 +1,45 @@
 <h1>Reasoning About Algorithms</h1>
+<div class="opener">
+<p>In June 2006, Joshua Bloch, a software engineer at Google, published some bad news about a short piece of code. It was the binary search in Java's standard library, the part that finds an item in a sorted list, and Bloch had written it. It had been there for about nine years. Then it broke somebody's program.</p>
+<p>Bloch had been warned about binary search. As a new PhD student at Carnegie Mellon, Bloch sat in Jon Bentley's first algorithms lecture, where Bentley asked everyone to write one, then picked one and took it apart in front of the class. “Of course it was broken,” Bloch wrote, “as were most of our implementations.” Bentley's 1986 book <i>Programming Pearls</i> has a binary search that Bentley proved correct, and then tested. Twenty years later, it turned out to have the same bug as Bloch's.</p>
+<p>People keep writing binary searches because they're so fast. Look at the middle item. If it's too small, so is everything before it, and half the list is gone in one look. Then do the same to the half that's left:</p>
+<div data-walk="reel-halving" data-caption="Binary search for 71 in sixteen sorted numbers. Red is the item being looked at, amber is where 71 could still be, and faded items are ruled out. It takes 4 looks. Checking from the left would take 13."></div>
+<p>Here is Bloch's program, translated line by line into Python, and tested on 20,000 random lists:</p>
+<div class="py" data-title="Bloch's binary search, tested">
+<textarea class="src">import random
+
+def java_search(a, key):
+    """Return (position of key in sorted list a, or -1; looks taken)."""
+    low, high = 0, len(a) - 1
+    looks = 0
+    while low &lt;= high:
+        mid = (low + high) // 2
+        looks += 1
+        if a[mid] &lt; key:
+            low = mid + 1
+        elif a[mid] &gt; key:
+            high = mid - 1
+        else:
+            return mid, looks
+    return -1, looks
+
+rnd = random.Random(2006)
+wrong = 0
+for trial in range(20_000):
+    a = sorted(rnd.sample(range(100), rnd.randint(0, 30)))
+    key = rnd.randrange(100)
+    found, _ = java_search(a, key)
+    right = a.index(key) if key in a else -1
+    wrong += found != right
+print(f"20,000 random lists: {wrong} wrong answers")
+
+billion = range(1_000_000_000)          # 0, 1, 2, ... without storing them all
+print(f"Finding the last of a billion numbers: {java_search(billion, 999_999_999)[1]} looks")</textarea>
+</div>
+<p>Not one wrong answer, and 30 looks to search a billion numbers. So what did the proof, the tests and nine years of use all miss?</p>
+<p class="source">Source: Joshua Bloch, “<a href="https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/">Extra, Extra – Read All About It: Nearly All Binary Searches and Mergesorts Are Broken</a>,” Google Research blog, 2 June 2006, for the lecture, Bentley's proof and tests, the nine years and the Java code.</p>
+</div>
+
 <p class="lede">Two questions come up for the algorithms in this book:</p>
 <ol class="lede-questions">
   <li><b>Does it give the right answer?</b> Most of the algorithms here are right on every input. A few give up a little on purpose and say exactly how much: a test for prime numbers that can be wrong, with a chance you can make as small as you like, or a method that promises an answer close to the best one.</li>
@@ -147,7 +188,7 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
 
 <h2>The spherical cow: what the analysis leaves out</h2>
 <p>Physicists tell a joke about a <a href="https://en.wikipedia.org/wiki/Spherical_cow">spherical cow</a>: a theorist is asked to help a dairy farm, and comes back with a solution that works only for spherical cows in a vacuum. Simplifying is how you get to do the math at all. The joke is about forgetting what you simplified away.</p>
-<p>Everything so far in this chapter has a spherical cow too, and it's worth saying plainly what it is: <b>the inputs</b>. A step count is always a count on some input. Which input? The analysis picks one for you, and it usually isn't yours.</p>
+<p>Everything so far in this chapter has a spherical cow too: <b>the inputs</b>. Suppose we're talking about an algorithm to sort a list. Which list? An already-sorted list? A reversed list? A list with the elements in a completely random order? The analysis doesn't always explicitly mention this, but many algorithms' performance depends on it. "Best case" and "worst case" refer to properties of the input, like the list that the sorting algorithm is supposed to sort.</p>
 
 <h3>Two separate choices</h3>
 <p>Every running time answers two separate questions, even when it only states one:</p>
@@ -252,3 +293,37 @@ print(binary_search([2, 3, 5, 7, 11, 13, 17], 11))</pre>
 </div>
 
 <p>Each pass halves the range, so a list of a million items needs at most about 20 passes, because \(2^{20}\) is about a million. That's \(O(\log n)\), the slow-growing friend that will show up in heaps, balanced trees and divide-and-conquer.</p>
+
+<h3>What the proof missed</h3>
+<p>Back to the binary search in Java's library. The bug is in the line that finds the middle: <code>int mid = (low + high) / 2;</code>. The halving is right, and the invariant holds. But a Java <code>int</code> can't hold a number bigger than \(2^{31} - 1\), which is 2,147,483,647. In a list of more than about a billion items, <code>low + high</code> can go past that. When it does, the sum wraps around to a negative number, and the program looks for an item at a negative position and crashes.</p>
+<p>Python's whole numbers get as big as they need to, so the version you just wrote is safe. This cell makes Python add the way Java does:</p>
+<div class="py" data-title="The same search, with Java's addition">
+<textarea class="src">def java_int(x):
+    """What a Java int holds after a calculation whose true answer is x."""
+    return (x + 2**31) % 2**32 - 2**31
+
+def search(a, key, middle):
+    low, high = 0, len(a) - 1
+    while low &lt;= high:
+        mid = middle(low, high)
+        if mid &lt; 0:
+            return f"crashed: low = {low:,}, high = {high:,}, mid = {mid:,}"
+        if a[mid] &lt; key:
+            low = mid + 1
+        elif a[mid] &gt; key:
+            high = mid - 1
+        else:
+            return f"found at {mid:,}"
+    return "not there"
+
+broken = lambda low, high: java_int(low + high) // 2
+fixed  = lambda low, high: java_int(low + java_int(high - low) // 2)
+
+for n in [1_000, 1_000_000_000, 1_200_000_000]:
+    a = range(n)                        # 0, 1, 2, ... without storing them all
+    print(f"{n:&gt;13,} items, looking for the last one")
+    print("   (low + high) / 2        ", search(a, n - 1, broken))
+    print("   low + (high - low) / 2  ", search(a, n - 1, fixed))</textarea>
+</div>
+<p>The fix finds the same middle without ever making a number bigger than <code>high</code>.</p>
+<p>So was the proof wrong? Its reasoning about the halving was fine. But it took for granted that when a program adds two whole numbers, it gets their sum. That's a spherical cow too, and it looked harmless in the 1980s, when a list of a billion items was, in Bloch's word, “inconceivable.” A proof covers every input, as long as what it assumes is true. Bloch's advice was to do both: “It is not sufficient merely to prove a program correct; you have to test it too.”</p>

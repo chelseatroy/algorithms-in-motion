@@ -52,7 +52,7 @@
       }
     }
     const bad = blocking(hp, sp, match);
-    frames.push({ match: { ...match }, bad, end: true, msg: ['Every place is filled. But:', ...bad.map(([h, s]) => `${h} and ${s} would both rather have each other.`)] });
+    frames.push({ match: { ...match }, bad, end: true, msg: ['Every place is filled. But:', ...bad.flatMap(([h, s]) => [`${h} got ${match[h]}, and likes ${s} better.`, `${s} got ${taken[s]}, and likes ${h} better.`])] });
     const HX = 110, SX = 330, Y0 = 48, DY = 52, py = (i) => Y0 + DY * i;
     const hpos = (h) => [HX, py(H.indexOf(h))], spos = (s) => [SX, py(St.indexOf(s))];
     return {
@@ -79,7 +79,7 @@
         (f.bad || []).forEach(([h, s], i) => link(S, `bad${i}`, [HX + 17, hpos(h)[1]], [SX - 17, spos(s)[1]], 'stroke:var(--s-cur);stroke-width:3;stroke-dasharray:8 5'));
         f.msg.forEach((m, i) => d.text(S, `msg${i}`, 395, 60 + 24 * i, m, { cls: i ? 'v-cap' : 'v-title' }));
         d.text(S, 'k1', 395, 280, '— agreed', { cls: 'v-axis v-txt-blue' });
-        d.text(S, 'k2', 395, 302, '- - - would rather have each other', { cls: 'v-axis v-txt-red' });
+        d.text(S, 'k2', 395, 302, '- - - not matched, but both would switch', { cls: 'v-axis v-txt-red' });
       },
     };
   });
@@ -122,7 +122,7 @@
     const pr = ps.map((p) => P[p].indexOf(match[p]) + 1), rr = Object.keys(R).sort().map((r) => R[r].indexOf(held[r]) + 1);
     steps.push({
       title: `Done after ${count} proposals`,
-      body: `<p>Every ${pName.one} has an offer held, so the held offers become final. No ${pName.one} and ${rName.one} would both rather have each other: that's what <b>stable</b> means, and the next section proves it always comes out that way.</p><p>Look at the ranks each side got. ${pName.cap} got choices ${pr.join(', ')}; ${rName.many} got choices ${rr.join(', ')}. Now switch who proposes, above, and compare.</p>`,
+      body: `<p>Every ${pName.one} has an offer held, so the held offers become final. There's no ${pName.one} and ${rName.one} left who would both drop their matches for each other: that's what <b>stable</b> means, and the next section proves it always comes out that way.</p><p>Look at the ranks each side got. ${pName.cap} got choices ${pr.join(', ')}; ${rName.many} got choices ${rr.join(', ')}. Now switch who proposes, above, and compare.</p>`,
       state: snap({ final: true }),
     });
     return steps;

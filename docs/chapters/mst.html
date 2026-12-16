@@ -1,6 +1,4 @@
 <h1>Minimum Spanning Trees</h1>
-<p class="lede">Connect every point in a network using the least total length of links. There are astronomically many ways to do it, and yet the simplest greedy rule, “take the shortest link that still helps,” always finds the best one. This chapter is about why.</p>
-
 <div class="opener">
 <p>In November 1957, R. C. Prim published a paper in the <i>Bell System Technical Journal</i> about a problem that, he wrote, came up in planning “large-scale communication, distribution and transportation networks,” and also in connection with the rate structure for Bell System leased-line services. He stated it simply: given a set of points, connect them “by a network of direct terminal-to-terminal links having the smallest possible total length.” His example joined Washington and the 48 state capitals.</p>
 <p>A network that connects every point with no loops is a <b>spanning tree</b>. With n points it always has exactly n − 1 links. The obvious way to find the shortest is to try them all. Here it is on six towns, where there are 1,296 different spanning trees:</p>

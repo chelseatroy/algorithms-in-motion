@@ -1,12 +1,10 @@
 <h1>Stable Matching</h1>
-<p class="lede">Pair up two groups, each of which has ranked the other, so that no two people would both rather have each other than the partners they got. Gale and Shapley's algorithm always finds such a pairing, after at most n × n proposals. It also quietly favors whichever side does the proposing.</p>
-
 <div class="opener">
 <p>In the United States in the 1940s, a new doctor's first job was an internship at a hospital. There were more internships than graduates to fill them: in 1950, about 9,300 places for about 6,000 graduates. So hospitals competed for students, and the way they competed was by asking first. A hospital that made its offers before its rivals got the pick of the class. Each year the offers came a little earlier, and by 1944 students were signing up for internships two years before they graduated. Hospitals were hiring students without knowing their grades, and the medical schools found that hunting for internships took over much of the students' final year.</p>
 <p>In 1945 the medical schools tried to stop the race by agreeing not to release transcripts or letters of reference before a fixed date. That stopped offers from coming earlier, but it started a new scramble. A student with an offer from one hospital, who was on the waiting list of a hospital they liked better, wanted to wait as long as possible before answering. Hospitals, worried about being left with nobody, gave less and less time to answer. In 1945 students had ten days. In 1949 the medical schools proposed that offers go out by telegram at 12:01 in the morning of November 15, with answers due by noon, and the hospitals' association turned down even that twelve-hour wait as too long. The 1950 rules forbade following up a telegram with a phone call. Agreements made in a hurry were sometimes broken later.</p>
 <p>Here's that kind of market in miniature. Each hospital makes an offer to the best student it hasn't asked yet, and a student must answer on the spot:</p>
-<div data-walk="reel-scramble" data-caption="Six hospitals (letters) and six students (numbers), each with a ranking of the other side. Offers go out one at a time, in no particular order; a student with no place yet says yes at once. Blue lines are agreements. When every place is filled, the dashed red lines are pairs who would both drop their agreements for each other."></div>
-<p>A pair like that, a hospital and a student who would both rather have each other, is exactly where a hurried agreement gets broken. Here is the same scramble with more students:</p>
+<div data-walk="reel-scramble" data-caption="Six hospitals (letters) and six students (numbers), each with a ranking of the other side. Offers go out one at a time, in no particular order; a student with no place yet says yes at once. Blue lines are agreements. At the end, each dashed red line joins a hospital and a student who did not get each other, but who each like the other better than the match they got."></div>
+<p>Look at one of the dashed red lines. The hospital and the student at its ends are <i>not</i> matched with each other. Each got somebody else, and each likes the other better than who they got. So both have a reason to break their agreements and pair up. That's exactly where a hurried agreement falls apart. Here is the same scramble with more students, counting those pairs:</p>
 <div class="py" data-title="The scramble">
 <textarea class="src">import random
 
@@ -31,7 +29,7 @@ def scramble(n, rnd):
     return hosp, stud, match
 
 def blocking_pairs(hosp, stud, match):
-    """Every (hospital, student) pair who both rank each other above the partner they got."""
+    """Every hospital and student who are NOT matched, but who each rank the other above the match they got."""
     n = len(hosp)
     rank = [{h: k for k, h in enumerate(stud[s])} for s in range(n)]
     taken = {s: h for h, s in match.items()}
@@ -49,10 +47,10 @@ for n in [10, 100, 400]:
     hosp, stud, match = scramble(n, rnd)
     pairs = blocking_pairs(hosp, stud, match)
     unhappy = len({s for h, s in pairs})
-    print(f"{n:&gt;4} students: {len(pairs):&gt;6,} pairs who'd rather have each other; "
+    print(f"{n:&gt;4} students: {len(pairs):&gt;6,} unmatched pairs who'd both switch to each other; "
           f"{unhappy} students ({unhappy / n:.0%}) are in at least one")</textarea>
 </div>
-<p>With a hundred students or more, most of them end up in at least one pair like that. Is there always some way to pair everyone so that no hospital and student would both rather have each other? And if there is, how could it be found?</p>
+<p>With a hundred students or more, most of them end up in at least one pair like that. Is there always some way to match everyone that leaves no pair like that, so that nobody has both a reason to break an agreement and someone to break it with? And if there is, how could it be found?</p>
 <p class="source">Sources: Alvin E. Roth, “<a href="https://doi.org/10.1086/261272">The Evolution of the Labor Market for Medical Interns and Residents: A Case Study in Game Theory</a>,” <i>Journal of Political Economy</i> 92(6), 1984 (<a href="https://web.stanford.edu/~alroth/evolut.html">Roth's own copy</a>), for the 1945 agreement, the ten days, the 1949 telegrams and the rejected twelve hours, the 1950 telephone rule, and the 9,300 places for 6,000 graduates; Alvin E. Roth, “<a href="https://web.stanford.edu/~alroth/jama.html">The NRMP as a Labor Market</a>,” <i>JAMA</i>, 1996, for “two years in advance of graduation” by 1944, and the “hasty agreements which were later sometimes not honored.”</p>
 </div>
 
@@ -67,7 +65,7 @@ for n in [10, 100, 400]:
   </ul>
 </div>
 
-<h2>Stable: no pair would rather have each other</h2>
+<h2>Stable: nobody to switch to</h2>
 <p>There are n hospitals, each with one place, and n students. Every hospital ranks every student, and every student ranks every hospital. A <b>matching</b> pairs each hospital with one student. A hospital h and a student s <b>block</b> a matching if they aren't paired with each other, but h ranks s above the student it got, and s ranks h above the hospital it got. A matching with no blocking pair is <b>stable</b>: nobody can do better by breaking it, because anyone they'd rather have would rather keep what they've got.</p>
 <div class="note">
 <p><b>How to read the notation in this chapter.</b></p>
@@ -88,7 +86,14 @@ for n in [10, 100, 400]:
 <p>Checking every possible matching for blocking pairs would work for six hospitals, which have 720 matchings. It doesn't work for six thousand, because there are n! (“n factorial”, 1 × 2 × ⋯ × n) matchings. That's a number with more than 20,000 digits.</p>
 
 <h2>Gale–Shapley: propose, hold, trade up</h2>
-<p>David Gale and Lloyd Shapley published a method in 1962. One side proposes; here, the hospitals. Every hospital without an offer being held proposes to the best student it hasn't asked yet. A student <i>holds</i> the best offer it has had so far and turns the others down. Holding isn't saying yes: if a better offer comes, the student trades up and lets the held one go, and that hospital goes back to proposing. When every hospital has an offer being held, the held offers become final.</p>
+<p>David Gale and Lloyd Shapley published a method in 1962. One side proposes; in this case, the hospitals propose.</p>
+<ol>
+  <li>Hospitals propose, each starting with the student at the top of its list.</li>
+  <li>Each student <i>holds</i> the best offer they've had so far, and turns the others down.</li>
+  <li>Meanwhile, any hospital that doesn't have an offer being held proposes to the best student it hasn't asked yet.</li>
+</ol>
+<p>Steps 2 and 3 repeat until every hospital has an offer being held. Then the held offers become final.</p>
+<p>Holding isn't saying yes. If a better offer comes, the student trades up and lets the held one go, and that hospital goes back to proposing.</p>
 <div data-walk="gale-shapley"></div>
 <pre class="code">while some hospital h has no offer held:
     s = the best student on h's list that h hasn't asked yet
@@ -164,7 +169,7 @@ print(f"\n{markets} random markets: {several} had more than one stable matching 
 <p>That's the answer to the opening's question. A stable matching always exists, and proposals and held offers find one, with nobody forced to answer in twelve hours.</p>
 <p>The medical market had found its way there before the theorem. Reports by Mullin in 1950 and by Mullin and Stalnaker in 1951 proposed that, instead of offers and deadlines, students and hospitals send their rankings to one central office, which would work out the matching. A trial run for 1950–51 wasn't used to make the real matches. Students objected that it could hurt anyone who listed a long-shot hospital first, so the method was changed, and the new one was used, voluntarily, for the internships of 1951–52. In its first years more than 95% of the eligible students and hospitals took part. From 1953 it was called the National Intern Matching Program, and later the National Resident Matching Program.</p>
 <p>Gale and Shapley, at Brown University and the RAND Corporation, published their algorithm ten years later, in a paper called “College Admissions and the Stability of Marriage.” In 1984 the economist Alvin Roth worked out that the medical match produced stable matchings, by a method largely based on the version where hospitals propose: in his words, “better for the hospitals and worse for the students.” The match was later redesigned, and Roth and Elliott Peranson described the new version, by then filling about 20,000 jobs a year, in 1999.</p>
-<p>The record leaves the people who designed the 1950s method mostly out of the story. The reports that proposed it carry Mullin's and Stalnaker's names, but Roth's history doesn't say who worked out the algorithm itself, and its details, he notes, “were not widely disseminated.” I haven't found more yet.</p>
+<p>The record leaves the people who designed the 1950s method mostly out of the story. The reports that proposed it carry Mullin's and Stalnaker's names, but Roth's history doesn't say who worked out the algorithm itself, and its details, he notes, “were not widely disseminated.”</p>
 <p class="source">Sources: Roth 1984 and 1996 (above), for the trial run, the student objections, the 1951–52 start, the 95%, the program's names, stability, and the hospital-proposing version; D. Gale and L. S. Shapley, “<a href="https://doi.org/10.1080/00029890.1962.11989827">College Admissions and the Stability of Marriage</a>,” <i>The American Mathematical Monthly</i> 69(1), 1962 (affiliations from its Crossref record); Alvin E. Roth and Elliott Peranson, “<a href="https://www.nber.org/papers/w6963">The Redesign of the Matching Market for American Physicians</a>,” NBER Working Paper 6963, 1999, published in the <i>American Economic Review</i> 89(4), 1999.</p>
 
 <h2>Your turn: Gale–Shapley</h2>

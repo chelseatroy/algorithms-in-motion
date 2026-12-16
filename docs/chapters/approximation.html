@@ -1,6 +1,4 @@
 <h1>Approximation Algorithms</h1>
-<p class="lede"><a href="#np-completeness">NP-Completeness</a> showed that for many problems nobody knows a fast method that always finds the best answer. This chapter's methods are fast and settle for close: each comes with a proof that its answer is never worse than some fixed factor, such as twice the best. The trick is that the proof never needs the best answer itself, only a bound the best answer can't beat.</p>
-
 <div class="opener">
 <p>In 1966, Ron Graham at Bell Telephone Laboratories wrote about computers built from several identical processors working in parallel. “It is generally true,” he wrote, “that a set of tasks may be processed in less time by following this type of multiprocessing.” Bell Labs engineers were writing about how to control such machines. A natural rule hands out the work. Keep a list of the tasks in some order; some tasks must wait for others to finish; whenever a processor is free, it takes the first task on the list that's ready to start.</p>
 <p>But “it is known,” Graham wrote, “that in multiprocessing systems composed of many identical processing units operating in parallel, certain timing anomalies may occur; e.g., an increase in the number of processing units can cause an increase in the total length of time needed to process a fixed set of tasks.” He credited the first examples to P. Richards, in a 1960 report, and thanked G. K. Manacher, “who originally brought these questions to my attention.” Here is such an anomaly, run with the rule above:</p>
@@ -37,7 +35,7 @@
 </div>
 
 <h2>Compare with what the best can't beat</h2>
-<p>Finding the best schedule is NP-hard, so there's no hope of computing ω₀ to compare with. But two things are certain about it, at least when the tasks don't wait on each other. The best schedule can't finish before the work is spread evenly, and it can't finish before the longest task does:</p>
+<p>Finding the best schedule is NP-hard: as <a href="#np-completeness">NP-Completeness</a> explains, nobody knows a fast method that always finds it. So there's no hope of computing ω₀ to compare with. But two things are certain about it, at least when the tasks don't wait on each other. The best schedule can't finish before the work is spread evenly, and it can't finish before the longest task does:</p>
 \[ \omega_0 \;\ge\; \frac{1}{m}\sum_j t_j \qquad\text{and}\qquad \omega_0 \;\ge\; \max_j t_j \]
 <p class="say-it"><b>Say it:</b> “omega nought is at least one over m times the sum over j of t j, and at least the max over j of t j.”</p>
 <pre class="code">best &gt;= sum(times) / m and best &gt;= max(times)</pre>
