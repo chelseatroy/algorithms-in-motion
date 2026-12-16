@@ -6,7 +6,7 @@
 //   A field left out counts as 0.
 const SLICES = [
   // key: slice, part: the book's part (1-based) whose opening page zooms to it, title, three short theme lines
-  { key: 'proof', part: 1, read: 'reasoning', title: 'Proving it right', theme: ['A proof, a test,', 'and a bug that', 'got past both'] },
+  { key: 'proof', part: 1, read: 'reasoning', title: 'Foundations', theme: ['Is it right, how long', 'will it take, and how', 'could you know?'] },
   { key: 'multiplication', part: 2, read: 'divide-and-conquer', title: 'Multiplying', theme: ['Fewer than n² digit', 'multiplications, by', 'splitting in halves'] },
   { key: 'codes', part: 2, read: 'greedy', title: 'Short codes', theme: ['Fewer digits for', 'common letters,', 'from the bottom up'] },
   { key: 'sorting', part: 2, read: 'sorting', title: 'Sorting', theme: ['Pivots, pockets,', 'and the limit on', 'comparing'] },
@@ -30,6 +30,12 @@ const SLICES = [
 
 const RAW_EVENTS = [
   // Openers added 2026-12-16
+  { year: '1883', event: 'The Tower of Hanoi', people: 'Édouard Lucas, as “Professor N. Claus of Siam”', place: 'Paris', state: 0, corp: 0, people_pow: 1, chapter: 'proof', read: 'recursion',
+    description: 'A puzzle sold with a made-up professor and a made-up legend, and an instruction sheet that gave the exact number of moves for 64 disks: 18,446,744,073,709,551,615.', source: 'https://www.cs.wm.edu/~pkstoc/page_1.html' },
+  { year: '1999', event: 'Cheating at online poker', people: 'Brad Arkin, Frank Hill, Scott Marks, Matt Schmid and Thomas John Walls', place: 'Reliable Software Technologies', state: 0, corp: 1, people_pow: 0, chapter: 'proof', read: 'math',
+    description: 'A cardroom’s shuffle was published to show it was fair. Five programmers showed that five cards were enough to work out the whole deck.', source: 'http://web.archive.org/web/2012/http://www.cigital.com/papers/download/developer_gambling.php' },
+  { year: '2021', event: 'A six-minute loading screen', people: 't0st', place: 'Grand Theft Auto Online', state: 0, corp: 0, people_pow: 1, chapter: 'proof', read: 'costs',
+    description: 'A player found two hidden loops in the game’s loading code, and cut the wait from six minutes to under two.', source: 'https://nee.lv/2021/02/28/How-I-cut-GTA-Online-loading-times-by-70/' },
   { year: '2006', event: 'The bug in a proven binary search', people: 'Joshua Bloch; Jon Bentley', place: 'Google', state: 0, corp: 1, people_pow: 0, chapter: 'proof', read: 'reasoning',
     description: 'Java’s binary search broke on lists of more than about a billion items, after some nine years in use. A textbook version, proved correct and tested, had the same bug.', source: 'https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/' },
   { year: '1976', event: 'diff', people: 'James Hunt and Doug McIlroy; key idea by Harold Stone; earlier programs by Steve Johnson and Mike Lesk', place: 'Bell Labs, New Jersey', state: 0, corp: 1, people_pow: 0, chapter: 'comparing', read: 'dynamic-programming',

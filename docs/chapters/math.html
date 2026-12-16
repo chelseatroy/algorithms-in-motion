@@ -1,0 +1,251 @@
+<h1>The Math You'll Need</h1>
+<div class="opener">
+<p>In 1999, people were already playing poker on the internet for real money, and they had a reasonable worry. Nobody could see the cards being shuffled. So the company that made the software for PlanetPoker, an online cardroom, published its shuffling program, to show that the game was fair.</p>
+<p>Five programmers read it: Brad Arkin, Frank Hill, Scott Marks, Matt Schmid and Thomas John Walls. They played poker, and they worked at Reliable Software Technologies, a company that looked for security holes in software. The program went through the deck one card at a time, and swapped each card with a card from anywhere in the deck. It sounds fair. Here's every way that can go with a deck of three cards:</p>
+<div data-walk="reel-shuffle" data-caption="There are 3 places to swap with, 3 times over, so 27 equally likely ways for the shuffle to go. Each one ends in one of the six possible orders. In a fair shuffle, every order would be equally likely."></div>
+<p>Three of the orders come up more often than the other three, and the problem doesn't go away with 52 cards. A player who knew which hands were more likely would have an edge.</p>
+<p>That was the small problem. The five of them found a bigger one, and wrote a program to show it. They typed in five cards: the two in their own hand and the first three dealt face up on the table. In less than a second, the program named every other card in the deck. It knew what everyone was holding, and who was going to win.</p>
+<p>A deck of cards can be in more orders than there are atoms in the Earth. How could five cards be enough to find the right one?</p>
+<p class="source">Source: Brad Arkin, Frank Hill, Scott Marks, Matt Schmid and Thomas John Walls, “<a href="http://web.archive.org/web/2012/http://www.cigital.com/papers/download/developer_gambling.php">How We Learned to Cheat at Online Poker: A Study in Software Security</a>,” 1999. The published program also had an off-by-one mistake, which the animation leaves out. The company, ASF Software, changed its shuffle after they got in touch.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Count orders, choices and pairs without listing them.</li>
+    <li>Say what a logarithm is, in terms of halving, and use it to tell how many bits something needs.</li>
+    <li>Recognise the three sums that turn up most often in running times.</li>
+    <li>Work out an average over random choices by adding up small, easy averages.</li>
+    <li>Read, and say out loud, the notation: \(n!\), \(n^k\), \(\log_2 n\), \(\sum\) and \(E[X]\).</li>
+  </ul>
+</div>
+<p>You don't have to learn this chapter by heart before going on. Later chapters link back here when they use something from it.</p>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(n!\)</td><td>“n factorial”</td><td>n × (n − 1) × ⋯ × 2 × 1. <code>math.factorial(n)</code>. The exclamation mark isn't shouting.</td></tr>
+    <tr><td>\(n^k\)</td><td>“n to the k”</td><td>n multiplied by itself k times. <code>n ** k</code>.</td></tr>
+    <tr><td>\(\log_2 n\)</td><td>“log base 2 of n”</td><td>How many times you can halve n before you reach 1. <code>math.log2(n)</code>.</td></tr>
+    <tr><td>\(\approx\)</td><td>“is about”</td><td>Close to, but not exactly equal.</td></tr>
+    <tr><td>\(\sum_{i=1}^{n} i\)</td><td>“the sum, for i from 1 to n, of i”</td><td>1 + 2 + ⋯ + n. A loop that adds: <code>sum(i for i in range(1, n + 1))</code>. Σ is the capital Greek letter sigma, for “sum.”</td></tr>
+    <tr><td>\(P(A)\)</td><td>“the probability of A”</td><td>How often A happens, as a fraction: 0 is never and 1 is always.</td></tr>
+    <tr><td>\(E[X]\)</td><td>“the expected value of X”</td><td>The average of X over all the random choices. The letter is for “expected.”</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Counting without listing</h2>
+<p>Almost all counting in this book comes from one rule. <b>If you make one choice and then another, multiply the number of options.</b> The first card in a deck of three can be any of 3. Whichever it is, 2 are left for the second place, and then 1:</p>
+<div data-walk="fig-orders" data-caption="3 × 2 × 1 = 6 orders. The second choice has two options whatever the first one was, so each branch splits the same way."></div>
+<ul>
+  <li><b>Orders of n things: \(n!\).</b> Each choice uses something up. For 4 cards it's 4 × 3 × 2 × 1 = 24, and for 10 it's 3,628,800.</li>
+  <li><b>k choices that don't use anything up: \(n^k\).</b> Each has all n options. The published shuffle picks one of 3 places, 3 times: \(3^3 = 27\).</li>
+  <li><b>Yes or no for each of n things: \(2^n\).</b> That's how many ways there are to pick some of them, including all and none.</li>
+  <li><b>Pairs from n things: \(n \times (n-1) \div 2\).</b> There are n choices for one and n − 1 for the other. That counts each pair twice, as A with B and as B with A, so halve it. It's the staircase from <a href="#reasoning">Reasoning About Algorithms</a>.</li>
+</ul>
+<p>That's enough to see why the published shuffle can't be fair. It has 27 equally likely ways to go, and they land on 6 orders. For the orders to be equally likely, each would need 27 ÷ 6 = 4½ of them. No tuning can fix that.</p>
+<div class="predict" data-key="fair">
+  <p>Here's a small change. Swap card 1 with any of the 3 places. Then swap card 2 with place 2 or 3 only. Card 3 stays put. How many ways can this one go, and could it be fair?</p>
+  <div class="reveal"><p><b>3 × 2 = 6 ways, one for each order.</b> So it's fair. Each place gets filled from the cards that haven't been placed yet, just as in the tree above. For a full deck it has exactly 52! ways to go. The five programmers recommended this shuffle in their article, and you'll write it at the end of the chapter.</p></div>
+</div>
+
+<h2>Logarithms: how many halvings</h2>
+<p>\(\log_2 n\) is the number of times you can halve n before you get down to 1.</p>
+<div data-walk="fig-halving" data-caption="Six halvings take 64 down to 1, so log₂ 64 = 6. Read from the bottom up, it's six doublings: 2 × 2 × 2 × 2 × 2 × 2 = 64."></div>
+<p>So a logarithm undoes a power. \(2^6 = 64\) and \(\log_2 64 = 6\) are the same fact. What matters most about it is how slowly it grows:</p>
+<div class="py" data-title="Logarithms grow slowly">
+<textarea class="src">import math
+for n in [2, 16, 1000, 1_000_000, 1_000_000_000, 10**80]:
+    print(f"log2 of {n:>25,} is {math.log2(n):>6.1f}" if n < 10**20 else f"log2 of a 1 with 80 zeros     is {math.log2(n):>6.1f}")</textarea>
+</div>
+<p>Any algorithm that throws away half of what's left at each step takes about \(\log_2 n\) steps, like the <a href="#reasoning">binary search</a> that found one number in a billion with 30 looks. Three rules cover nearly everything else:</p>
+<ul>
+  <li><b>\(\log_2 (a \times b) = \log_2 a + \log_2 b\).</b> Halve your way through a, then through b. For example, 8 × 4 = 32, and 3 + 2 = 5.</li>
+  <li><b>\(\log_2 (n^k) = k \times \log_2 n\).</b> That's the first rule, k times over. For example, \(8^2 = 64\), and 2 × 3 = 6.</li>
+  <li><b>Other bases only multiply.</b> \(\log_{10} n\) counts how many times you can divide by 10. It's always \(\log_2 n\) divided by about 3.32. Big-O ignores multipliers, so \(O(\log n)\) doesn't say which base.</li>
+</ul>
+<p>Logarithms also tell you how much writing it takes to name something. One <b>bit</b>, a 0 or a 1, picks between 2 things. Each extra bit doubles how many you can tell apart, so to name one thing out of n takes about \(\log_2 n\) bits. To name one order of a deck out of \(52!\) takes 226.</p>
+<p>The shuffling program didn't have 226 bits. It got its random choices from a formula that starts with one number, called a <b>seed</b>. The same seed always gives the same choices, and so the same deck. The seed was 32 bits long, so there were at most \(2^{32}\) decks, about 4 billion. And the program took its seed from the clock: the number of milliseconds since midnight. There are only 86,400,000 milliseconds in a day. Then the five programmers matched their clock to the cardroom's, and that left about 200,000.</p>
+<div data-walk="fig-bits" data-caption="How many bits it takes to say which deck it is. Every bit you take away halves the number of decks, and getting from 226 bits to about 18 takes away 208 of them."></div>
+
+<h2>Three sums that keep coming back</h2>
+<p><b>Adding up 1 to n.</b> A loop inside a loop often does 1 step, then 2, then 3, up to n. Pair the biggest with the smallest, as in <a href="#reasoning">the staircase</a>, and every pair adds up to n + 1:</p>
+\[ \sum_{i=1}^{n} i \;=\; 1 + 2 + \cdots + n \;=\; \frac{n \times (n + 1)}{2} \]
+<p class="say-it"><b>Say it:</b> “The sum, for i from 1 to n, of i, is n times n plus 1, over 2.” For 1 to 10 it's 10 × 11 ÷ 2 = 55. It grows like \(n^2\).</p>
+<p><b>Doubling.</b> 1 + 2 + 4 + 8 + ⋯, up to some last number. The total is always twice the last number, minus 1: 1 + 2 + 4 + 8 = 15. These are the tower's moves in <a href="#recursion">Recursion and Induction</a>, and the copies in <a href="#costs">What Basic Operations Cost</a>. Run it backwards and you get the version that turns up most:</p>
+<div data-walk="fig-halves" data-caption="Start with a strip of length n, add half as much, then half of that, and so on. Each piece covers half of the gap that's left, so the total gets close to 2 × n and never passes it."></div>
+\[ n + \frac{n}{2} + \frac{n}{4} + \frac{n}{8} + \cdots \;<\; 2 \times n \]
+<p class="say-it"><b>Say it:</b> “n, plus n over 2, plus n over 4, plus n over 8, and so on, is less than 2 times n.” If each round does half the work of the round before, all the rounds together cost less than two of the first one.</p>
+<p><b>One over each number.</b> 1 + ½ + ⅓ + ¼ + ⋯ + 1/n keeps growing, but as slowly as a logarithm. It's called the <b>harmonic sum</b>, and it's how <a href="#randomized">Randomized Algorithms</a> works out quicksort's average.</p>
+<div class="py" data-title="Three sums">
+<textarea class="src">import math
+print(f"{'n':>9}  {'1 to n':>15}  {'n + n/2 + n/4 ...':>18}  {'1 + 1/2 + ... + 1/n':>20}  {'log2 n':>7}")
+for n in [16, 1024, 1_048_576]:
+    up = sum(range(1, n + 1))
+    half, k = 0, n
+    while k:
+        half += k
+        k //= 2
+    harmonic = sum(1 / i for i in range(1, n + 1))
+    print(f"{n:>9,}  {up:>15,}  {half:>18,}  {harmonic:>20.2f}  {math.log2(n):>7.0f}")</textarea>
+</div>
+
+<h2>Averages over random choices</h2>
+<p>When every outcome is equally likely, the <b>probability</b> of something is the number of outcomes where it happens, divided by the number of outcomes. The published shuffle ends in 231 in 5 ways out of 27, so the probability is 5/27, about 0.19. In a fair shuffle it's 1/6, about 0.17.</p>
+<p>The <b>expected value</b> of something is its average over all the outcomes. For one roll of a die, it's (1 + 2 + 3 + 4 + 5 + 6) ÷ 6 = 3.5. You never roll a 3.5. It's where the average settles if you keep rolling.</p>
+<div class="predict" data-key="fixed">
+  <p>Shuffle a deck fairly. Some cards may end up in exactly the place they started. How many, on average, for a deck of 4 cards? And for 52?</p>
+  <div class="reveal"><p><b>One. And one.</b> It's one for a deck of any size.</p>
+  <div data-walk="fig-fixed" data-caption="Every order of four cards, with the cards that are in their starting place in green. Some orders have none, and one has four. There are 24 green cards in 24 orders."></div></div>
+</div>
+<p>Listing all the orders won't work for 52 cards. Here's the way that does. Look at one card. It's equally likely to end up in any of the n places, so it lands in its own place with probability 1/n. On average, then, it adds 1/n to the count. There are n cards, so the whole deck adds n × 1/n = 1.</p>
+<p>That step, adding up the averages of the parts, always works:</p>
+\[ E[X + Y] = E[X] + E[Y] \]
+<p class="say-it"><b>Say it:</b> “The expected value of X plus Y is the expected value of X, plus the expected value of Y.” It's called <b>linearity of expectation</b>.</p>
+<p>It works even when the parts affect each other, as they do here. If 51 cards are in their own places, the last one has to be as well, and the averages still add. That's why it's the tool you'll see most in this book: break a count into small pieces, find the average of each, and add.</p>
+<p><b>How long until it happens?</b> If something happens with probability p on each try, it takes 1/p tries on average. Rolling a six takes 6 rolls on average. Flipping heads takes 2 flips.</p>
+<div class="py" data-title="Check both averages">
+<textarea class="src">import random
+rnd = random.Random(52)
+
+for n in [4, 10, 52]:
+    stayed, runs = 0, 5000
+    for _ in range(runs):
+        deck = list(range(n))
+        rnd.shuffle(deck)
+        stayed += sum(card == place for place, card in enumerate(deck))
+    print(f"{n:>2} cards: {stayed / runs:.2f} in their own place, on average")
+
+rolls, sixes = 0, 20_000
+for _ in range(sixes):
+    rolls += 1
+    while rnd.randint(1, 6) != 6:
+        rolls += 1
+print(f"rolls to get a six: {rolls / sixes:.2f}, on average")</textarea>
+</div>
+
+<div class="quiz">
+  <div class="q"><p>A program puts 1,000 names into 1,000 boxes, each in a box picked at random. On average, how many names share a box with your name?</p></div>
+  <div class="opts">
+    <button class="opt" data-why="There are as many boxes as names, but they're picked at random, so some boxes get several names and some get none.">0, because there's a box for everyone.</button>
+    <button class="opt" data-right data-why="Each of the other 999 names lands in your box with probability 1/1,000, so each adds 1/1,000 on average. Add them up: 999 ÷ 1,000. This is the whole argument for why a hash table's lookups are fast.">Just under 1.</button>
+    <button class="opt" data-why="That's the number of pairs you'd expect to share a box, over all the names. The question is only about yours.">About 500.</button>
+  </div>
+</div>
+
+<h2>Back to the poker table</h2>
+<p>Five cards, in order, can come up in 52 × 51 × 50 × 49 × 48 ways, by the multiplying rule. That's 311,875,200. After matching the clocks, there were only about 200,000 seeds to try. One of them is the right one. Each wrong one has about a 1 in 311,875,200 chance of dealing the same five cards. Add up those averages, and the number of wrong seeds that fit is</p>
+\[ \frac{200{,}000}{311{,}875{,}200} \approx 0.0006 \]
+<p class="say-it"><b>Say it:</b> “Two hundred thousand over three hundred and eleven million, and so on, is about zero point zero zero zero six.” So if a seed fits, it's almost certainly the right one, and the seed gives you the whole deck.</p>
+<p>Here's the same attack on a made-up dealer. It shuffles the fair way, so every order would be possible with good enough random numbers. Only the seed is weak:</p>
+<div class="py" data-title="Five cards are enough">
+<textarea class="src">import random
+
+NAMES = [rank + suit for suit in "♠♥♦♣" for rank in "A23456789TJQK"]
+
+def deal(seed, how_many):
+    """The first how_many cards of the deck this seed gives. The same seed always gives the same deck."""
+    deck, x = list(range(52)), seed
+    for i in range(how_many):
+        x = (x * 134775813 + 1) % 2**32           # the next "random" number, worked out from the last
+        x ^= x >> 15
+        j = i + x % (52 - i)                      # a place from i onward: the fair way to swap
+        deck[i], deck[j] = deck[j], deck[i]
+    return deck[:how_many]
+
+noon = 12 * 60 * 60 * 1000                        # milliseconds since midnight
+secret = noon + random.randrange(200_000)         # the dealer's clock, when the cards were shuffled
+seen = deal(secret, 5)
+print("The five cards we can see:", *[NAMES[c] for c in seen])
+
+fits = [s for s in range(noon, noon + 200_000)
+        if deal(s, 1) == seen[:1] and deal(s, 5) == seen]
+print(f"Seeds that deal those five: {len(fits)} out of 200,000")
+print("The next ten cards, we think: ", *[NAMES[c] for c in deal(fits[0], 15)[5:]])
+print("The next ten cards, really:   ", *[NAMES[c] for c in deal(secret, 15)[5:]])</textarea>
+</div>
+<p>The deck could have been in any of 52! orders. But the dealer could only ever produce 200,000 of them, and what matters is how many choices were really made. For a fair game you need both: a shuffle that can reach every order equally often, and random numbers that nobody else can guess.</p>
+
+<h2>Your turn: a fair shuffle</h2>
+<p>Write <code>shuffle(deck, pick)</code>, which shuffles the list <code>deck</code> in place. For random numbers, call <code>pick(lo, hi)</code>. It returns a whole number from lo to hi, including both, each equally likely.</p>
+<p>The tests don't shuffle many times and hope. They go through every value that <code>pick</code> could return, and work out the exact probability of every order.</p>
+<div class="py exercise" data-title="Your turn: shuffle">
+<textarea class="src">import random
+
+def shuffle(deck, pick):
+    """Shuffle deck in place, so that every order is equally likely.
+    pick(lo, hi) returns a random whole number from lo to hi, including both ends."""
+    # Your code here
+
+cards = ["A", "B", "C", "D"]
+shuffle(cards, random.randint)
+print(cards)</textarea>
+<pre class="tests">from fractions import Fraction
+from itertools import permutations
+from booktest import fail
+
+def outcomes(n):
+    """The exact probability of each final order, found by following every value pick could return."""
+    prob, todo = {}, [[]]
+    while todo:
+        script = todo.pop()
+        used, weight, branched = 0, Fraction(1), False
+        def pick(lo, hi):
+            nonlocal used, weight, branched
+            if not (isinstance(lo, int) and isinstance(hi, int)) or hi < lo:
+                fail(f"Your code called pick({lo!r}, {hi!r}). It needs two whole numbers, the smaller one first.")
+            if used >= 12:
+                fail(f"Your code called pick more than 12 times to shuffle {n} cards, and the tests stopped it. "
+                     "One call for each card is enough.")
+            if used == len(script):
+                todo.extend(script + [v] for v in range(lo + 1, hi + 1))
+                script.append(lo)
+            value = script[used]
+            used += 1
+            weight /= hi - lo + 1
+            return value
+        deck = list("ABCD"[:n])
+        try:
+            result = shuffle(deck, pick)
+        except IndexError:
+            fail("Your code used a position that isn't in the deck (an IndexError). Positions go from 0 to "
+                 "len(deck) - 1, and pick(lo, hi) can return hi itself.")
+        if isinstance(result, list) and result != deck:
+            fail("Your code returned a new list and left deck as it was. Change deck itself: "
+                 "deck[i], deck[j] = deck[j], deck[i], or deck[:] = your new list.")
+        if sorted(deck) != list("ABCD"[:n]):
+            fail(f"After shuffling {n} cards, the deck was {deck}. It should have the same cards, each exactly once.")
+        order = "".join(deck)
+        prob[order] = prob.get(order, 0) + weight
+        if len(prob) == 1 and used == 0 and n > 1:
+            fail("Your code never called pick, so it always gives the same order.")
+    return prob
+
+for n in [1, 2, 3, 4]:
+    prob = outcomes(n)
+    orders = ["".join(p) for p in permutations("ABCD"[:n])]
+    want = Fraction(1, len(orders))
+    for o in orders:
+        if prob.get(o, 0) != want:
+            got = prob.get(o, Fraction(0))
+            fail(f"With {n} cards, your shuffle gives {o} with probability {got} (about {float(got):.3f}). "
+                 f"It should be {want} (about {float(want):.3f}), the same as every other order.\n\n"
+                 "Is each place filled only from the cards that haven't been placed yet? For place i, "
+                 "that means swapping with a place from i onward.")
+print("All tests passed: for 2, 3 and 4 cards, every order has exactly the same probability.")</pre>
+<pre class="solution">
+import random
+
+def shuffle(deck, pick):
+    """Shuffle deck in place, so that every order is equally likely.
+    pick(lo, hi) returns a random whole number from lo to hi, including both ends."""
+    for i in range(len(deck) - 1):
+        j = pick(i, len(deck) - 1)              # a card that hasn't been placed yet
+        deck[i], deck[j] = deck[j], deck[i]
+
+cards = ["A", "B", "C", "D"]
+shuffle(cards, random.randint)
+print(cards)</pre>
+</div>

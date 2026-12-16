@@ -40,7 +40,7 @@ for n in [4, 6, 8, 10]:
 </div>
 
 <h2>The problem with plain recursion</h2>
-<p>The opening's function is slow for a reason that shows up more clearly in a smaller one. In the Fibonacci numbers, each number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, … Written as a formula, \(F(n) = F(n-1) + F(n-2)\) (say "F of n equals F of n minus 1 plus F of n minus 2"), starting from \(F(0)=0\) and \(F(1)=1\). That definition translates straight into a recursive function, and the function is correct. It is also astonishingly slow.</p>
+<p>The opening's function is slow for a reason that shows up more clearly in a smaller one. In the Fibonacci numbers, each number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, … Written as a formula, \(F(n) = F(n-1) + F(n-2)\) (say "F of n equals F of n minus 1 plus F of n minus 2"), starting from \(F(0)=0\) and \(F(1)=1\). That definition translates straight into a <a href="#recursion">recursive function</a>, and the function is correct. It is also astonishingly slow.</p>
 
 <div class="predict" data-key="fib-calls">
   <p>How many times does the naive recursive <code>fib</code> get called to compute <code>fib(30)</code>? A hundred? A thousand? A million? Commit to an order of magnitude, then run the cell below.</p>

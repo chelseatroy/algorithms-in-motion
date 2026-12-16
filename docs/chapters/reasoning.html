@@ -292,7 +292,7 @@ def binary_search(a, target):
 print(binary_search([2, 3, 5, 7, 11, 13, 17], 11))</pre>
 </div>
 
-<p>Each pass halves the range, so a list of a million items needs at most about 20 passes, because \(2^{20}\) is about a million. That's \(O(\log n)\), the slow-growing friend that will show up in heaps, balanced trees and divide-and-conquer.</p>
+<p>Each pass halves the range, so a list of a million items needs at most about 20 passes, because \(2^{20}\) is about a million. That's \(O(\log n)\) (<a href="#math">The Math You'll Need</a> has more on logarithms), the slow-growing friend that will show up in heaps, balanced trees and divide-and-conquer.</p>
 
 <h3>What the proof missed</h3>
 <p>Back to the binary search in Java's library. The bug is in the line that finds the middle: <code>int mid = (low + high) / 2;</code>. The halving is right, and the invariant holds. But a Java <code>int</code> can't hold a number bigger than \(2^{31} - 1\), which is 2,147,483,647. In a list of more than about a billion items, <code>low + high</code> can go past that. When it does, the sum wraps around to a negative number, and the program looks for an item at a negative position and crashes.</p>

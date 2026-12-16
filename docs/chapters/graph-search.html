@@ -82,7 +82,7 @@ for v in graph["a"]:    # a's neighbors, in the order they're stored
 <p>A search that looks at each node's list once reads every edge's two entries once each, and does a little work per node: O(V + E) in all. That's as fast as a search can be, since it has to look at the graph at least once.</p>
 
 <h2>Breadth-first search: ring by ring</h2>
-<p>The left-hand search in the opening is <b>breadth-first search</b>, or BFS. It keeps the nodes it has seen but not yet explored in a <b>queue</b>, first in, first out. Depth-first search, the right-hand one, comes later in this chapter; the select box shows it on the same graph.</p>
+<p>The left-hand search in the opening is <b>breadth-first search</b>, or BFS. It keeps the nodes it has seen but not yet explored in a <b>queue</b>, first in, first out (<a href="#costs">What Basic Operations Cost</a> compares queues and stacks). Depth-first search, the right-hand one, comes later in this chapter; the select box shows it on the same graph.</p>
 <div data-walk="bfs-dfs"></div>
 <p>Why does BFS find the fewest links? Because the queue never mixes up distances. It starts with s alone, at distance 0. Taking a node at distance d off the front only ever adds nodes at distance d + 1 to the back. So the queue always holds some nodes at one distance followed by some at the next, and the nodes come off it in order of distance: all of ring 1, then all of ring 2, and so on. When a node is first seen, it's reached from the nearest possible ring, so the distance it gets is the true one, \(\delta(s, v)\). Seeing it again later can only come from a ring as far out or farther, which is why BFS skips it.</p>
 <p>Here's the opening's ring picture again, with BFS's own words: the circles are the queue's distances.</p>

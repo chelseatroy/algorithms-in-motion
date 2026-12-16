@@ -1,0 +1,259 @@
+<h1>Recursion and Induction</h1>
+<div class="opener">
+<p>In 1883, a puzzle went on sale in the bookshops and novelty shops of Paris. It was a tower of eight wooden disks on a peg, biggest at the bottom, with two empty pegs beside it. Move the tower to another peg, one disk at a time, and never put a disk on top of a smaller one. The box said it had been brought back from Tonkin, in what's now Vietnam, by a Professor N. Claus of Siam.</p>
+<div data-walk="reel-hanoi" data-caption="A tower of four disks, moved from peg 1 to peg 2. Red is the disk that just moved."></div>
+<p>There was no Professor Claus. The name is an anagram of Lucas d'Amiens: Édouard Lucas, from Amiens, a mathematics teacher at a Paris high school who sold games to get people interested in mathematics. He made up the rest to match, including an “old Indian legend” in which priests are moving a tower of 64 gold disks. When they finish, “that will be the end of the world!”</p>
+<p>The instruction sheet offered a prize, too: “ten thousand francs, of a hundred thousand francs, of a million francs, and more” to anyone who moved a 64-disk tower by hand. Lucas's money was safe. The sheet said exactly how many moves it would take: 18,446,744,073,709,551,615.</p>
+<p>You can check small towers by searching: try every move from every position until the tower is where it should be. The number of positions triples with each disk:</p>
+<div class="py" data-title="Finding the fewest moves by searching">
+<textarea class="src">def fewest_moves(n):
+    """Try every move from every position, nearest positions first. Returns (moves needed, positions seen)."""
+    start, goal = (0,) * n, (1,) * n             # which peg each disk is on, smallest disk first
+    seen, edge, moves = {start}, [start], 0
+    while goal not in seen:
+        moves += 1
+        new = []
+        for where in edge:
+            top = {}                              # the smallest disk on each peg
+            for disk, peg in enumerate(where):
+                top.setdefault(peg, disk)
+            for a in top:
+                for b in range(3):
+                    if b != a and top[a] < top.get(b, n):
+                        after = where[:top[a]] + (b,) + where[top[a] + 1:]
+                        if after not in seen:
+                            seen.add(after)
+                            new.append(after)
+        edge = new
+    return moves, len(seen)
+
+for n in range(1, 9):
+    moves, seen = fewest_moves(n)
+    print(f"{n} disks: {moves:>3} moves, after looking at {seen:>5,} positions")</textarea>
+</div>
+<p>A tower of 64 disks has 3<sup>64</sup> positions, a number with 31 digits. Nobody searched those in 1883, and no computer could search them now. So how could Lucas know the number of moves, down to the last digit?</p>
+<p class="source">Sources: the puzzle's 1883 <a href="https://www.cs.wm.edu/~pkstoc/page_1.html">instruction sheet</a>, translated by Paul K. Stockmeyer, who also explains the <a href="https://www.cs.wm.edu/~pkstoc/toh.html">anagram</a>; MacTutor, “<a href="https://mathshistory.st-andrews.ac.uk/Extras/Hanoi/">The Towers of Hanoi</a>,” for Lucas and the school.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Follow a function that calls itself, and say which calls are waiting at any moment.</li>
+    <li>Write a recursive function by answering three questions: when does it stop, what gets smaller, and how does the smaller answer help?</li>
+    <li>Prove a claim about every size by induction, and spot an induction that has a piece missing.</li>
+    <li>Turn a recursive function into an equation for how much work it does.</li>
+    <li>Say how deep a recursion goes, and why that matters in Python.</li>
+  </ul>
+</div>
+
+<h2>A function that calls itself</h2>
+<p>Start with something easier than the tower: adding up a list. The total of [3, 1, 4] is 3 plus the total of [1, 4]. That's the same problem again, on a shorter list. In Python, a function is allowed to call itself, so you can write exactly that:</p>
+<pre class="code">def total(nums):
+    if not nums:                        # an empty list adds up to 0
+        return 0
+    return nums[0] + total(nums[1:])    # the first number, plus the total of the rest</pre>
+<p>A function that calls itself is <b>recursive</b>. The part that answers straight away, without another call, is the <b>base case</b>. Each call has its own <code>nums</code>, and a call that needs an answer from another one stops where it is and waits:</p>
+<div data-walk="call-stack"></div>
+<p>The waiting calls pile up, and the last one to start is the first one to finish. Python keeps them in a list called the <b>call stack</b>. When you read an error message with “most recent call last,” you're reading the call stack.</p>
+
+<div class="predict" data-key="no-base">
+  <p>Delete the two lines of the base case, so that <code>total</code> is only <code>return nums[0] + total(nums[1:])</code>. What happens when you call <code>total([3, 1, 4])</code>?</p>
+  <div class="reveal"><p><b>An IndexError.</b> The calls go [3, 1, 4], then [1, 4], then [4], then []. The empty list has no first item, so <code>nums[0]</code> fails. If the function had no way to fail, it would go on calling itself until Python stopped it with a RecursionError. The base case is what stops a recursion.</p></div>
+</div>
+
+<h2>Three questions</h2>
+<p>Trying to follow every call in your head gets hard fast, and you don't need to. To write a recursive function, or to check one, answer three questions:</p>
+<ol>
+  <li><b>When does it stop?</b> Which inputs are so small that you know the answer?</li>
+  <li><b>What gets smaller?</b> Every call it makes must be closer to stopping.</li>
+  <li><b>If the smaller calls give the right answers, does this call give the right answer?</b> Take for granted that they do. Don't follow them down.</li>
+</ol>
+<p>Now the tower. The puzzle's instruction sheet gives the method away, and it's already an answer to question 3. If you can move eight disks, it says, you can move nine: “One first moves the eight top disks to peg number 3, then moves the ninth disk to peg number 2, and then brings the eight disks from peg number 3 to peg number 2.”</p>
+<pre class="code">def move(n, start, end, spare):
+    if n == 0:                            # 1. no disks: nothing to do
+        return
+    move(n - 1, start, spare, end)        # 2. one disk fewer: clear the top n − 1 out of the way
+    print("disk", n, "from", start, "to", end)
+    move(n - 1, spare, end, start)        # 2. one disk fewer: put them back on top</pre>
+<p>Question 3: suppose <code>move</code> really does move n − 1 disks correctly. Then after the first call, the biggest disk is alone and the peg it needs is empty. It moves. The second call puts the rest on top of it. The smaller disks can always sit on the biggest one, so it never gets in their way. Step through it for three disks:</p>
+<div data-walk="hanoi"></div>
+<div class="py" data-title="Any size of tower">
+<textarea class="src">def move(n, start, end, spare, moves):
+    if n == 0:
+        return
+    move(n - 1, start, spare, end, moves)
+    moves.append((n, start, end))
+    move(n - 1, spare, end, start, moves)
+
+def follows_rules(n, moves):
+    """Play the moves on real pegs. Is every one allowed, and does the tower end up on peg 2?"""
+    pegs = {1: list(range(n, 0, -1)), 2: [], 3: []}
+    for disk, a, b in moves:
+        if not pegs[a] or pegs[a][-1] != disk or (pegs[b] and pegs[b][-1] < disk):
+            return False
+        pegs[b].append(pegs[a].pop())
+    return pegs[2] == list(range(n, 0, -1))
+
+for n in [1, 2, 3, 4, 8, 16]:
+    moves = []
+    move(n, 1, 2, 3, moves)
+    print(f"{n:>2} disks: {len(moves):>6,} moves, rules followed: {follows_rules(n, moves)}")</textarea>
+</div>
+
+<h2>Induction: proving it for every size</h2>
+<p>The cell checks six towers. To know about all of them, you need an argument, and question 3 is most of it. Here's the claim: <code>move</code> is right for every number of disks.</p>
+<ol>
+  <li><b>It's right for 0 disks.</b> Nothing needs to move, and it does nothing.</li>
+  <li><b>If it's right for n − 1 disks, it's right for n.</b> That's the argument above.</li>
+</ol>
+<p>That covers every tower. It's right for 0, so step 2 says it's right for 1. It's right for 1, so step 2 says it's right for 2, and so on, up to any number you like. An argument with this shape is a <b>proof by induction</b>. Step 1 is the <b>base case</b>, the same name as in the code. Step 2 is the <b>inductive step</b>, and the thing it takes for granted, “it's right for n − 1,” is the <b>inductive hypothesis</b>.</p>
+<p>You've seen one already. A <a href="#reasoning">loop invariant</a> starts true, and each pass keeps it true. That's induction on the number of passes.</p>
+
+<div class="predict" data-key="half-proof">
+  <p>Claim: n × n + n + 1 is even, for every whole number n. Here's the inductive step. Going from n to n + 1 adds 2 × n + 2, which is even. So if it was even for n, it's even for n + 1. The arithmetic is right. Is the claim?</p>
+  <div class="reveal"><p><b>No, it's never true.</b> For n = 0 it's 1, for n = 1 it's 3, and for n = 2 it's 7. The step says “if it's even for n, it's even for n + 1,” and that's correct. But it's never even to begin with. Without a base case, the step has nothing to stand on.</p></div>
+</div>
+
+<h2>Counting the moves</h2>
+<p>Read the function again, and this time only count. Moving n disks takes: all the moves for n − 1 disks, one move for the biggest, and all the moves for n − 1 disks again.</p>
+<div data-walk="fig-hanoi-count" data-caption="Each row is two copies of the row above (blue) and one move for the biggest disk (red). The totals are 1, 3, 7, 15, 31."></div>
+<div class="note">
+<p><b>How to read the notation in this chapter.</b></p>
+<table class="say">
+  <thead><tr><th>Written</th><th>Say it</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>\(M(n)\)</td><td>“M of n”</td><td>The number of moves for n disks. Like calling a function: <code>M(n)</code>.</td></tr>
+    <tr><td>\(M(n-1)\)</td><td>“M of n minus 1”</td><td>The number of moves for one disk fewer. The minus 1 is inside the parentheses, so it belongs to the disks and not to the moves.</td></tr>
+    <tr><td>\(2^n\)</td><td>“two to the n”</td><td>2 multiplied by itself n times: <code>2 ** n</code>.</td></tr>
+    <tr><td>\(2^n - 1\)</td><td>“two to the n, minus one”</td><td><code>2 ** n - 1</code>. The minus 1 isn't in the power.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>As a formula:</p>
+\[ M(n) = 2 \times M(n-1) + 1, \qquad M(0) = 0 \]
+<p class="say-it"><b>Say it:</b> “M of n is two times M of n minus 1, plus one, and M of zero is zero.” In code:</p>
+<pre class="code">def M(n):
+    return 0 if n == 0 else 2 * M(n - 1) + 1</pre>
+<p>An equation like this, that gives each value from smaller ones, is a <b>recurrence</b>. Every recursive function has one, and you read it straight off the code: one term for each call it makes, plus the work it does itself. <a href="#divide-and-conquer">Divide and Conquer</a> is about what recurrences add up to.</p>
+<p>This one gives 1, 3, 7, 15, 31. Each is one less than 2, 4, 8, 16, 32, so the guess is</p>
+\[ M(n) = 2^n - 1 \]
+<p class="say-it"><b>Say it:</b> “M of n is two to the n, minus one.”</p>
+<p>Five matching numbers don't prove it. Induction does. For 0 disks, \(2^0 - 1 = 1 - 1 = 0\), which is right. Now suppose it's right for n − 1 disks. Then</p>
+\[ M(n) = 2 \times (2^{n-1} - 1) + 1 = 2^n - 2 + 1 = 2^n - 1 \]
+<p class="say-it"><b>Say it:</b> “M of n is two times the quantity two to the n minus 1, minus one, plus one. That's two to the n, minus two, plus one, which is two to the n, minus one.” Doubling \(2^{n-1}\) gives \(2^n\), because it's one more 2 multiplied in.</p>
+
+<h3>Back to the prize</h3>
+<p>So that's how Lucas knew. For 64 disks it's \(2^{64} - 1\):</p>
+<div class="py" data-title="The end of the world">
+<textarea class="src">moves = 2**64 - 1
+years = moves / (60 * 60 * 24 * 365.25)
+print(f"{moves:,} moves")
+print(f"At one a second: {years / 1e9:,.0f} billion years")</textarea>
+</div>
+<p>The sheet says “more than five billion centuries,” and it's right about that too.</p>
+<p>Could a cleverer method be quicker? No, and the reason is the same argument. Before the biggest disk can move, every other disk has to be out of its way, all on one peg. That's a tower of n − 1, which takes at least M(n − 1) moves. Then the biggest disk moves at least once. Then the others have to go back on top, at least M(n − 1) more. So no method beats 2 × M(n − 1) + 1.</p>
+
+<h2>How deep does it go?</h2>
+<p>Waiting calls take up memory, and Python allows only about 1,000 of them by default. <code>total</code> takes one item off each time, so a list of 5,000 numbers needs 5,000 calls waiting at once:</p>
+<div class="py" data-title="Too deep">
+<textarea class="src">def total(nums):
+    if not nums:
+        return 0
+    return nums[0] + total(nums[1:])
+
+print(total(list(range(100))))
+try:
+    print(total(list(range(5000))))
+except RecursionError as e:
+    print("RecursionError:", e)
+
+def total_by_halves(nums):
+    """Returns (the total, the most calls that were ever waiting at once)."""
+    if len(nums) <= 1:
+        return sum(nums), 1
+    mid = len(nums) // 2
+    left, left_deep = total_by_halves(nums[:mid])
+    right, right_deep = total_by_halves(nums[mid:])
+    return left + right, 1 + max(left_deep, right_deep)
+
+print(total_by_halves(list(range(5000))))</textarea>
+</div>
+<p>The second version splits the list in half. It makes more calls in all, but only 14 are ever waiting at once, because you can only halve 5,000 about 13 times before you're down to one item. How many times you can halve something is called its logarithm, and <a href="#math">The Math You'll Need</a> explains it.</p>
+<p>Its smaller problems aren't n − 1. They're half of n. Induction still works: suppose the function is right for <i>every</i> size below n, and show it's right for n. That's called <b>strong induction</b>. It's the kind you'll use most, because most recursive algorithms shrink their problem by more than one.</p>
+
+<div class="quiz">
+  <div class="q"><p>This function is meant to count down to zero and stop. Which of the three questions does it fail, if you call <code>countdown(5)</code>?</p><pre class="code">def countdown(n):
+    if n == 0:
+        return
+    countdown(n - 2)</pre></div>
+  <div class="opts">
+    <button class="opt" data-why="There is a base case, n == 0. The trouble is that 5, 3, 1, −1, −3 never lands on it.">It has no base case.</button>
+    <button class="opt" data-right data-why="It goes 5, 3, 1, −1, −3, and so on forever, stepping right over 0. n does get smaller, but it has to get closer to stopping, and after 1 it doesn't. Writing the base case as n <= 0 fixes it.">The calls don't always get closer to stopping.</button>
+    <button class="opt" data-why="Try it: 5, 3, 1, −1, −3. It never reaches 0, so Python stops it with a RecursionError. It would work for even numbers.">None. It works.</button>
+  </div>
+</div>
+
+<h2>Your turn: how big is this folder?</h2>
+<p>Recursion fits best when the data itself is made of smaller copies of itself. A folder holds files and folders, and those folders hold files and folders. Here a folder is a dict. Each name maps to a number, the size of a file, or to another dict, a folder inside this one.</p>
+<p>Write <code>folder_size(folder)</code>: the total size of every file in it, at any depth. Ask the three questions first. Which folders have an answer straight away? What gets smaller? If you already had the size of each inner folder, what would you do with it?</p>
+<div class="py exercise" data-title="Your turn: folder_size">
+<textarea class="src">def folder_size(folder):
+    """folder maps names to file sizes (numbers) or to other folders (dicts). Return the total size."""
+    # Your code here
+    return 0
+
+trip = {"notes.txt": 120, "photos": {"beach.jpg": 2400, "raw": {"beach.raw": 9000}}, "empty": {}}
+print(folder_size(trip))</textarea>
+<pre class="tests">import random
+from booktest import expect, fail
+
+expect(folder_size({}), 0, "folder_size({})", "An empty folder has no files, so its size is 0.")
+expect(folder_size({"a.txt": 5, "b.txt": 7}), 12, 'folder_size({"a.txt": 5, "b.txt": 7})')
+expect(folder_size({"in": {"a.txt": 5}}), 5, 'folder_size({"in": {"a.txt": 5}})',
+       "The file is inside an inner folder. When a value is a dict, ask folder_size for its size.")
+expect(folder_size({"x": {"y": {"z": {"a.txt": 5}}}, "b.txt": 1}), 6,
+       'folder_size({"x": {"y": {"z": {"a.txt": 5}}}, "b.txt": 1})',
+       "This one has a folder in a folder in a folder. Does your code go all the way down?")
+expect(folder_size({"a": {"same.txt": 3}, "b": {"same.txt": 3}}), 6,
+       'folder_size({"a": {"same.txt": 3}, "b": {"same.txt": 3}})',
+       "Two files can have the same name, or the same size, in different folders. Both count.")
+
+rnd = random.Random(1883)
+def grow(depth):
+    f, size = {}, 0
+    for i in range(rnd.randint(0, 5)):
+        if depth and rnd.random() < 0.5:
+            inner, s = grow(depth - 1)
+            f[f"folder{i}"] = inner
+        else:
+            s = rnd.randint(0, 1000)
+            f[f"file{i}"] = s
+        size += s
+    return f, size
+for _ in range(200):
+    f, size = grow(5)
+    before = repr(f)
+    got = folder_size(f)
+    if repr(f) != before:
+        fail("Your code changed the folder it was given. Read from it, but don't remove or add anything.")
+    expect(got, size, f"folder_size({before if len(before) < 200 else 'a bigger folder'})")
+deep, size = {}, 0
+for i in range(150):
+    deep = {"inner": deep, "file": i}
+    size += i
+expect(folder_size(deep), size, "folder_size(150 folders, one inside the next)")
+print("All tests passed: 200 random folders, and one that goes 150 deep.")</pre>
+<pre class="solution">
+def folder_size(folder):
+    """folder maps names to file sizes (numbers) or to other folders (dicts). Return the total size."""
+    size = 0
+    for item in folder.values():
+        if isinstance(item, dict):
+            size += folder_size(item)      # a smaller folder: trust the call to size it
+        else:
+            size += item
+    return size                            # an empty folder never enters the loop: 0
+
+trip = {"notes.txt": 120, "photos": {"beach.jpg": 2400, "raw": {"beach.raw": 9000}}, "empty": {}}
+print(folder_size(trip))</pre>
+</div>

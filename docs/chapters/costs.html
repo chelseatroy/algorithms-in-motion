@@ -1,0 +1,238 @@
+<h1>What Basic Operations Cost</h1>
+<div class="opener">
+<p>In February 2021, a programmer who goes by t0st got tired of waiting for a video game. <i>Grand Theft Auto Online</i> had been out for seven years, and it was famous for how long it took to start. On t0st's computer, that was six minutes. Players had theories about the network and the servers. t0st wanted to play, so they measured it instead.</p>
+<p>The disk was idle and so was the network. For four of those minutes, one processor core was working flat out. t0st didn't have the game's source code, so they stopped the running game over and over to see what it was doing. It was loading a list of things you can buy: about 63,000 items, in a 10-megabyte text file. That shouldn't take four minutes. Two small pieces of the loading code were using nearly all of it.</p>
+<p>One of them ran each time an item had been read. It checked whether the item was already in the list, by comparing it with every item there:</p>
+<div data-walk="reel-catalog" data-caption="Each row is one new item (blue) and the items it's compared with. Red is the row for the newest item."></div>
+<p>In Python that check is four words, <code>if item in catalog</code>. Here's what it adds up to:</p>
+<div class="py" data-title="Loading a catalog">
+<textarea class="src">def load(items):
+    """Add each item to the catalog unless it's already there. Returns how many comparisons that took."""
+    catalog, comparisons = [], 0
+    for item in items:
+        found = False
+        for other in catalog:              # what "item in catalog" does, written out
+            comparisons += 1
+            if other == item:
+                found = True
+                break
+        if not found:
+            catalog.append(item)
+    return comparisons
+
+for n in [500, 1000, 2000]:
+    print(f"{n:>6,} items: {load(range(n)):>13,} comparisons")
+n = 63_000
+print(f"{n:>6,} items: {n * (n - 1) // 2:>13,} comparisons (worked out, not run)")</textarea>
+</div>
+<p>Nearly two billion comparisons, for a list that had no repeats in it at all. The other piece of code did something that sounds even more harmless: it measured the length of some text. Neither one looks slow. How do you look at a line of code and tell what it costs?</p>
+<p class="source">Source: t0st, “<a href="https://nee.lv/2021/02/28/How-I-cut-GTA-Online-loading-times-by-70/">How I cut GTA Online loading times by 70%</a>,” 2021, for the measurements, the two causes, and what happened next. t0st worked from the running program, so the details of the game's code are their best reading of it.</p>
+</div>
+
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say why reading any slot of a list takes one step, and why adding at the front takes n.</li>
+    <li>Explain why <code>append</code> is cheap even though it sometimes copies the whole list.</li>
+    <li>Say what a linked list is good at and bad at.</li>
+    <li>Choose between a stack and a queue, and use the right Python tool for each.</li>
+    <li>Find the loops hiding inside one-line Python, and add them up.</li>
+  </ul>
+</div>
+
+<h2>A list is a row of slots</h2>
+<p>A computer's memory is one long row of numbered places. The numbers are called <b>addresses</b>. An <b>array</b> is a stretch of that row, cut into slots of equal size, one right after the other. Python's <code>list</code> is an array. Each slot holds the address of an item, which takes 8 bytes on most computers.</p>
+<div data-walk="fig-array" data-caption="To find slot 5, the computer doesn't count along from slot 0. It works out the address with one multiplication and one addition, and goes straight there. Slot 5,000,000 would take the same one step."></div>
+<p>So <code>nums[i]</code> costs the same for every i and every length of list. An operation like that takes <b>constant time</b>, written \(O(1)\) (say “big O of one”). It doesn't mean fast. It means the cost doesn't grow as the list does. (If Big-O is new to you, <a href="#reasoning">Reasoning About Algorithms</a> explains it.)</p>
+<p>The price of having no gaps is that you have to keep it that way. Watch what it takes to add one item at the end, and then one at the front:</p>
+<div data-walk="list-insert"></div>
+<p>Taking an item out works the same way in reverse. <code>nums.pop()</code> takes the last item, and nothing moves. <code>nums.pop(0)</code> takes the first, and everything else shifts left to close the gap: n − 1 writes.</p>
+
+<h3>When the slots run out</h3>
+<p>That walkthrough's list had three slots to spare. When a list is full, the next item has nowhere to go, because the memory just past the end may belong to something else. So Python asks for a bigger stretch of memory and copies everything over. That one <code>append</code> costs n.</p>
+<div class="predict" data-key="grow">
+  <p>Suppose a full list always moves to one twice as big. You start with one slot and append 32 items. Some appends copy the whole list. How many items get copied in all: about 30, about 250, or about 500?</p>
+  <div class="reveal"><p><b>31.</b> The list is full at 1, 2, 4, 8 and 16 items, and 1 + 2 + 4 + 8 + 16 = 31. Each copy is as big as all the earlier ones put together, plus one, so the total stays below 32.</p>
+  <div data-walk="fig-grow" data-caption="Blue is writing the new item, and amber is copying the old ones. The tall bars get taller, but they also get further apart."></div></div>
+</div>
+<p>So n appends cost fewer than 2 × n copies and writes in all, and one append costs less than 2 on average. An average over a whole run of operations like this is called the <b>amortized</b> cost (say it: AM-er-tized). <code>append</code> is \(O(1)\) amortized: any one of them might be slow, but a long run of them can't be. <a href="#hashing">Hash tables</a> grow the same way.</p>
+<p>Python's lists don't actually double. They grow by about <a href="https://github.com/python/cpython/blob/main/Objects/listobject.c">an eighth</a>, which wastes less memory and copies more often. The argument still works, with a bigger number than 2. You can watch it happen:</p>
+<div class="py" data-title="When does a list move?">
+<textarea class="src">import sys
+
+nums, size, grew_at = [], 0, []
+for i in range(1000):
+    nums.append(i)
+    if sys.getsizeof(nums) != size:           # the list just got more slots
+        size = sys.getsizeof(nums)
+        grew_at.append(len(nums))
+print("got more slots at these lengths:", grew_at)
+print(f"{len(grew_at)} times in 1,000 appends")</textarea>
+</div>
+
+<h2>Linked lists: cheap to change, slow to search</h2>
+<p>There's another way to keep things in order. Let each item sit anywhere in memory, and have it hold the address of the next one. That's a <b>linked list</b>:</p>
+<div data-walk="fig-linked" data-caption="Adding X between B and C. B now points to X, and X points to C. A, C and D don't move, and neither does anything after them."></div>
+<p>If you're already at the right spot, adding an item writes two links, however long the list is. But there's no arithmetic that finds item 5. You have to start at the first one and follow five links. So the two kinds of list are good at opposite things. An array goes straight to any slot and is slow to change in the middle. A linked list is quick to change and slow to get around in.</p>
+<p>You won't use one directly much in Python, but other structures are built from them, including the skip lists in <a href="#advanced-data-structures">Advanced Data Structures</a>.</p>
+
+<h2>Stacks and queues</h2>
+<p>Many algorithms keep a pile of things to do, and only ever add one or take one out. What matters is which one comes out. A <b>stack</b> gives back the newest. A <b>queue</b> gives back the oldest, like a line at a shop.</p>
+<div data-walk="stack-queue"></div>
+<p>Python's <a href="#recursion">waiting function calls</a> are a stack: the last call to start is the first to finish. Later on, swapping a stack for a queue turns one way of exploring a graph into another, in <a href="#graph-search">Graph Search</a>.</p>
+<p>A list makes a good stack, since <code>append</code> and <code>pop()</code> both work at the cheap end. It makes a bad queue. Taking the oldest item means <code>pop(0)</code>, and everything shifts. Python has a <code>deque</code> for that (say it: “deck,” short for double-ended queue), which adds and removes at both ends in constant time:</p>
+<div class="py" data-title="Emptying a queue">
+<textarea class="src">from collections import deque
+from time import perf_counter
+
+for n in [20_000, 40_000, 80_000]:
+    a, b = list(range(n)), deque(range(n))
+    t0 = perf_counter()
+    while a:
+        a.pop(0)
+    t1 = perf_counter()
+    while b:
+        b.popleft()
+    t2 = perf_counter()
+    print(f"{n:>7,} items:  list.pop(0) {1000 * (t1 - t0):>7.1f} ms    deque.popleft() {1000 * (t2 - t1):>5.1f} ms")</textarea>
+</div>
+<p>The times depend on your computer, so look at how they grow. Twice the items should take the deque about twice as long, and the list about four times as long.</p>
+
+<h2>The loops you can't see</h2>
+<p>A line of Python can have a whole loop inside it. These are the ones to know. Here n is the length of the list, set, dict or string:</p>
+<table class="say">
+  <thead><tr><th>Python</th><th>Cost</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td><code>a[i]</code>, <code>a[i] = x</code>, <code>len(a)</code></td><td>\(O(1)\)</td><td>One address to work out. A list keeps its length written down.</td></tr>
+    <tr><td><code>a.append(x)</code>, <code>a.pop()</code></td><td>\(O(1)\) amortized</td><td>The end of the list, with a copy now and then.</td></tr>
+    <tr><td><code>a.insert(0, x)</code>, <code>a.pop(0)</code></td><td>\(O(n)\)</td><td>Everything shifts.</td></tr>
+    <tr><td><code>x in a</code>, <code>a.index(x)</code>, <code>a.remove(x)</code></td><td>\(O(n)\)</td><td>Looks at the items one by one.</td></tr>
+    <tr><td><code>min(a)</code>, <code>max(a)</code>, <code>sum(a)</code></td><td>\(O(n)\)</td><td>Has to look at every item.</td></tr>
+    <tr><td><code>a[i:j]</code></td><td>\(O(j - i)\)</td><td>Copies every item in the slice.</td></tr>
+    <tr><td><code>a + b</code></td><td>\(O(n + m)\)</td><td>Builds a new list from both (b has m items).</td></tr>
+    <tr><td><code>sorted(a)</code></td><td>\(O(n \log n)\)</td><td><a href="#sorting">Sorting</a> explains why not less.</td></tr>
+    <tr><td><code>x in s</code>, <code>d[k]</code> for a set or dict</td><td>\(O(1)\) on average</td><td>Works out where x would be and looks there. <a href="#hashing">Hashing</a> explains how.</td></tr>
+  </tbody>
+</table>
+<p>Compare the two rows with <code>in</code>. The same word costs n steps on a list and about one on a set.</p>
+<p>To find the cost of a piece of code, multiply each line's cost by how many times it runs, then add. A line in a loop that runs n times, with a hidden loop of its own, costs about n × n.</p>
+
+<div class="predict" data-key="slices">
+  <p>Here's the recursive <code>total</code> from <a href="#recursion">Recursion and Induction</a>. It makes one call for each number, and each call does one addition. So is it \(O(n)\)?</p>
+  <pre class="code">def total(nums):
+    if not nums:
+        return 0
+    return nums[0] + total(nums[1:])</pre>
+  <div class="reveal"><p><b>No, it's \(O(n^2)\).</b> The slice <code>nums[1:]</code> copies the rest of the list. The first call copies n − 1 numbers, the next copies n − 2, and so on down to 0. That's the same staircase as insertion sort's worst case: about \(n^2 \div 2\) copies in all. Passing a position along instead, <code>total(nums, i + 1)</code>, copies nothing.</p></div>
+</div>
+
+<div class="quiz">
+  <div class="q"><p>This builds a list of everything that's in both <code>a</code> and <code>b</code>, two lists of n items. Which single change makes the biggest difference for large n?</p><pre class="code">both = []
+for x in a:
+    if x in b:
+        both.append(x)</pre></div>
+  <div class="opts">
+    <button class="opt" data-why="append is already O(1) amortized. Over the whole loop it costs about n, and the searches cost about n × n.">Make <code>both</code> big enough ahead of time, so <code>append</code> never copies.</button>
+    <button class="opt" data-right data-why="x in b looks through up to n items, n times over: about n × n. Building the set costs about n, once, and after that each check takes about one step on average. The whole thing drops to about n.">Put <code>b</code> in a set first, with <code>b = set(b)</code> before the loop.</button>
+    <button class="opt" data-why="A list comprehension runs the same checks in the same order. It saves a little on each pass, but x in b still looks through the list every time.">Rewrite it as a list comprehension.</button>
+  </div>
+</div>
+
+<h2>Back to the loading screen</h2>
+<p>The first slow piece was <code>x in a</code> on a list, run once per item. The staircase in the opening is its cost. A set does the same job in about one step per item:</p>
+<div class="py" data-title="The same catalog, with a set">
+<textarea class="src">from time import perf_counter
+
+def load_with_list(items):
+    catalog = []
+    for item in items:
+        if item not in catalog:
+            catalog.append(item)
+    return catalog
+
+def load_with_set(items):
+    catalog, seen = [], set()
+    for item in items:
+        if item not in seen:
+            seen.add(item)
+            catalog.append(item)
+    return catalog
+
+for n in [1000, 2000, 4000]:
+    items = [f"item-{i}" for i in range(n)]
+    t0 = perf_counter(); a = load_with_list(items)
+    t1 = perf_counter(); b = load_with_set(items)
+    t2 = perf_counter()
+    assert a == b
+    print(f"{n:>6,} items:  list {1000 * (t1 - t0):>7.1f} ms    set {1000 * (t2 - t1):>5.1f} ms")</textarea>
+</div>
+<p>The second piece was a hidden loop of another kind. The game is written in C++, and there a plain piece of text doesn't have its length written down. To find it, the computer walks along the text until it reaches a marker at the end. The function that read each value from the file seems to have done that first, every time, on all of the file that was left. Suppose it happened only once per item. That's 63,000 walks, over about 5 million letters on average: more than 300 billion letters looked at, to read a file of 10 million.</p>
+<p>t0st couldn't change the game's code, so they wrote a patch that stepped in while it ran. It remembered the length instead of measuring it again, and skipped the check for repeats. Six minutes became one minute and fifty seconds. Two weeks after the post, the company behind the game, Rockstar, confirmed it was fixing the problem and paid t0st $10,000. The update came out the next day.</p>
+
+<h2>Your turn: remove the repeats</h2>
+<p>Write <code>unique(items)</code>. It returns a new list with the repeats removed, keeping the first copy of each item, in the order they came. The tests count how many times your code compares two items.</p>
+<div class="py exercise" data-title="Your turn: unique">
+<textarea class="src">def unique(items):
+    """Return a new list with repeats removed: the first copy of each item, in the original order."""
+    # Your code here
+    return []
+
+print(unique(["tent", "stove", "tent", "rope", "stove"]))</textarea>
+<pre class="tests">import random
+from booktest import expect, fail
+
+expect(unique([]), [], "unique([])")
+expect(unique(["tent", "stove", "tent", "rope", "stove"]), ["tent", "stove", "rope"],
+       'unique(["tent", "stove", "tent", "rope", "stove"])',
+       "Keep the first copy of each item, in the order they came. A set on its own doesn't keep the order.")
+expect(unique([3, 3, 3]), [3], "unique([3, 3, 3])")
+original = [2, 1, 2]
+unique(original)
+if original != [2, 1, 2]:
+    fail("Your code changed the list it was given. Build a new list instead.")
+
+rnd = random.Random(2021)
+for _ in range(200):
+    items = [rnd.randint(0, 12) for _ in range(rnd.randint(0, 25))]
+    expect(unique(list(items)), list(dict.fromkeys(items)), f"unique({items})")
+
+class Enough(Exception):
+    pass
+class Item:
+    compared = 0
+    def __init__(self, n):
+        self.n = n
+    def __hash__(self):
+        return hash(self.n)
+    def __eq__(self, other):
+        Item.compared += 1
+        if Item.compared > 60_000:
+            raise Enough
+        return isinstance(other, Item) and self.n == other.n
+    def __lt__(self, other):
+        return self.n < other.n
+n = 3000
+items = [Item(i) for i in range(n)] + [Item(i) for i in range(n)]
+rnd.shuffle(items)
+try:
+    got = unique(items)
+except Enough:
+    fail(f"Your answers are right, but on a list of {2 * n:,} items your code compared items more than 60,000 times, "
+         "and the tests stopped it.\n\nIs there an \"in\" that looks through a list? Keep what you've already seen "
+         "in a set, where \"in\" takes about one step.")
+compared = Item.compared
+if len(got) != n:
+    fail(f"On a list of {2 * n:,} items with {n:,} different ones, your code returned {len(got):,} items.")
+print(f"All tests passed. On {2 * n:,} items, your code compared two items {compared:,} times.")</pre>
+<pre class="solution">
+def unique(items):
+    """Return a new list with repeats removed: the first copy of each item, in the original order."""
+    seen, out = set(), []
+    for x in items:
+        if x not in seen:          # a set: about one step, not a search
+            seen.add(x)
+            out.append(x)
+    return out
+
+print(unique(["tent", "stove", "tent", "rope", "stove"]))</pre>
+</div>
