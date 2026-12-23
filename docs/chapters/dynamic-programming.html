@@ -1,4 +1,13 @@
 <h1>Dynamic Programming</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Recognise overlapping subproblems, and estimate how much work memoization saves.</li>
+    <li>Design a DP in five parts: subproblem, recurrence, base cases, fill order, and where the answer is.</li>
+    <li>Fill and trace back the edit-distance and 0/1 knapsack tables by hand.</li>
+    <li>Explain why knapsack's \(O(nW)\) running time doesn't make it a polynomial-time algorithm.</li>
+  </ul>
+</div>
 <div class="opener">
 <p>At Bell Labs in the early 1970s, programs and documents lived in computer files, and they kept changing. Before accepting a new version, somebody had to check what was different about it. A colleague, Steve Johnson, had written a program to compare two files, and Mike Lesk had made a version for Unix. They worked line by line until the files disagreed, then looked a few lines ahead in each file for a place where they matched again.</p>
 <p>On small changes, that worked well. But on harder cases, Doug McIlroy and James Hunt wrote, it “can missynchronize badly”: it loses its place, and reports lines as changed that never were. The trouble is that one added line pushes everything after it out of step. Here are the two small files from their report, compared the simplest way of all, line 1 with line 1, line 2 with line 2:</p>
@@ -27,16 +36,6 @@ for n in [4, 6, 8, 10]:
 </div>
 <p>It's right, and it's hopeless. Two more lines in each file makes it about 14 times slower. Hunt and McIlroy's program, <code>diff</code>, compared files of 3,500 lines in under a minute, on a 1970s computer. How?</p>
 <p class="source">Sources: J. W. Hunt and M. D. McIlroy, “<a href="https://www.cs.dartmouth.edu/~doug/diff.pdf">An Algorithm for Differential File Comparison</a>,” Bell Laboratories Computing Science Technical Report 41, 1976, for the example, the earlier method and its trouble, and the timings; McIlroy's <a href="https://www.tuhs.org/pipermail/tuhs/2024-June/030111.html">2024 message</a> to the Unix Heritage Society list, for Johnson's and Lesk's programs.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Recognise overlapping subproblems, and estimate how much work memoization saves.</li>
-    <li>Design a DP in five parts: subproblem, recurrence, base cases, fill order, and where the answer is.</li>
-    <li>Fill and trace back the edit-distance and 0/1 knapsack tables by hand.</li>
-    <li>Explain why knapsack's \(O(nW)\) running time doesn't make it a polynomial-time algorithm.</li>
-  </ul>
 </div>
 
 <h2>The problem with plain recursion</h2>

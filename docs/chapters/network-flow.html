@@ -1,4 +1,15 @@
 <h1>Network Flow</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say what a flow is: capacities respected, and everything that enters a point leaves it.</li>
+    <li>Build the residual graph, and explain why undoing flow is what gets greedy pushing unstuck.</li>
+    <li>Run Ford–Fulkerson, and say why choosing paths with breadth-first search bounds the number of rounds.</li>
+    <li>Find a minimum cut from a maximum flow, and use the max-flow min-cut theorem to prove a flow is the most possible.</li>
+    <li>Turn a matching problem into a flow problem.</li>
+    <li>Read, and say out loud, the notation: \(c(u,v)\), \(f(u,v)\), \(|f|\) and \((S, T)\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>On 24 October 1955, T. E. Harris of the RAND Corporation and a retired Army general, F. S. Ross, finished a secret report for the US Air Force: “Fundamentals of a Method for Evaluating Rail Net Capacities.” Its subject was the railway network of the western Soviet Union and Eastern Europe. Its purpose was interdiction: if bombers were to cut that network, where should they cut, and how much traffic could it carry until they did?</p>
 <p>Harris and Ross modeled the network the way Ross suggested: the railways' administrative divisions became the points, and the links between neighboring divisions became the connections, each with a capacity estimated by specialists. The model had 44 points and 105 links. Then they needed the most it could carry, from sources in the Soviet Union to destinations in Poland, Czechoslovakia, Austria and East Germany.</p>
@@ -37,18 +48,6 @@ print("a routing that carries", better[("s", "a")] + better[("s", "b")],
 </div>
 <p>So how do you get unstuck? And when a method says “this is the most,” how could you ever be sure? Harris and Ross's report answered the second question for their network, on one diagram. It found a flow of 163,000 tons a day, and next to it, a set of links that every train had to cross, whose capacities added up to exactly 163,000 tons. The report labeled that set “the bottleneck.” Ford and Fulkerson, who had the problem from Harris, proved that such a bottleneck always exists. The report itself stayed secret until 21 May 1999.</p>
 <p class="source">Sources: Alexander Schrijver, “<a href="https://doi.org/10.1007/s101070100259">On the history of the transportation and maximum flow problems</a>,” <i>Mathematical Programming</i> 91, 2002 (<a href="https://homepages.cwi.nl/~lex/files/histtrpclean.pdf">author's copy</a>), which quotes the Harris–Ross report (RAND, 24 October 1955), describes its 44 points, 105 links, the flooding technique, and the 163,000-ton flow and cut, and asked the Pentagon to declassify it; L. R. Ford and D. R. Fulkerson, “<a href="https://doi.org/10.4153/CJM-1956-045-5">Maximal flow through a network</a>,” <i>Canadian Journal of Mathematics</i> 8, 1956.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Say what a flow is: capacities respected, and everything that enters a point leaves it.</li>
-    <li>Build the residual graph, and explain why undoing flow is what gets greedy pushing unstuck.</li>
-    <li>Run Ford–Fulkerson, and say why choosing paths with breadth-first search bounds the number of rounds.</li>
-    <li>Find a minimum cut from a maximum flow, and use the max-flow min-cut theorem to prove a flow is the most possible.</li>
-    <li>Turn a matching problem into a flow problem.</li>
-    <li>Read, and say out loud, the notation: \(c(u,v)\), \(f(u,v)\), \(|f|\) and \((S, T)\).</li>
-  </ul>
 </div>
 
 <h2>Flows</h2>

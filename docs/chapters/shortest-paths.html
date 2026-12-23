@@ -1,4 +1,13 @@
 <h1>Shortest Paths</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Explain what relaxing an edge does, and why distances only ever go down.</li>
+    <li>Trace Dijkstra's algorithm and argue why a settled node's distance is final.</li>
+    <li>Build a small graph where Dijkstra gives the wrong answer because of a negative edge.</li>
+    <li>Trace Bellman–Ford, explain why \(V-1\) rounds are enough, and use the extra round to detect a negative cycle.</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In the early 1950s, making a long-distance call in the United States usually meant asking an operator to connect you. The operator's main problem, as E. Jacobitti put it in the <i>Bell Laboratories Record</i> in 1955, was “how to get the call to its destination.” There was a first-choice route, “of course,” the most direct one. “If this is busy, the second choice is made, followed by other available choices at the operator's discretion.”</p>
 <p>Then the telephone company started letting machines connect the calls. A machine has no discretion. “Since the ‘intelligence’ of a machine is limited to previously ‘programmed’ operations,” Jacobitti wrote, “the choice of routes has to be decided upon.” Somebody had to turn an operator's judgment into rules: of all the routes still open, which is the most direct?</p>
@@ -25,16 +34,6 @@ for k in [2, 3, 4, 5]:
 </div>
 <p>Going from 16 towns to 25 takes it from 184 routes to 8,512, and a national telephone network is far bigger than 25 towns. How can you be sure you've found the shortest route without looking at them all?</p>
 <p class="source">Source: Alexander Schrijver, “<a href="https://ems.press/books/dms/251/4930">On the History of the Shortest Path Problem</a>,” <i>Documenta Mathematica</i>, 2012, which quotes E. Jacobitti, “Automatic alternate routing in the 4A crossbar system,” <i>Bell Laboratories Record</i> 33, 1955.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Explain what relaxing an edge does, and why distances only ever go down.</li>
-    <li>Trace Dijkstra's algorithm and argue why a settled node's distance is final.</li>
-    <li>Build a small graph where Dijkstra gives the wrong answer because of a negative edge.</li>
-    <li>Trace Bellman–Ford, explain why \(V-1\) rounds are enough, and use the extra round to detect a negative cycle.</li>
-  </ul>
 </div>
 
 <h2>The problem</h2>

@@ -1,4 +1,14 @@
 <h1>String Algorithms</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Give an input that makes naive pattern matching take \(\Theta(nm)\) time.</li>
+    <li>Compute the KMP failure function by hand and use it to run the search.</li>
+    <li>Argue why KMP's search does at most \(2n\) comparisons.</li>
+    <li>Update a rolling hash in \(O(1)\), and explain spurious hits and how a random prime controls them.</li>
+    <li>Describe how Aho <span class="pron">(say it 🇫🇮: AH-hoh)</span>–Corasick extends KMP to many patterns at once.</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In the summer of 1969, James H. Morris was writing a text editor for a CDC 6400 computer, and it needed a search command: find this word in this file. The obvious way to search is to line the pattern up with the start of the text and compare letter by letter. At the first letter that's wrong, move the pattern along by one and start comparing again.</p>
 <p>That last step was a nuisance. Starting again means going back to letters you've already read. A file can be too big to hold in memory all at once, so a program reads it a piece at a time, and by the time it needs to go back, the earlier piece may be gone. Watch how often the obvious search goes back:</p>
@@ -29,17 +39,6 @@ for pattern in ["->", "-" * 10 + ">", "-" * 30 + ">"]:
 </div>
 <p>Morris wanted a search that never goes back, one that reads every letter of the file once and moves on. But when a match fails partway, how can you move on without missing a match that started in the letters you've just passed?</p>
 <p class="source">Source: Donald E. Knuth, James H. Morris Jr. and Vaughan R. Pratt, “<a href="https://doi.org/10.1137/0206024">Fast Pattern Matching in Strings</a>,” <i>SIAM Journal on Computing</i> 6(2), 1977: its introduction, for the trouble with backing up, and its “Historical remarks,” for Morris's editor.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Give an input that makes naive pattern matching take \(\Theta(nm)\) time.</li>
-    <li>Compute the KMP failure function by hand and use it to run the search.</li>
-    <li>Argue why KMP's search does at most \(2n\) comparisons.</li>
-    <li>Update a rolling hash in \(O(1)\), and explain spurious hits and how a random prime controls them.</li>
-    <li>Describe how Aho <span class="pron">(say it 🇫🇮: AH-hoh)</span>–Corasick extends KMP to many patterns at once.</li>
-  </ul>
 </div>
 
 <h2>The problem, and the naive answer</h2>

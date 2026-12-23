@@ -1,4 +1,13 @@
 <h1>Union–Find</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Track groups that join over time with union–find, and say what its two operations do.</li>
+    <li>Say what union by rank and path compression each contribute, and why each one alone isn't enough.</li>
+    <li>Answer "are these connected yet?" for a grid filling up, in about one step per question.</li>
+    <li>Read, and say out loud, the notation: \(2^r\), \(\log_2 n\) and \(\alpha(n)\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In 1957, Simon Broadbent and John Hammersley published a paper about how a fluid finds its way through a random medium, such as “molecules penetrating a porous solid.” The question started with gas masks. Broadbent was a statistician supported by the British Coal Utilisation Research Association, and the theory, as Hammersley's biographer Geoffrey Grimmett puts it, “originated in work of S. R. Broadbent on the movement of particles through the filters of gas masks.” Their paper puts it as gas molecules moving through the pores of a solid: below some critical value, “there is effectively no adsorption of gas in the interior.” Their subject, <b>percolation</b>, asks a simple question that turns out to be hard. It's studied because the same question turns up in many places: it has been used as a model of electrical networks, forest fires and the spread of epidemics.</p>
 <p>Take a square grid. Open each square at random, or leave it blocked. Pour water on top: does it find a path of open squares to the bottom? With few squares open, almost never. With most open, almost always. In between, on a big grid, the answer flips suddenly, at one particular fraction of open squares. What fraction? For the square grid, no one has a formula, so physicists measure it: open the squares one at a time, in random order, and after each one ask whether the water gets through yet.</p>
@@ -38,16 +47,6 @@ for k in [16, 32, 64]:
 <p>Each time the grid's side doubles, the grid has four times as many squares, and the searching takes about ten times as long. The work grows faster than the grid: a grid of a million squares would need billions of squares searched, for a single run.</p>
 <p>In 2000, Mark Newman and Robert Ziff published a way to answer every question in a run in time that grows only in proportion to the size of the grid. With it, they measured the fraction for the square grid to eight decimal places: 0.59274621. Their method is this chapter.</p>
 <p class="source">Sources: S. R. Broadbent and J. M. Hammersley, “<a href="https://doi.org/10.1017/S0305004100032680">Percolation processes I. Crystals and mazes</a>,” <i>Mathematical Proceedings of the Cambridge Philosophical Society</i> 53, 1957 (<a href="https://courses.physics.ucsd.edu/2019/Spring/physics235/Broadbent_Hammersley.pdf">copy</a>), for the gas example and Broadbent's support from the British Coal Utilisation Research Association; Geoffrey Grimmett, <a href="https://www.statslab.cam.ac.uk/~grg/papers/jmh-dnb.html">entry on John Hammersley</a> for the <i>Oxford Dictionary of National Biography</i>, for the gas masks; M. E. J. Newman and R. M. Ziff, “<a href="https://arxiv.org/abs/cond-mat/0005264">Efficient Monte Carlo algorithm and high-precision results for percolation</a>,” <i>Physical Review Letters</i> 85, 2000 (<a href="https://doi.org/10.1103/PhysRevLett.85.4104">journal version</a>).</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Track groups that join over time with union–find, and say what its two operations do.</li>
-    <li>Say what union by rank and path compression each contribute, and why each one alone isn't enough.</li>
-    <li>Answer "are these connected yet?" for a grid filling up, in about one step per question.</li>
-    <li>Read, and say out loud, the notation: \(2^r\), \(\log_2 n\) and \(\alpha(n)\).</li>
-  </ul>
 </div>
 
 <h2>Which group is this in?</h2>

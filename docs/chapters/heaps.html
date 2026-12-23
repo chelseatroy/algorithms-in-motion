@@ -1,4 +1,13 @@
 <h1>Heaps</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say what a priority queue does, and why a sorted list and an unsorted list each make one of its two operations slow.</li>
+    <li>Push and pop on a heap in O(log n) time, sifting up and sifting down, and find a slot's parent and children in the list.</li>
+    <li>Use Python's <code>heapq</code>, and write a heap yourself.</li>
+    <li>Read, and say out loud, the notation: \(\lfloor x \rfloor\) and \(\log_2 n\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In November 2006, researchers met at Rutgers University in New Jersey for a contest with no prizes. Every few years DIMACS, a math and computer science research center there, picks one problem and gives everyone the same test inputs, so their programs can be run side by side. The point is to learn how fast algorithms really are: on paper, the worst case is often &ldquo;overly pessimistic,&rdquo; and only running real programs on real data shows what happens in practice. That year&rsquo;s problem was finding shortest routes, and one of the test maps was the road network of the whole United States: 23,947,347 intersections, joined by 58,333,344 links.</p>
 <p>The classic way to find shortest routes is an algorithm Edsger Dijkstra <span class="pron">(say it 🇳🇱: ETS-kher DYKE-struh; Edsger is Dutch, and its g is the rough <i>ch</i> in Scottish <i>loch</i>)</span> published in 1959. It grows outward from the start, finishing one place at a time, and every step begins with the same question: of all the places reached so far but not yet finished, which is closest? So Dijkstra's algorithm keeps a <b>to-do list</b> and keeps taking the smallest item off it.</p>
@@ -26,16 +35,6 @@ for n in [2_000, 4_000, 8_000]:
 </div>
 <p>Doubling the list makes it about four times slower. That's the shape of 570 trillion.</p>
 <p class="source">Sources: the <a href="http://web.archive.org/web/2021/http://www.dis.uniroma1.it/challenge9/">9th DIMACS Implementation Challenge: Shortest Paths</a> (workshop 13–14 November 2006), and its <a href="http://web.archive.org/web/2021/http://www.dis.uniroma1.it/challenge9/download.shtml">road networks</a>, where “Full USA” lists 23,947,347 nodes and 58,333,344 arcs (archived copies: the original site no longer answers); DIMACS, &ldquo;<a href="http://dimacs.rutgers.edu/programs/challenge/">Implementation Challenges</a>,&rdquo; for why the challenges exist; E. W. Dijkstra, “<a href="https://doi.org/10.1007/BF01386390">A note on two problems in connexion with graphs</a>,” <i>Numerische Mathematik</i> 1, 1959.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Say what a priority queue does, and why a sorted list and an unsorted list each make one of its two operations slow.</li>
-    <li>Push and pop on a heap in O(log n) time, sifting up and sifting down, and find a slot's parent and children in the list.</li>
-    <li>Use Python's <code>heapq</code>, and write a heap yourself.</li>
-    <li>Read, and say out loud, the notation: \(\lfloor x \rfloor\) and \(\log_2 n\).</li>
-  </ul>
 </div>
 
 <h2>The smallest, always on top</h2>

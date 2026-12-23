@@ -1,4 +1,15 @@
 <h1>Online and Streaming Algorithms</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Count to about 128,000 in one byte with Morris's counter, and say how far off it will be.</li>
+    <li>Use a potential function to show that appending to a doubling array costs at most 3 per append, averaged over any sequence.</li>
+    <li>Find every item that makes up more than 1/k of a stream with k − 1 counters (Misra and Gries).</li>
+    <li>Estimate how often any item appeared with a Count–Min sketch, and say how big its error can be.</li>
+    <li>Answer “have I seen this before?” with a Bloom filter, and predict how often it wrongly says yes.</li>
+    <li>Read, and say out loud, the notation: \(\Phi\), \(n / k\), \(\lceil x \rceil\), \(e^{-x}\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>At Bell Labs in the early 1970s, Robert Morris wrote a program called typo to find typing mistakes. Doug McIlroy, his Bell Labs colleague, remembered how it worked: “gather trigram frequencies in the document, then print out a list of the individual words in increasing order of the likelihood that they came from the statistical source that those frequencies characterize.” A trigram is a sequence of three letters. Typing mistakes make letter sequences that are rare in the rest of the document, so they “generally floated toward the beginning of the list and so were easy to spot.” Because it used only the document's own statistics, typo needed no dictionary, and in Morris's words, McIlroy wrote, it “would work just as well in Urdu as in English.”</p>
 <p>That meant a counter for every trigram: 26 × 26 × 26 = 17,576 of them. McIlroy: “26^3 16-bit trigram counts didn't fit in the PDP-11 memory, so he counted them in 8-bit bytes.” Morris described the trouble in his own paper. An 8-bit byte counts only to 255, “the most common events were recorded as having occurred 255 times when in fact some of them were much more frequent,” and there was no way out: “Running time was important because the program was already painfully slow. There was no significant additional space available in the machine.”</p>
@@ -19,18 +30,6 @@ print("After 1,000 events, the byte says", count)</textarea>
 </div>
 <p>He had one thing to give up: “precise counts of the events were not necessary since the processing was statistical in nature and a reasonable margin of error was tolerable.”</p>
 <p class="source">Sources: D. McIlroy, <a href="https://www.tuhs.org/pipermail/tuhs/2023-March/027926.html">message to the Unix Heritage Society list</a>, 2 March 2023 (his recollection), for typo and the PDP-11; R. Morris, “<a href="https://doi.org/10.1145/359619.359627">Counting Large Numbers of Events in Small Registers</a>,” <i>Communications of the ACM</i> 21(10), 1978 (<a href="https://graphics.stanford.edu/courses/cs321/Private/Readings/p840-morris.pdf">scan</a>), for the counting problem in his own words. typo itself is described in R. Morris and L. L. Cherry, “<a href="https://doi.org/10.1109/TPC.1975.6593963">Computer Detection of Typographical Errors</a>,” 1975.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Count to about 128,000 in one byte with Morris's counter, and say how far off it will be.</li>
-    <li>Use a potential function to show that appending to a doubling array costs at most 3 per append, averaged over any sequence.</li>
-    <li>Find every item that makes up more than 1/k of a stream with k − 1 counters (Misra and Gries).</li>
-    <li>Estimate how often any item appeared with a Count–Min sketch, and say how big its error can be.</li>
-    <li>Answer “have I seen this before?” with a Bloom filter, and predict how often it wrongly says yes.</li>
-    <li>Read, and say out loud, the notation: \(\Phi\), \(n / k\), \(\lceil x \rceil\), \(e^{-x}\).</li>
-  </ul>
 </div>
 
 <div class="note">

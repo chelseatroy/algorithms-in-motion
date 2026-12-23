@@ -1,4 +1,13 @@
 <h1>Divide and Conquer</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Trace merge sort and explain why it does about n log n work.</li>
+    <li>Total up a recursion by drawing its recursion tree and adding the levels.</li>
+    <li>Tell which of the three tree shapes a recursion has, and read off its running time (the master theorem).</li>
+    <li>Explain Karatsuba's trick and the closest-pair strip argument with a picture.</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In the autumn of 1960, at Moscow State University, Andrey Kolmogorov ran a seminar on the mathematics of computing. He was one of the best-known mathematicians in the Soviet Union, and one question he put to the seminar was how many steps arithmetic really takes. Multiplying was the interesting case. The method everyone learns in school multiplies every digit of one number by every digit of the other. For two n-digit numbers, that's n × n small multiplications:</p>
 <div data-walk="reel-school" data-caption="The school method, one square for each pair of digits multiplied. Twice as many digits means four times as many squares."></div>
@@ -23,16 +32,6 @@ for n in [4, 8, 16, 32, 64, 128]:
 </div>
 <p>Karatsuba was 23. By his own account, he set out to prove the conjecture right, and within a week he had proved it wrong. When he told Kolmogorov, Kolmogorov “was very agitated.” How do you multiply two numbers without multiplying every digit by every digit?</p>
 <p class="source">Source: A. A. Karatsuba, “<a href="https://www.mathnet.ru/eng/tm1120">The Complexity of Computations</a>,” <i>Proceedings of the Steklov Institute of Mathematics</i> 211, 1995, for the seminar, the conjecture, his guess at the reason for it, and the week. It's his own account, written 35 years later.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Trace merge sort and explain why it does about n log n work.</li>
-    <li>Total up a recursion by drawing its recursion tree and adding the levels.</li>
-    <li>Tell which of the three tree shapes a recursion has, and read off its running time (the master theorem).</li>
-    <li>Explain Karatsuba's trick and the closest-pair strip argument with a picture.</li>
-  </ul>
 </div>
 
 <h2>Merge sort</h2>

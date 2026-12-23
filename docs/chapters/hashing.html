@@ -1,4 +1,12 @@
 <h1>Hashing</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Explain how a hash table finds a key in about one step, the two ways it handles a collision, and what its load factor says about speed.</li>
+    <li>Say why chosen keys can slow a hash table to a crawl, and how picking the hash function at random stops them.</li>
+    <li>Read, and say out loud, the notation: \(h(k)\), mod, \(\alpha = n/m\) and \(\Pr[\ldots]\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In August 2003, at a security conference in Washington, D.C., Scott Crosby and Dan Wallach of Rice University described how they had knocked out a network's burglar alarm with a trickle of data. The alarm was Bro, an <b>intrusion detection system</b>: a program that watches every packet on a network for signs of attack. Using less bandwidth than a dial-up modem, they sent it carefully chosen packets. After six minutes, Bro was using all of its processor and dropping as much as 71% of the traffic it was supposed to be watching.</p>
 <p>They didn't exploit a bug, and that was their point: a program with no bugs at all can still be knocked out if it uses a poorly chosen algorithm. They picked Bro because it was open source and in real use at companies and universities, so they could read its code and attack the real thing. Their weapon was Bro's <b>hash table</b>, the structure behind every Python <code>dict</code> and <code>set</code>. They showed the same attack on Perl and on the Squid web proxy.</p>
@@ -41,15 +49,6 @@ print(f"2,048 flood keys:    {insert_all(flood):>10,} comparisons")</textarea>
 </div>
 <p>Same table, same number of keys, a thousand times the work. Two questions, then. <b>Why does a shared hash cost so much?</b> And <b>how can a hash table protect itself</b> from keys chosen by someone who has read its source code?</p>
 <p class="source">Sources: Scott A. Crosby and Dan S. Wallach, “<a href="https://www.usenix.org/legacy/events/sec03/tech/full_papers/crosby/crosby.pdf">Denial of Service via Algorithmic Complexity Attacks</a>,” 12th USENIX Security Symposium, 2003; oCERT advisory 2011-003, “<a href="https://ocert.org/advisories/ocert-2011-003.html">Multiple implementations denial-of-service via hash algorithm collision</a>,” 28 December 2011.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Explain how a hash table finds a key in about one step, the two ways it handles a collision, and what its load factor says about speed.</li>
-    <li>Say why chosen keys can slow a hash table to a crawl, and how picking the hash function at random stops them.</li>
-    <li>Read, and say out loud, the notation: \(h(k)\), mod, \(\alpha = n/m\) and \(\Pr[\ldots]\).</li>
-  </ul>
 </div>
 
 <h2>Hash tables: round and round the ring</h2>

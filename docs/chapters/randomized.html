@@ -1,4 +1,14 @@
 <h1>Randomized Algorithms</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Partition a list around a pivot, and explain why quicksort's speed depends on where its pivots land.</li>
+    <li>Say why a random pivot protects against bad inputs, and what "expected running time" promises.</li>
+    <li>Read, and say out loud, the notation for averages over random choices: \(E[X]\), \(\Pr[\ldots]\), \(\Sigma\) and indicator variables.</li>
+    <li>Count quicksort's expected comparisons by adding up one chance per pair of values.</li>
+    <li>Find the median, or any k-th smallest item, in linear expected time with quickselect.</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In the summer of 1991, at Bell Labs in New Jersey, Allan Wilks and Rick Becker started a sort that should have taken a few minutes. Hours later it was still running. Had they not stopped it, it would have gone on for weeks.</p>
 <p>The sort wasn't new, and it wasn't careless. It was <code>qsort</code>, the standard sort in the C library, a quicksort that Lee McMahon had written almost twenty years earlier. It shipped with the Seventh Edition of Unix, became the model for many other systems' sorts, and had worked faithfully the whole time. What was new was the input: a list that rises and then falls, 1, 2, 3, …, n, n, …, 3, 2, 1. It's called an <b>organ-pipe</b> list, after the shape of a row of organ pipes.</p>
@@ -34,17 +44,6 @@ print(f"organ pipe: {quicksort_comparisons(organ_pipe):>10,} comparisons")</text
 <p>Same numbers, same code, and about 80 times the work. Bentley and McIlroy reported the same count: n² comparisons for an organ-pipe list of 2n numbers. Double the list and it gets four times worse. A run of minutes becomes a run of weeks.</p>
 <p>Two questions, then. <b>What is it about that shape?</b> And <b>how could a sort protect itself from every input</b>, including inputs no one has thought of yet?</p>
 <p class="source">Source: Jon Bentley and M. Douglas McIlroy, “<a href="https://doi.org/10.1002/spe.4380231105">Engineering a Sort Function</a>,” <i>Software: Practice and Experience</i> 23(11), 1993.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Partition a list around a pivot, and explain why quicksort's speed depends on where its pivots land.</li>
-    <li>Say why a random pivot protects against bad inputs, and what "expected running time" promises.</li>
-    <li>Read, and say out loud, the notation for averages over random choices: \(E[X]\), \(\Pr[\ldots]\), \(\Sigma\) and indicator variables.</li>
-    <li>Count quicksort's expected comparisons by adding up one chance per pair of values.</li>
-    <li>Find the median, or any k-th smallest item, in linear expected time with quickselect.</li>
-  </ul>
 </div>
 
 <h2>Quicksort: partition, then recurse</h2>

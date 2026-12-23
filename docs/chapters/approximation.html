@@ -1,12 +1,4 @@
 <h1>Approximation Algorithms</h1>
-<div class="opener">
-<p>In 1966, Ron Graham at Bell Telephone Laboratories wrote about computers built from several identical processors working in parallel. “It is generally true,” he wrote, “that a set of tasks may be processed in less time by following this type of multiprocessing.” Bell Labs engineers were writing about how to control such machines. A natural rule hands out the work. Keep a list of the tasks in some order; some tasks must wait for others to finish; whenever a processor is free, it takes the first task on the list that's ready to start.</p>
-<p>But “it is known,” Graham wrote, “that in multiprocessing systems composed of many identical processing units operating in parallel, certain timing anomalies may occur; e.g., an increase in the number of processing units can cause an increase in the total length of time needed to process a fixed set of tasks.” He credited the first examples to P. Richards, in a 1960 report, and thanked G. K. Manacher, “who originally brought these questions to my attention.” Here is such an anomaly, run with the rule above:</p>
-<div data-walk="reel-anomaly" data-caption="Nine tasks, the same list, the same rule. With three processors, everything is done at time 12. With four, the long task T9 starts later and everything is done at 15."></div>
-<p>If a sensible rule can get worse with more help, how far from the best schedule can it be?</p>
-<p class="source">Source: R. L. Graham, “<a href="https://doi.org/10.1002/j.1538-7305.1966.tb01709.x">Bounds for Certain Multiprocessing Anomalies</a>,” <i>Bell System Technical Journal</i> 45(9), November 1966 (<a href="https://vtda.org/pubs/BSTJ/vol45-1966/articles/bstj45-9-1563.pdf">a scan</a>), for the quotation, the rule, the credit to Richards and Manacher, and the reference to B. P. Ochsner's “Controlling a Multiprocessor System,” <i>Bell Laboratories Record</i>, 1966. The nine-task example is ours, checked by the code below.</p>
-</div>
-
 <div class="objectives">
   <h4>After this chapter you can</h4>
   <ul>
@@ -16,6 +8,13 @@
     <li>Run greedy set cover and say why it can use about ln n times too many sets.</li>
     <li>Read, and say out loud, the notation: \(\omega\), \(\omega_0\), \(\sum\), \(\max\), \(H(n)\), \(\ln n\).</li>
   </ul>
+</div>
+<div class="opener">
+<p>In 1966, Ron Graham at Bell Telephone Laboratories wrote about computers built from several identical processors working in parallel. “It is generally true,” he wrote, “that a set of tasks may be processed in less time by following this type of multiprocessing.” Bell Labs engineers were writing about how to control such machines. A natural rule hands out the work. Keep a list of the tasks in some order; some tasks must wait for others to finish; whenever a processor is free, it takes the first task on the list that's ready to start.</p>
+<p>But “it is known,” Graham wrote, “that in multiprocessing systems composed of many identical processing units operating in parallel, certain timing anomalies may occur; e.g., an increase in the number of processing units can cause an increase in the total length of time needed to process a fixed set of tasks.” He credited the first examples to P. Richards, in a 1960 report, and thanked G. K. Manacher, “who originally brought these questions to my attention.” Here is such an anomaly, run with the rule above:</p>
+<div data-walk="reel-anomaly" data-caption="Nine tasks, the same list, the same rule. With three processors, everything is done at time 12. With four, the long task T9 starts later and everything is done at 15."></div>
+<p>If a sensible rule can get worse with more help, how far from the best schedule can it be?</p>
+<p class="source">Source: R. L. Graham, “<a href="https://doi.org/10.1002/j.1538-7305.1966.tb01709.x">Bounds for Certain Multiprocessing Anomalies</a>,” <i>Bell System Technical Journal</i> 45(9), November 1966 (<a href="https://vtda.org/pubs/BSTJ/vol45-1966/articles/bstj45-9-1563.pdf">a scan</a>), for the quotation, the rule, the credit to Richards and Manacher, and the reference to B. P. Ochsner's “Controlling a Multiprocessor System,” <i>Bell Laboratories Record</i>, 1966. The nine-task example is ours, checked by the code below.</p>
 </div>
 
 <div class="note">

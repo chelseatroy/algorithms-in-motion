@@ -1,4 +1,15 @@
 <h1>The Fast Fourier Transform</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Picture the n points spaced evenly round a circle, and multiply them by adding their turns.</li>
+    <li>Say what the Fourier transform computes: a polynomial's values at those n points.</li>
+    <li>Split a polynomial into its even and odd halves, and explain why the halves need only half as many points.</li>
+    <li>Trace the FFT's butterflies by hand, code it, and show it does about n × log₂ n work.</li>
+    <li>Multiply polynomials and big numbers by going through their values, and say why that beats multiplying digit by digit.</li>
+    <li>Read, and say out loud, the notation: \(\omega\), \(\omega^k\), \(i\), \(p(z)\), \(a_j\), \(E(z^2)\), and \(\log_2 n\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In the early 1960s the United States, Britain and the Soviet Union were trying to agree on a ban on testing nuclear weapons. What held it up was tests underground. The Soviet Union has frequent earthquakes, and without inspectors on the ground, there was no way to tell whether the shaking from inside it was an earthquake or a test. The United States and Britain wanted on-site inspections. The Soviet Union saw them as a way to spy. In 1963 the three countries signed a treaty that banned tests in the air, in space and under water, and left underground tests out.</p>
 <p>That year, at a meeting of President Kennedy's Science Advisory Committee, one of the topics was how to detect Soviet tests from outside the country. Richard Garwin, a physicist at IBM, had the idea, in the words of the IBM mathematician James Cooley, “of setting seismometers all around the Soviet Union.” A seismometer records the ground's shaking as a long list of numbers. The plan meant breaking every recording down into its waves, how much slow shaking and how much fast: a calculation called a <b>Fourier transform</b>. The recordings were long and there would be many of them. In Cooley's words, “the computing power at the time was not enough to process all of the signals.”</p>
@@ -34,18 +45,6 @@ print(f"n = 8,192: {8192 * 8192:,} multiplications, about {seconds * 64:.0f} s, 
 </div>
 <p>Doubling the length of the recording makes the work four times as big. The largest examples Cooley and Tukey later ran had 8,192 numbers each. At the 1963 meeting was John Tukey, a statistician at Princeton University, and he had been working on a way to do it with much less work. How can n answers, each of which depends on all n numbers, take much less than n × n work?</p>
 <p class="source">Sources: Office of the Historian, U.S. Department of State, “<a href="https://history.state.gov/milestones/1961-1968/limited-ban">The Limited Test Ban Treaty, 1963</a>,” for the inspections dispute, the frequent seismic activity, and what the treaty banned; James W. Cooley, <a href="https://ethw.org/Oral-History:James_W._Cooley">oral history</a> conducted by Andrew Goldstein, IEEE History Center, 1997, for Garwin's seismometers; Kathy Pretz, “<a href="https://spectrum.ieee.org/fft-algorithm-ieee-milestone">The 60-Year Old Algorithm Underlying Today's Tech</a>,” <i>IEEE Spectrum</i>, 2025, which quotes Cooley's oral history on the computing power; Engineering and Technology History Wiki, “<a href="https://ethw.org/Milestones:First_Demonstration_of_the_Fast_Fourier_Transform_(FFT),_1964">Milestones: First Demonstration of the Fast Fourier Transform (FFT), 1964</a>,” for the 1963 committee meeting, Tukey, and the examples of 2,048, 4,096 and 8,192 numbers. The recording in the picture is made up.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Picture the n points spaced evenly round a circle, and multiply them by adding their turns.</li>
-    <li>Say what the Fourier transform computes: a polynomial's values at those n points.</li>
-    <li>Split a polynomial into its even and odd halves, and explain why the halves need only half as many points.</li>
-    <li>Trace the FFT's butterflies by hand, code it, and show it does about n × log₂ n work.</li>
-    <li>Multiply polynomials and big numbers by going through their values, and say why that beats multiplying digit by digit.</li>
-    <li>Read, and say out loud, the notation: \(\omega\), \(\omega^k\), \(i\), \(p(z)\), \(a_j\), \(E(z^2)\), and \(\log_2 n\).</li>
-  </ul>
 </div>
 
 <h2>Points on a circle</h2>

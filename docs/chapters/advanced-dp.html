@@ -1,4 +1,14 @@
 <h1>Advanced Dynamic Programming</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Fill in the table for the best alphabetical code, run by run, and count its (n³ − n)/6 splits.</li>
+    <li>Say what it means for the best split to be monotone, and check it.</li>
+    <li>Use Knuth's speedup to cut the work to about n², and say why the tries add up to that.</li>
+    <li>Use divide and conquer to fill a row of a table in about n × log₂ n, when the best choice moves one way along the row.</li>
+    <li>Read, and say out loud, the notation: \(\text{cost}(i, j)\), \(\text{best}(i, j)\), \(W(i, j)\), \(\min\), and \(\sum\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In September 1958, E. N. Gilbert and E. F. Moore at Bell Telephone Laboratories sent in a paper about codes for letters, made of 0s and 1s, that use fewer digits for common letters and more for rare ones. Huffman's 1952 method, from the <a href="#greedy">Greedy</a> chapter, gives the fewest digits possible. But Gilbert and Moore wanted a code with one more property: the codes should be in the same order as the letters, so that A's code is the smallest binary number, B's the next, and so on.</p>
 <p>They gave their reasons. With such a code, two coded words “could be compared for alphabetical order merely by putting the two entire phrases into a simple comparison circuit of the kind which would be used to compare binary numbers.” It “might be used as a means of saving memory space needed for names or other alphabetical data that are to be sorted into alphabetical order on a data-processing machine,” or for the words of a dictionary in “a language-translating machine.” A Huffman code doesn't keep the order:</p>
@@ -40,17 +50,6 @@ print("In order of Huffman code:", sorted(words, key=encode))</textarea>
 </div>
 <p>Keeping the order costs digits. For the 27 symbols of English in their Table I, the space and A to Z, Huffman's code uses 4.1195 digits per letter on average. The best code that keeps the order, they found, uses 4.1978, “so that the alphabetical restriction adds surprisingly little expense.” But they admitted that for Table I “we were somewhat lucky”: a few tricks happened to settle it. For any list of letters, they gave a general method that would take, on a computer, time “proportional to n³.” That's fine for 27 symbols. For the words of a dictionary, it isn't.</p>
 <p class="source">Source: E. N. Gilbert and E. F. Moore, “<a href="https://doi.org/10.1002/j.1538-7305.1959.tb01583.x">Variable-Length Binary Encodings</a>,” <i>Bell System Technical Journal</i> 38(4), July 1959 (manuscript received September 9, 1958; <a href="https://vtda.org/pubs/BSTJ/vol38-1959/articles/bstj38-4-933.pdf">a scan</a>), for the alphabetical property, the quotations, Table I's probabilities and its costs of 4.1195 and 4.1978, the luck, and the general method's n³.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Fill in the table for the best alphabetical code, run by run, and count its (n³ − n)/6 splits.</li>
-    <li>Say what it means for the best split to be monotone, and check it.</li>
-    <li>Use Knuth's speedup to cut the work to about n², and say why the tries add up to that.</li>
-    <li>Use divide and conquer to fill a row of a table in about n × log₂ n, when the best choice moves one way along the row.</li>
-    <li>Read, and say out loud, the notation: \(\text{cost}(i, j)\), \(\text{best}(i, j)\), \(W(i, j)\), \(\min\), and \(\sum\).</li>
-  </ul>
 </div>
 
 <h2>The best alphabetical code, run by run</h2>

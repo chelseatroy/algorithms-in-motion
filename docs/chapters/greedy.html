@@ -1,4 +1,14 @@
 <h1>Greedy Algorithms</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say what makes an algorithm greedy, and run earliest-finish-first scheduling by hand and in code.</li>
+    <li>Find an input where a greedy rule fails, for scheduling with the wrong rule and for making change with coins.</li>
+    <li>Prove a greedy algorithm right with an exchange argument.</li>
+    <li>Build a Huffman code by joining the two smallest counts, and explain why it uses the fewest digits.</li>
+    <li>Read, and say out loud, the notation: \(f(r)\), \(\text{count}(x)\), \(\text{depth}(x)\), and \(\sum\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In March 1949, Robert Fano, at the Research Laboratory of Electronics at the Massachusetts Institute of Technology, wrote a report on how to measure information. He had in mind telegraph, telephone and television, as well as teletype, telecontrol and telemetering. A message on such a line can be sent as a string of binary digits, 0s and 1s, and every digit takes time on the line. So the fewer digits a message needs, the more messages the line can carry.</p>
 <p>Some letters are used much more than others, so it pays to give them shorter codes. Fano's report gave a method for choosing the codes. Put the letters in order, most common first. Split them into two groups whose totals are as nearly equal as possible, and give one group a 0 and the other a 1. In Fano's words, “This procedure of division and selection is repeated over and over again until the desired message has been separated from the others.”</p>
@@ -31,17 +41,6 @@ print("Binary digits for the message:", bits(codes, counts), " (3 digits for eve
 </div>
 <p>89 digits, against 117 for giving every letter three. But Fano's method didn't always find the shortest code, and nobody yet knew one that did. Is there a way of choosing the codes, one decision at a time, that's guaranteed to use the fewest digits?</p>
 <p class="source">Sources: Robert M. Fano, <a href="https://hcs64.com/files/fano-tr65-ocr.pdf"><i>The Transmission of Information</i></a>, Technical Report No. 65, Research Laboratory of Electronics, MIT, March 17, 1949 (a scan with recognized text, hosted by a reader), for the list of systems, the method and the quotation; Inna Pivkina, “<a href="https://www.cs.nmsu.edu/historical-projects/Projects/18920140825Huffman.pdf">Discovery of Huffman Codes</a>,” a classroom project at New Mexico State University built on quotations from Fano's and Huffman's papers, for the method's not always being optimal. The 39-letter message is made up.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Say what makes an algorithm greedy, and run earliest-finish-first scheduling by hand and in code.</li>
-    <li>Find an input where a greedy rule fails, for scheduling with the wrong rule and for making change with coins.</li>
-    <li>Prove a greedy algorithm right with an exchange argument.</li>
-    <li>Build a Huffman code by joining the two smallest counts, and explain why it uses the fewest digits.</li>
-    <li>Read, and say out loud, the notation: \(f(r)\), \(\text{count}(x)\), \(\text{depth}(x)\), and \(\sum\).</li>
-  </ul>
 </div>
 
 <h2>Scheduling a room: earliest finish first</h2>

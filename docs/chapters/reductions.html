@@ -1,4 +1,14 @@
 <h1>Intractability and Reductions</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>State what \(A \le_p B\) means, and use it in the right direction.</li>
+    <li>List the three obligations of a reduction proof: polynomial construction, yes→yes, and no→no (usually proved as yes←yes).</li>
+    <li>Move between Independent Set, Vertex Cover and Clique on sight.</li>
+    <li>Build the 3SAT → Vertex Cover graph by hand and prove both directions.</li>
+    <li>Sketch SAT → 3SAT, Circuit-SAT → SAT and Hamiltonian Cycle → TSP.</li>
+  </ul>
+</div>
 <div class="opener">
 <p>Richard Karp spent the 1960s on practical problems that wouldn't give in: designing circuits, balancing the work along an assembly line, and, with Michael Held, finding the shortest tour for a traveling salesman. They're easy to state, and the number of possible answers explodes. For some problems that look just like them, people had found elegant, fast methods. For these, nobody had, and nobody could say why.</p>
 <p>In 1971 Karp read a paper by Stephen Cook, a former colleague at Berkeley, about a puzzle in logic. You're given a list of conditions, such as “A is true, or B is false, or C is true.” Can you choose true or false for every letter so that all of the conditions hold? It sounds far away from assembly lines. But Cook had shown that a huge family of problems can be rewritten as that puzzle. Karp's own example, years later, was coloring a map or a graph so that no two neighbors match:</p>
@@ -33,17 +43,6 @@ for title, edges in [("the graph above", square), ("with B and D joined too", sq
 </div>
 <p>So a fast way to solve the logic puzzle would be a fast way to color graphs. When Karp saw the paper, he said, he was convinced from the start that “the down-to-earth problems of routing, packing, matching, scheduling” had the same power as the puzzle: that a fast way to solve any <i>one</i> of them would solve them all. But the rewriting above doesn't show that. It shows what the puzzle can do for coloring. What would you have to rewrite, as what, to show that coloring is as hard as the puzzle?</p>
 <p class="source">Sources: Richard Karp's <a href="https://amturing.acm.org/pdf/KarpTuringTranscript.pdf">Turing Award oral history</a>, interviewed by Christos Papadimitriou, for Cook's paper, the coloring example and the quotation; Karp's <a href="https://doi.org/10.1007/978-3-540-68279-0_8">introduction</a> to the reprint of his 1972 paper, in <i>50 Years of Integer Programming 1958–2008</i>, for his work in the 1960s.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>State what \(A \le_p B\) means, and use it in the right direction.</li>
-    <li>List the three obligations of a reduction proof: polynomial construction, yes→yes, and no→no (usually proved as yes←yes).</li>
-    <li>Move between Independent Set, Vertex Cover and Clique on sight.</li>
-    <li>Build the 3SAT → Vertex Cover graph by hand and prove both directions.</li>
-    <li>Sketch SAT → 3SAT, Circuit-SAT → SAT and Hamiltonian Cycle → TSP.</li>
-  </ul>
 </div>
 
 <h2>What a reduction promises</h2>

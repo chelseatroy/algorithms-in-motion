@@ -1,11 +1,4 @@
 <h1>Search Trees</h1>
-<div class="opener">
-<p>In July 1970, Rudolf Bayer and Edward McCreight of the Boeing Scientific Research Laboratories put out a report on keeping an index: a list of keys, each pointing to a record in a file. Their file kept changing, so the index had to handle lookups, insertions and deletions as they came in. It also had to keep the keys in order, so that a program could find the next key after this one, or read a range of keys. And the index was too big to fit in the computer's memory. “Thus the bulk of the index must be kept on some backup store,” a disc or a drum, which has “a rather long access or wait time.”</p>
-<p>They measured how long. On their IBM 360/44 with a 2311 disc unit, “the average access mechanism delay for this unit is about 50 ms,” and after that wait the data arrived at about 90 microseconds per index element. Reading one more key once the disc was in place was cheap. Getting the disc there cost more than 500 times as much. And their first test loaded 10,000 keys “sequential by key”: in key order, the way a file often grows.</p>
-<div data-walk="reel-chain" data-caption="Keys arriving in key order, stored one key to a disc page in the simplest kind of search tree (the next section builds it). Each page is a 50 ms wait."></div>
-<p class="source">Source: R. Bayer and E. McCreight, “<a href="https://doi.org/10.21236/AD0712079">Organization and Maintenance of Large Ordered Indices</a>,” Mathematical and Information Sciences Report No. 20, Boeing Scientific Research Laboratories, July 1970 (<a href="https://infolab.usc.edu/csci585/Spring2010/den_ar/indexing.pdf">a scan of the workshop printing</a>), for the index, the backup store, the 360/44 and 2311 disc, the 50 ms and 90 μs, and the experiment's insertions in key order.</p>
-</div>
-
 <div class="objectives">
   <h4>After this chapter you can</h4>
   <ul>
@@ -15,6 +8,12 @@
     <li>Insert into a B-tree by splitting full pages, and bound its height.</li>
     <li>Read, and say out loud, the notation: \(h\), \(k\), \(\log_b x\), \(N(h)\).</li>
   </ul>
+</div>
+<div class="opener">
+<p>In July 1970, Rudolf Bayer and Edward McCreight of the Boeing Scientific Research Laboratories put out a report on keeping an index: a list of keys, each pointing to a record in a file. Their file kept changing, so the index had to handle lookups, insertions and deletions as they came in. It also had to keep the keys in order, so that a program could find the next key after this one, or read a range of keys. And the index was too big to fit in the computer's memory. “Thus the bulk of the index must be kept on some backup store,” a disc or a drum, which has “a rather long access or wait time.”</p>
+<p>They measured how long. On their IBM 360/44 with a 2311 disc unit, “the average access mechanism delay for this unit is about 50 ms,” and after that wait the data arrived at about 90 microseconds per index element. Reading one more key once the disc was in place was cheap. Getting the disc there cost more than 500 times as much. And their first test loaded 10,000 keys “sequential by key”: in key order, the way a file often grows.</p>
+<div data-walk="reel-chain" data-caption="Keys arriving in key order, stored one key to a disc page in the simplest kind of search tree (the next section builds it). Each page is a 50 ms wait."></div>
+<p class="source">Source: R. Bayer and E. McCreight, “<a href="https://doi.org/10.21236/AD0712079">Organization and Maintenance of Large Ordered Indices</a>,” Mathematical and Information Sciences Report No. 20, Boeing Scientific Research Laboratories, July 1970 (<a href="https://infolab.usc.edu/csci585/Spring2010/den_ar/indexing.pdf">a scan of the workshop printing</a>), for the index, the backup store, the 360/44 and 2311 disc, the 50 ms and 90 μs, and the experiment's insertions in key order.</p>
 </div>
 
 <h2>A binary search tree</h2>

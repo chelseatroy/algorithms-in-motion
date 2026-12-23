@@ -1,4 +1,14 @@
 <h1>Minimum Spanning Trees</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say what a spanning tree is, and why it has exactly n − 1 edges.</li>
+    <li>State the cut property, and prove it with an exchange argument.</li>
+    <li>Run Kruskal's algorithm with union–find, and Prim's algorithm with a heap, and give their running times.</li>
+    <li>Explain why the greedy choice is safe here, when it isn't for the traveling salesman.</li>
+    <li>Read, and say out loud, the notation: \(w(u,v)\), \(T\), \(w(T)\) and \((S, V \setminus S)\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In November 1957, R. C. Prim published a paper in the <i>Bell System Technical Journal</i> about a problem that, he wrote, came up in planning “large-scale communication, distribution and transportation networks,” and also in connection with the rate structure for Bell System leased-line services. He stated it simply: given a set of points, connect them “by a network of direct terminal-to-terminal links having the smallest possible total length.” His example joined Washington and the 48 state capitals.</p>
 <p>A network that connects every point with no loops is a <b>spanning tree</b>. With n points it always has exactly n − 1 links. The obvious way to find the shortest is to try them all. Here it is on six towns, where there are 1,296 different spanning trees:</p>
@@ -36,17 +46,6 @@ print(f"49 points: {49 ** 47:.1e} trees, about {per_tree * 49 ** 47 / 3.15e7:.0e
 </div>
 <p>Prim's 49 cities have about \(2.7 \times 10^{79}\) spanning trees, roughly the number of atoms in the observable universe. Yet his paper solved the problem with two short rules, and noted that it was “something of a surprise,” because problems that look just as simple, like the traveling salesman's shortest round trip, had no efficient method at all.</p>
 <p class="source">Source: R. C. Prim, “<a href="https://doi.org/10.1002/j.1538-7305.1957.tb01515.x">Shortest connection networks and some generalizations</a>,” <i>Bell System Technical Journal</i> 36(6), 1957 (<a href="https://archive.org/details/bstj36-6-1389">free copy</a>).</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Say what a spanning tree is, and why it has exactly n − 1 edges.</li>
-    <li>State the cut property, and prove it with an exchange argument.</li>
-    <li>Run Kruskal's algorithm with union–find, and Prim's algorithm with a heap, and give their running times.</li>
-    <li>Explain why the greedy choice is safe here, when it isn't for the traveling salesman.</li>
-    <li>Read, and say out loud, the notation: \(w(u,v)\), \(T\), \(w(T)\) and \((S, V \setminus S)\).</li>
-  </ul>
 </div>
 
 <h2>Spanning trees</h2>

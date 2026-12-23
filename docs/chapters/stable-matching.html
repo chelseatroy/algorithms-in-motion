@@ -1,4 +1,14 @@
 <h1>Stable Matching</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say what a stable matching is, and find the pairs that make a matching unstable.</li>
+    <li>Run Gale–Shapley by hand, proposal by proposal, and code it.</li>
+    <li>Prove that it stops after at most n × n proposals, that everyone ends up matched, and that the matching it finds is stable.</li>
+    <li>Explain why the side that proposes gets its best possible stable partners, and the other side its worst.</li>
+    <li>Read, and say out loud, the notation: \(M(h)\), \(s \succ_h s'\), and \(n^2\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In the United States in the 1940s, a new doctor's first job was an internship at a hospital. There were more internships than graduates to fill them: in 1950, about 9,300 places for about 6,000 graduates. So hospitals competed for students, and the way they competed was by asking first. A hospital that made its offers before its rivals got the pick of the class. Each year the offers came a little earlier, and by 1944 students were signing up for internships two years before they graduated. Hospitals were hiring students without knowing their grades, and the medical schools found that hunting for internships took over much of the students' final year.</p>
 <p>In 1945 the medical schools tried to stop the race by agreeing not to release transcripts or letters of reference before a fixed date. That stopped offers from coming earlier, but it started a new scramble. A student with an offer from one hospital, who was on the waiting list of a hospital they liked better, wanted to wait as long as possible before answering. Hospitals, worried about being left with nobody, gave less and less time to answer. In 1945 students had ten days. In 1949 the medical schools proposed that offers go out by telegram at 12:01 in the morning of November 15, with answers due by noon, and the hospitals' association turned down even that twelve-hour wait as too long. The 1950 rules forbade following up a telegram with a phone call. Agreements made in a hurry were sometimes broken later.</p>
@@ -52,17 +62,6 @@ for n in [10, 100, 400]:
 </div>
 <p>With a hundred students or more, most of them end up in at least one pair like that. Is there always some way to match everyone that leaves no pair like that, so that nobody has both a reason to break an agreement and someone to break it with? And if there is, how could it be found?</p>
 <p class="source">Sources: Alvin E. Roth, “<a href="https://doi.org/10.1086/261272">The Evolution of the Labor Market for Medical Interns and Residents: A Case Study in Game Theory</a>,” <i>Journal of Political Economy</i> 92(6), 1984 (<a href="https://web.stanford.edu/~alroth/evolut.html">Roth's own copy</a>), for the 1945 agreement, the ten days, the 1949 telegrams and the rejected twelve hours, the 1950 telephone rule, and the 9,300 places for 6,000 graduates; Alvin E. Roth, “<a href="https://web.stanford.edu/~alroth/jama.html">The NRMP as a Labor Market</a>,” <i>JAMA</i>, 1996, for “two years in advance of graduation” by 1944, and the “hasty agreements which were later sometimes not honored.”</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Say what a stable matching is, and find the pairs that make a matching unstable.</li>
-    <li>Run Gale–Shapley by hand, proposal by proposal, and code it.</li>
-    <li>Prove that it stops after at most n × n proposals, that everyone ends up matched, and that the matching it finds is stable.</li>
-    <li>Explain why the side that proposes gets its best possible stable partners, and the other side its worst.</li>
-    <li>Read, and say out loud, the notation: \(M(h)\), \(s \succ_h s'\), and \(n^2\).</li>
-  </ul>
 </div>
 
 <h2>Stable: nobody to switch to</h2>

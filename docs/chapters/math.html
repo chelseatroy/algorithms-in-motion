@@ -1,14 +1,4 @@
 <h1>The Math You'll Need</h1>
-<div class="opener">
-<p>In 1999, people were already playing poker on the internet for real money, and they had a reasonable worry. Nobody could see the cards being shuffled. So the company that made the software for PlanetPoker, an online cardroom, published its shuffling program, to show that the game was fair.</p>
-<p>Five programmers read it: Brad Arkin, Frank Hill, Scott Marks, Matt Schmid and Thomas John Walls. They played poker, and they worked at Reliable Software Technologies, a company that looked for security holes in software. The program went through the deck one card at a time, and swapped each card with a card from anywhere in the deck. It sounds fair. Here's every way that can go with a deck of three cards:</p>
-<div data-walk="reel-shuffle" data-caption="There are 3 places to swap with, 3 times over, so 27 equally likely ways for the shuffle to go. Each one ends in one of the six possible orders. In a fair shuffle, every order would be equally likely."></div>
-<p>Three of the orders come up more often than the other three, and the problem doesn't go away with 52 cards. A player who knew which hands were more likely would have an edge.</p>
-<p>That was the small problem. The five of them found a bigger one, and wrote a program to show it. They typed in five cards: the two in their own hand and the first three dealt face up on the table. In less than a second, the program named every other card in the deck. It knew what everyone was holding, and who was going to win.</p>
-<p>A deck of cards can be in more orders than there are atoms in the Earth. How could five cards be enough to find the right one?</p>
-<p class="source">Source: Brad Arkin, Frank Hill, Scott Marks, Matt Schmid and Thomas John Walls, “<a href="http://web.archive.org/web/2012/http://www.cigital.com/papers/download/developer_gambling.php">How We Learned to Cheat at Online Poker: A Study in Software Security</a>,” 1999. The published program also had an off-by-one mistake, which the animation leaves out. The company, ASF Software, changed its shuffle after they got in touch.</p>
-</div>
-
 <div class="objectives">
   <h4>After this chapter you can</h4>
   <ul>
@@ -19,6 +9,16 @@
     <li>Read, and say out loud, the notation: \(n!\), \(n^k\), \(\log_2 n\), \(\sum\) and \(E[X]\).</li>
   </ul>
 </div>
+<div class="opener">
+<p>In 1999, people were already playing poker on the internet for real money, and they had a reasonable worry. Nobody could see the cards being shuffled. So the company that made the software for PlanetPoker, an online cardroom, published its shuffling program, to show that the game was fair.</p>
+<p>Five programmers read it: Brad Arkin, Frank Hill, Scott Marks, Matt Schmid and Thomas John Walls. They played poker, and they worked at Reliable Software Technologies, a company that looked for security holes in software. The program went through the deck one card at a time, and swapped each card with a card from anywhere in the deck. It sounds fair. Here's every way that can go with a deck of three cards:</p>
+<div data-walk="reel-shuffle" data-caption="There are 3 places to swap with, 3 times over, so 27 equally likely ways for the shuffle to go. Each one ends in one of the six possible orders. In a fair shuffle, every order would be equally likely."></div>
+<p>Three of the orders come up more often than the other three, and the problem doesn't go away with 52 cards. A player who knew which hands were more likely would have an edge.</p>
+<p>That was the small problem. The five of them found a bigger one, and wrote a program to show it. They typed in five cards: the two in their own hand and the first three dealt face up on the table. In less than a second, the program named every other card in the deck. It knew what everyone was holding, and who was going to win.</p>
+<p>A deck of cards can be in more orders than there are atoms in the Earth. How could five cards be enough to find the right one?</p>
+<p class="source">Source: Brad Arkin, Frank Hill, Scott Marks, Matt Schmid and Thomas John Walls, “<a href="http://web.archive.org/web/2012/http://www.cigital.com/papers/download/developer_gambling.php">How We Learned to Cheat at Online Poker: A Study in Software Security</a>,” 1999. The published program also had an off-by-one mistake, which the animation leaves out. The company, ASF Software, changed its shuffle after they got in touch.</p>
+</div>
+
 <p>You don't have to learn this chapter by heart before going on. Later chapters link back here when they use something from it.</p>
 <div class="note">
 <p><b>How to read the notation in this chapter.</b></p>

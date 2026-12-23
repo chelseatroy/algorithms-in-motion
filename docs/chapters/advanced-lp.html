@@ -1,4 +1,15 @@
 <h1>Advanced Linear Programming</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Combine a linear program's rules with multipliers to prove that no answer beats some amount, and write down the dual program that finds the best multipliers.</li>
+    <li>State weak and strong duality, and use a matching pair of answers as a certificate that both are the best.</li>
+    <li>Write an integer program, solve its relaxation, and explain what the relaxation's answer does and doesn't tell you.</li>
+    <li>Run branch and bound by hand and in code, and say why skipping a box never loses the best answer.</li>
+    <li>Round a linear program's answer to a vertex cover at most twice the best, and prove the factor of two.</li>
+    <li>Read, and say out loud, the notation: \(y_i\), \(\sum_i a_{ij} y_i \ge c_j\), \(\lfloor x \rfloor\), \(\lceil x \rceil\), \(x_v \in \{0, 1\}\), and OPT.</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In the late 1950s, British Petroleum was using a linear program to plan its refineries. That means choosing amounts that make the total as good as possible, when every limit is a straight-line rule (<a href="#linear-programming">Linear Programming</a> builds one). BP's amounts were things like how much crude oil to ship from each source to each refinery, and how much to store over time. But some of the amounts in BP's problem had to be whole numbers, and the usual way to solve a linear program, the simplex method, walks from corner to corner of the region of allowed answers. Those corners usually land on fractions. So the company brought the problem to two researchers at the London School of Economics, Ailsa Land and Alison Doig.</p>
 <p>They were the people to ask. Land had written her PhD on using linear programming to plan the transport of coal. Doig, an Australian, had written her master's thesis at the University of Melbourne on cutting rolls of paper into narrower widths with as little waste as possible: a problem whose answers have to be whole numbers of cuts. She met Land at the first international operational research conference, at Oxford in 1957, and joined her at LSE. As Land remembered it, it was an Australian on BP's own team who got the company to pay LSE's Economics Research Division “a year's salary for Alison and me to ‘solve’ their ILP problem!” But LSE had no computer they could use, and BP's model was far too big to solve on paper. They agreed with BP to set the model aside and look instead for a general method that could solve any problem like it, step by step, with no judgment calls along the way: a method a computer could one day run.</p>
@@ -37,18 +48,6 @@ print(f"30 kinds: {11 ** 30:.1e} plans, about {seconds * 11 ** 25 / 3.15e7:.0e} 
 </div>
 <p>So with a real model, neither works. How could Land and Doig find the best whole-number answer without checking every plan, using nothing but linear programs, desk calculators and paper?</p>
 <p class="source">Sources: Gilbert Laporte, “<a href="https://www.gerad.ca/en/papers/G-2023-60">A seminal contribution of Ailsa Land and Alison Doig Harcourt to the field of mathematical programming</a>,” Les Cahiers du GERAD G-2023-60, which draws on Land's own writings: BP's refinery problem, the two researchers' backgrounds, the Oxford conference, and the agreement to work on a general method instead; Ailsa Land's unpublished memoir, “Professor Ailsa Land,” for the Australian on BP's team and the year's salary; LSE Department of Mathematics, “<a href="https://www.lse.ac.uk/Mathematics/News/In-memory-of-Ailsa-Land">In memory of Ailsa Land</a>,” which says the method “was motivated by a model on refinery operations for British Petroleum.” The tanker problem is made up for this chapter.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Combine a linear program's rules with multipliers to prove that no answer beats some amount, and write down the dual program that finds the best multipliers.</li>
-    <li>State weak and strong duality, and use a matching pair of answers as a certificate that both are the best.</li>
-    <li>Write an integer program, solve its relaxation, and explain what the relaxation's answer does and doesn't tell you.</li>
-    <li>Run branch and bound by hand and in code, and say why skipping a box never loses the best answer.</li>
-    <li>Round a linear program's answer to a vertex cover at most twice the best, and prove the factor of two.</li>
-    <li>Read, and say out loud, the notation: \(y_i\), \(\sum_i a_{ij} y_i \ge c_j\), \(\lfloor x \rfloor\), \(\lceil x \rceil\), \(x_v \in \{0, 1\}\), and OPT.</li>
-  </ul>
 </div>
 
 <h2>A proof that nothing earns more</h2>

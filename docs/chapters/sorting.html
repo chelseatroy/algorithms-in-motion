@@ -1,4 +1,15 @@
 <h1>Sorting</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Count the comparisons insertion sort, merge sort and quicksort make, and compare them.</li>
+    <li>Draw any comparison sort as a decision tree, and prove that its worst case needs at least log₂(n!) comparisons, which is about n × log₂ n.</li>
+    <li>Run counting sort by hand and in code, and say what makes a sort stable.</li>
+    <li>Run radix sort one digit at a time, explain why it starts with the last digit, and code it.</li>
+    <li>Say when a sort that never compares beats one that does.</li>
+    <li>Read, and say out loud, the notation: \(n!\), \(\log_2\), \(2^h\), \(k\), and \(d\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In the 1950s, businesses that used IBM's machines kept their records on punched cards, one card per sale, payment or hour worked, with each detail punched as holes in its own columns. Reports came from an accounting machine that read the cards in order and printed a total every time a group changed: when the cards moved from one customer to the next, it printed that customer's total. So before a report, the cards had to be put in order.</p>
 <p>IBM's manual for its 83 Sorter, first printed in 1955, works through a typical job. 20,000 cards record sales, and the report has to show sales by customer and by state. Each card has a two-column state code and a four-column customer number, so the cards have to go in order by a six-digit number.</p>
@@ -19,18 +30,6 @@ print("After the tens pass:", [c for pocket in pockets for c in pocket])</textar
 </div>
 <p>One pass groups the cards by one column, and leaves them in any order inside each group. How do you put 20,000 cards in order by six digits with a machine that can only do that? And would it be slower or faster than sorting by comparing cards?</p>
 <p class="source">Source: International Business Machines Corporation, <a href="https://ibm1401.computerhistory.org/pictures/IBM_83_Sorter_Manual_of_Operation_222_6639_5.pdf"><i>IBM 83 Sorter</i></a>, form 222-6639-5, © 1955 and 1957, revised December 1959 (a scan kept by the Computer History Museum's IBM 1401 restoration team), for the accounting machine's group totals, the 20,000 sales cards by customer and state, the two-column state code and four-column customer number, the speed of 1,000 cards a minute, and the pockets. The fifteen cards in the picture are made up.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Count the comparisons insertion sort, merge sort and quicksort make, and compare them.</li>
-    <li>Draw any comparison sort as a decision tree, and prove that its worst case needs at least log₂(n!) comparisons, which is about n × log₂ n.</li>
-    <li>Run counting sort by hand and in code, and say what makes a sort stable.</li>
-    <li>Run radix sort one digit at a time, explain why it starts with the last digit, and code it.</li>
-    <li>Say when a sort that never compares beats one that does.</li>
-    <li>Read, and say out loud, the notation: \(n!\), \(\log_2\), \(2^h\), \(k\), and \(d\).</li>
-  </ul>
 </div>
 
 <h2>Sorting by comparing</h2>

@@ -1,4 +1,14 @@
 <h1>Linear Programming</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Write a problem as a linear program: the amounts to choose, the straight-line rules they must obey, and the cost to make as small as possible.</li>
+    <li>Draw a linear program with two amounts, and find its best point by sliding the cost line.</li>
+    <li>Explain why the best point is always at a corner, and why a corner with no downhill edge is the best point anywhere.</li>
+    <li>Run the simplex method as a walk from corner to corner, and code it.</li>
+    <li>Read, and say out loud, the notation: \(x_j\), \(a_{ij}\), \(b_i\), \(\sum_j a_{ij} x_j \ge b_i\), and “subject to.”</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In 1945 the economist George Stigler published a paper called “The Cost of Subsistence.” Its question was the one in the title: what is the least a person could spend on food in a year and still be properly fed? For “properly fed,” he took the National Research Council's daily allowances for a moderately active man weighing 154 pounds: nine nutrients, from 3,000 calories and 70 grams of protein down to 75 milligrams of vitamin C. For the food, he took 77 common foods, from wheat flour to strawberry preserves, with their prices in August 1939.</p>
 <p>Any amounts of those 77 foods make a diet. The question is which diet meets all nine allowances for the least money. Stigler worked toward it by hand. He swapped in foods that gave more nutrition per dollar, then examined a “handful” of the 510 ways to combine the foods he'd kept, and settled on a diet that cost <b>$39.93 a year</b>. He didn't claim it was the cheapest. He gave good reasons to believe that the cost couldn't be cut by more than a few dollars.</p>
@@ -34,17 +44,6 @@ print(f"({time.perf_counter() - start:.1f} s)   Stigler's diet: $39.93 a year")<
 <p>A hundred thousand tries, and the cheapest is still more than ten dollars above Stigler's. Most random diets waste money on whatever nutrient they're already rich in. Better guessing, like Stigler's, gets closer. But there are infinitely many diets, so no amount of guessing can show that the cheapest has been found.</p>
 <p>Two questions, then. Is there a way to find the cheapest diet without guessing? And when you have it, how could you ever know that nothing cheaper exists?</p>
 <p class="source">Sources: George J. Stigler, “<a href="https://doi.org/10.2307/1231810">The Cost of Subsistence</a>,” <i>Journal of Farm Economics</i> 27(2), 1945; George B. Dantzig, <a href="https://www.rand.org/pubs/reports/R366.html"><i>Linear Programming and Extensions</i></a>, RAND Corporation, 1963, chapter 27, “Stigler's Nutrition Model,” which gives the nine allowances, the 77 foods, the “handful” of 510 combinations, and Stigler's cost. The table of foods in the code is in <a href="assets/stigler.py">stigler.py</a>.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Write a problem as a linear program: the amounts to choose, the straight-line rules they must obey, and the cost to make as small as possible.</li>
-    <li>Draw a linear program with two amounts, and find its best point by sliding the cost line.</li>
-    <li>Explain why the best point is always at a corner, and why a corner with no downhill edge is the best point anywhere.</li>
-    <li>Run the simplex method as a walk from corner to corner, and code it.</li>
-    <li>Read, and say out loud, the notation: \(x_j\), \(a_{ij}\), \(b_i\), \(\sum_j a_{ij} x_j \ge b_i\), and “subject to.”</li>
-  </ul>
 </div>
 
 <h2>Two foods, three needs</h2>

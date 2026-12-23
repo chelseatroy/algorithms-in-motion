@@ -1,4 +1,15 @@
 <h1>Computational Geometry</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Tell whether three points turn left, turn right or lie on a line, with one formula and no division.</li>
+    <li>Use that to test whether two segments cross.</li>
+    <li>Find the convex hull of n points in time proportional to n log n, with Andrew's monotone chain.</li>
+    <li>Sweep a line across the plane to find a crossing among n segments without checking every pair.</li>
+    <li>Build Voronoi cells by cutting along bisectors, and say how the Delaunay triangulation relates to them.</li>
+    <li>Read, and say out loud, the notation: \((x, y)\), \(\overrightarrow{ab}\), \(|ab|\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In late summer 1854, cholera killed hundreds of people within a few streets of Golden Square in London. The physician John Snow believed cholera spread through drinking water. Most authorities believed it spread through bad air from rotting matter, and he set out to persuade them otherwise. He mapped the deaths house by house, with the public pumps where people drew their water.</p>
 <div data-walk="reel-snow" data-caption="The deaths and pumps from Snow's map, as digitized in 1992. The shaded region is everywhere closer, in a straight line, to the Broad Street pump than to any other pump."></div>
@@ -18,18 +29,6 @@ for name, c in counts.most_common(5):
 print(f"Asking every pump about every death: {len(DEATHS) * len(PUMPS):,} distance calculations")</textarea>
 </div>
 <p class="source">Sources: J. Snow's report to the Cholera Inquiry Committee, 1855, quoted on the <a href="https://epi-snow.ph.ucla.edu/Stream2_BSPoutbreak_a.html">UCLA John Snow site</a>; E. A. Parkes, quoted in H. Brody, M. R. Rip, P. Vinten-Johansen, N. Paneth and S. Rachman, “<a href="https://doi.org/10.1016/S0140-6736(00)02442-9">Map-making and Myth-making in Broad Street: The London Cholera Epidemic, 1854</a>,” <i>The Lancet</i> 356, 2000 (<a href="https://epi-snow.ph.ucla.edu/Stream2_BSPoutbreak_f.html">reprinted on the UCLA site</a>). Data: digitized in 1992 by Rusty Dodson at the NCGIA, distributed by Waldo Tobler and in the R package <a href="https://vincentarelbundock.github.io/Rdatasets/doc/HistData/Snow.deaths.html">HistData</a>.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Tell whether three points turn left, turn right or lie on a line, with one formula and no division.</li>
-    <li>Use that to test whether two segments cross.</li>
-    <li>Find the convex hull of n points in time proportional to n log n, with Andrew's monotone chain.</li>
-    <li>Sweep a line across the plane to find a crossing among n segments without checking every pair.</li>
-    <li>Build Voronoi cells by cutting along bisectors, and say how the Delaunay triangulation relates to them.</li>
-    <li>Read, and say out loud, the notation: \((x, y)\), \(\overrightarrow{ab}\), \(|ab|\).</li>
-  </ul>
 </div>
 
 <div class="note">

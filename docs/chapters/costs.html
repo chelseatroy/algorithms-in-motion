@@ -1,4 +1,14 @@
 <h1>What Basic Operations Cost</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Say why reading any slot of a list takes one step, and why adding at the front takes n.</li>
+    <li>Explain why <code>append</code> is cheap even though it sometimes copies the whole list.</li>
+    <li>Say what a linked list is good at and bad at.</li>
+    <li>Choose between a stack and a queue, and use the right Python tool for each.</li>
+    <li>Find the loops hiding inside one-line Python, and add them up.</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In February 2021, a programmer who goes by t0st got tired of waiting for a video game. <i>Grand Theft Auto Online</i> had been out for seven years, and it was famous for how long it took to start. On t0st's computer, that was six minutes. Players had theories about the network and the servers. t0st wanted to play, so they measured it instead.</p>
 <p>The disk was idle and so was the network. For four of those minutes, one processor core was working flat out. t0st didn't have the game's source code, so they stopped the running game over and over to see what it was doing. It was loading a list of things you can buy: about 63,000 items, in a 10-megabyte text file. That shouldn't take four minutes. Two small pieces of the loading code were using nearly all of it.</p>
@@ -27,17 +37,6 @@ print(f"{n:>6,} items: {n * (n - 1) // 2:>13,} comparisons (worked out, not run)
 </div>
 <p>Nearly two billion comparisons, for a list that had no repeats in it at all. The other piece of code did something that sounds even more harmless: it measured the length of some text. Neither one looks slow. How do you look at a line of code and tell what it costs?</p>
 <p class="source">Source: t0st, “<a href="https://nee.lv/2021/02/28/How-I-cut-GTA-Online-loading-times-by-70/">How I cut GTA Online loading times by 70%</a>,” 2021, for the measurements, the two causes, and what happened next. t0st worked from the running program, so the details of the game's code are their best reading of it.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Say why reading any slot of a list takes one step, and why adding at the front takes n.</li>
-    <li>Explain why <code>append</code> is cheap even though it sometimes copies the whole list.</li>
-    <li>Say what a linked list is good at and bad at.</li>
-    <li>Choose between a stack and a queue, and use the right Python tool for each.</li>
-    <li>Find the loops hiding inside one-line Python, and add them up.</li>
-  </ul>
 </div>
 
 <h2>A list is a row of slots</h2>

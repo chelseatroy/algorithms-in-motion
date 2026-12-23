@@ -1,4 +1,15 @@
 <h1>Number-Theoretic Algorithms</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Do arithmetic mod n, and say what an inverse mod n is and when one exists.</li>
+    <li>Run Euclid's algorithm, and the extended version that finds inverses.</li>
+    <li>Raise a number to a 300-digit power mod n in about a thousand multiplications.</li>
+    <li>Make an RSA key, lock a message and unlock it.</li>
+    <li>Test a 100-digit number for primality with Miller and Rabin's check, and say why Fermat's test alone isn't enough.</li>
+    <li>Read, and say out loud, the notation: \(a \bmod n\), \(a \equiv b \pmod n\), \(\gcd(a, b)\), \(\varphi(n)\).</li>
+  </ul>
+</div>
 <div class="opener">
 <p>James Ellis worked at CESG, the part of Britain's GCHQ that protects government communications. In his own account of what happened there, “the story begins in the 60's. The management of vast quantities of key material needed for secure communication was a headache for the armed forces.” Every pair of people who might talk needed a key, made in secret and carried in secret.</p>
 <div data-walk="reel-keys" data-caption="With a secret key for every pair, n people need n × (n − 1) / 2 keys. Red: the keys the newest person adds."></div>
@@ -10,18 +21,6 @@ for people in [2, 10, 100, 10_000]:
     print(f"{people:&gt;6,} people: {keys:&gt;12,} key{'' if keys == 1 else 's'} to deliver by courier")</textarea>
 </div>
 <p class="source">Source: J. H. Ellis, “<a href="https://www.cryptocellar.org/cesg/ellis.pdf">The History of Non-Secret Encryption</a>,” his own account for CESG, released by GCHQ in 1997, for every quotation.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Do arithmetic mod n, and say what an inverse mod n is and when one exists.</li>
-    <li>Run Euclid's algorithm, and the extended version that finds inverses.</li>
-    <li>Raise a number to a 300-digit power mod n in about a thousand multiplications.</li>
-    <li>Make an RSA key, lock a message and unlock it.</li>
-    <li>Test a 100-digit number for primality with Miller and Rabin's check, and say why Fermat's test alone isn't enough.</li>
-    <li>Read, and say out loud, the notation: \(a \bmod n\), \(a \equiv b \pmod n\), \(\gcd(a, b)\), \(\varphi(n)\).</li>
-  </ul>
 </div>
 
 <div class="note">

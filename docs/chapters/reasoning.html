@@ -1,4 +1,14 @@
 <h1>Reasoning About Algorithms</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>State a loop invariant and check its three parts: it starts true, each pass keeps it true, and at the end it gives the answer.</li>
+    <li>Count the steps an algorithm takes on its best and worst inputs.</li>
+    <li>Explain Big-O, Big-Ω and Big-Θ in words, and read them off a picture.</li>
+    <li>Rank common growth rates, and say why the gap between them matters more than any constant.</li>
+    <li>Say which inputs a running time is about, and what it assumes about the inputs you'll really get.</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In June 2006, Joshua Bloch, a software engineer at Google, published some bad news about a short piece of code. It was the binary search in Java's standard library, the part that finds an item in a sorted list, and Bloch had written it. It had been there for about nine years. Then it broke somebody's program.</p>
 <p>Bloch had been warned about binary search. As a new PhD student at Carnegie Mellon, Bloch sat in Jon Bentley's first algorithms lecture, where Bentley asked everyone to write one, then picked one and took it apart in front of the class. “Of course it was broken,” Bloch wrote, “as were most of our implementations.” Bentley's 1986 book <i>Programming Pearls</i> has a binary search that Bentley proved correct, and then tested. Twenty years later, it turned out to have the same bug as Bloch's.</p>
@@ -40,27 +50,16 @@ print(f"Finding the last of a billion numbers: {java_search(billion, 999_999_999
 <p class="source">Source: Joshua Bloch, “<a href="https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/">Extra, Extra – Read All About It: Nearly All Binary Searches and Mergesorts Are Broken</a>,” Google Research blog, 2 June 2006, for the lecture, Bentley's proof and tests, the nine years and the Java code.</p>
 </div>
 
-<p class="lede">Two questions come up for the algorithms in this book:</p>
+<p>The tests could only report on the lists they tried. That was 20,000 lists here, none longer than 30 numbers, and there are always more lists than anyone can test. The same goes for speed: we ran one search on a billion numbers, but most people choose an algorithm before they know what lists it will get. So to find out what everyone missed, we need two tools that tell us about lists nobody has tried:</p>
 <ol class="lede-questions">
-  <li><b>Does it give the right answer?</b> Most of the algorithms here are right on every input. A few give up a little on purpose and say exactly how much: a test for prime numbers that can be wrong, with a chance you can make as small as you like, or a method that promises an answer close to the best one.</li>
-  <li><b>How much work does it do?</b> Usually that means counting steps. When the data is too big to keep, it means memory too.</li>
+  <li><b>How can you be sure it works on a list nobody has tested?</b> That's what Bentley's proof was for. You'll see how a proof like that works, and then use the same idea to write a binary search of your own.</li>
+  <li><b>How much work will it do on a list nobody has timed?</b> Answering that means counting the number of steps that the algorithm takes, and seeing how the count grows as the list does.</li>
 </ol>
-<p class="lede">This chapter gives you the tools to answer both for an algorithm that is always right. A few chapters later ask a third question, <a href="#sorting">Sorting</a> and <a href="#np-completeness">NP-Completeness</a> among them: could <i>any</i> algorithm do better?</p>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>State a loop invariant and check its three parts: it starts true, each pass keeps it true, and at the end it gives the answer.</li>
-    <li>Count the steps an algorithm takes on its best and worst inputs.</li>
-    <li>Explain Big-O, Big-Ω and Big-Θ in words, and read them off a picture.</li>
-    <li>Rank common growth rates, and say why the gap between them matters more than any constant.</li>
-    <li>Say which inputs a running time is about, and what it assumes about the inputs you'll really get.</li>
-  </ul>
-</div>
+<p>Both tools take some things for granted, so we'll look at that too. Then we'll go back to Bloch's binary search and find the bug.</p>
 
 <h2>Correctness: the loop invariant</h2>
-<p>Testing shows an algorithm works on the inputs you tried. To know it works on <i>every</i> input, you need an argument. For an algorithm built around a loop, the standard argument is a <b>loop invariant</b>: a statement that is true every time the loop is about to start another pass.</p>
-<p>For insertion sort the invariant is: <b>the numbers to the left of the current position are in sorted order.</b> Watch the blue region in the walkthrough. That region is the invariant.</p>
+<p>Testing shows an algorithm works on the inputs you tried. To know it works on <i>every</i> input, you need a <b>proof</b>: an explanation, one step at a time, of why the answer has to come out right no matter what the input is. For an algorithm built around a loop, the usual proof is built on a <b>loop invariant</b>: a statement that is true every time the loop is about to start another pass.</p>
+<p>We'll start with insertion sort, because you can see its invariant on the screen. Binary search has one too, and you'll use it at the end of the chapter. Insertion sort goes through a list from left to right, and slides each number left until it's in order with the numbers before it. Its invariant is: <b>the numbers to the left of the current position are in sorted order.</b> Watch the blue region in the walkthrough. That region is the invariant.</p>
 
 <div data-walk="insertion-sort"></div>
 
@@ -98,7 +97,7 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
 </div>
 
 <h2>Speed: count the steps, not the seconds</h2>
-<p>Timing a program with a stopwatch doesn't measure only the algorithm. The time also depends on how fast your laptop is, which version of Python you run, and what else the computer was doing at the time. To compare the algorithms themselves, we count the basic steps they take (comparisons, here) as a function of the input size \(n\).</p>
+<p>At the start of the chapter, we measured binary search in looks: 30 of them to search a billion numbers. We could have timed it in seconds instead. But timing a program with a stopwatch doesn't measure only the algorithm. The time also depends on how fast your laptop is, which version of Python you run, and what else the computer was doing at the time. To compare the algorithms themselves, we count the basic steps they take (comparisons, here) as a function of the input size \(n\).</p>
 <p>The count usually depends on <i>which</i> input of size \(n\) you get. Insertion sort on already-sorted input makes one comparison for each number after the first, and never shifts anything. On reversed input, every new number has to travel all the way to the front.</p>
 
 <div class="predict" data-key="reversed-8">

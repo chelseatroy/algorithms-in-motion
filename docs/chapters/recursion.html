@@ -1,4 +1,14 @@
 <h1>Recursion and Induction</h1>
+<div class="objectives">
+  <h4>After this chapter you can</h4>
+  <ul>
+    <li>Follow a function that calls itself, and say which calls are waiting at any moment.</li>
+    <li>Write a recursive function by answering three questions: when does it stop, what gets smaller, and how does the smaller answer help?</li>
+    <li>Prove a claim about every size by induction, and spot an induction that has a piece missing.</li>
+    <li>Turn a recursive function into an equation for how much work it does.</li>
+    <li>Say how deep a recursion goes, and why that matters in Python.</li>
+  </ul>
+</div>
 <div class="opener">
 <p>In 1883, a puzzle went on sale in the bookshops and novelty shops of Paris. It was a tower of eight wooden disks on a peg, biggest at the bottom, with two empty pegs beside it. Move the tower to another peg, one disk at a time, and never put a disk on top of a smaller one. The box said it had been brought back from Tonkin, in what's now Vietnam, by a Professor N. Claus of Siam.</p>
 <div data-walk="reel-hanoi" data-caption="A tower of four disks, moved from peg 1 to peg 2. Red is the disk that just moved."></div>
@@ -33,17 +43,6 @@ for n in range(1, 9):
 </div>
 <p>A tower of 64 disks has 3<sup>64</sup> positions, a number with 31 digits. Nobody searched those in 1883, and no computer could search them now. So how could Lucas know the number of moves, down to the last digit?</p>
 <p class="source">Sources: the puzzle's 1883 <a href="https://www.cs.wm.edu/~pkstoc/page_1.html">instruction sheet</a>, translated by Paul K. Stockmeyer, who also explains the <a href="https://www.cs.wm.edu/~pkstoc/toh.html">anagram</a>; MacTutor, “<a href="https://mathshistory.st-andrews.ac.uk/Extras/Hanoi/">The Towers of Hanoi</a>,” for Lucas and the school.</p>
-</div>
-
-<div class="objectives">
-  <h4>After this chapter you can</h4>
-  <ul>
-    <li>Follow a function that calls itself, and say which calls are waiting at any moment.</li>
-    <li>Write a recursive function by answering three questions: when does it stop, what gets smaller, and how does the smaller answer help?</li>
-    <li>Prove a claim about every size by induction, and spot an induction that has a piece missing.</li>
-    <li>Turn a recursive function into an equation for how much work it does.</li>
-    <li>Say how deep a recursion goes, and why that matters in Python.</li>
-  </ul>
 </div>
 
 <h2>A function that calls itself</h2>
