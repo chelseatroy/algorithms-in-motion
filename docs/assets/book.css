@@ -166,6 +166,27 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 .walk-controls .keys { font-size: 12.5px; color: var(--muted); }
 .walk-controls select { font: 14px var(--body); min-height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 0 8px; }
 
+/* Code walkthroughs: the code on the left, one line lit at a time. Lavender is the line that just ran;
+   magenta, with a star, is the one line the example is about. Both come from the code colours. */
+:root {
+  --step: light-dark(#ece3ff, #35295f);
+  --step-edge: light-dark(#9a78e6, #b9a4ff);
+  --key: light-dark(#ffdcf2, #5a2149);
+  --key-edge: light-dark(#d8499f, #f39bd6);
+}
+.walk-code { background: var(--code-bg); border-right: 1px solid var(--line); padding: 14px 0; overflow-x: auto; }
+.walk-code pre { margin: 0; font: 12.5px/2 var(--mono); width: max-content; min-width: 100%; }
+.walk-code .ln { display: block; padding-right: 12px; border-left: 4px solid transparent; }
+.walk-code .ln i { display: inline-block; width: 26px; margin-right: 10px; text-align: right; font-style: normal; color: var(--tk-c); user-select: none; }
+.walk-code .ln.key i, .walk-code .key-note b { color: var(--key-edge); }
+.walk-code .ln.key i { font-size: 16px; line-height: 1; }
+.walk-code .ln.on { background: var(--step); border-left-color: var(--step-edge); }
+.walk-code .ln.key.on { background: var(--key); border-left-color: var(--key-edge); }
+.walk-code .key-note { margin: 10px 16px 0; font-size: 13.5px; color: var(--muted); }
+.walk.has-code .walk-stage { border-right: 0; border-bottom: 1px solid var(--line); }
+.run-it { margin: -14px 0 26px; }
+.run-it summary { cursor: pointer; font-weight: 600; color: var(--cobalt); padding: 8px 4px; width: fit-content; }
+
 /* SVG vocabulary */
 .walk svg text, .hero svg text { font-family: var(--body); fill: var(--ink); }
 .walk svg .mono, .hero svg .mono { font-family: var(--mono); }
@@ -283,6 +304,7 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 @media (max-width: 820px) {
   .walk-body { grid-template-columns: minmax(0, 1fr); }
   .walk-stage { border-right: 0; border-bottom: 1px solid var(--line); }
+  .walk-code { border-right: 0; border-bottom: 1px solid var(--line); }
   .walk-controls .keys { display: none; }
 }
 @media (max-width: 600px) {
@@ -340,7 +362,7 @@ pre.code { font: 13.5px/1.55 var(--mono); background: var(--code-bg); border-rad
 .opener .source { font-size: 13px; color: var(--muted); margin-top: 6px; }
 .walk-text ul.tight { margin: 4px 0 8px; padding-left: 20px; font-variant-numeric: tabular-nums; }
 /* Must stay last: the font shorthand above resets ligature settings. */
-code, pre, pre.code, .py textarea.src, .py pre.hl, .py pre.out { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+code, pre, pre.code, .py textarea.src, .py pre.hl, .py pre.out, .walk-code pre { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 
 /* Pages copied in whole from elsewhere (embeds/): full width of the text column, height set by script. */
 .embed { margin: 20px 0 26px; }

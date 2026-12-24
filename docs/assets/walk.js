@@ -179,18 +179,35 @@
 
   // ------------------------------------------------------------ the widget
 
+  // Highlighted source, one element per line, so a code walkthrough can light one up. A string that runs over
+  // several lines is closed at each line's end and reopened on the next.
+  function codeLines(def) {
+    let open = '';
+    const src = window.Book ? window.Book.highlight(def.code) : esc(def.code);
+    return src.split('\n').map((l, k) => {
+      const line = open + l;
+      const tags = line.match(/<span class="[^"]*">|<\/span>/g) || [];
+      const last = tags[tags.length - 1];
+      open = last && last !== '</span>' ? last : '';
+      const n = k + (def.first || 1), star = n === def.keyLine;
+      return `<span class="ln${star ? ' key' : ''}" data-n="${n}"><i>${star ? '★' : n}</i>${line}${open ? '</span>' : ''}\n</span>`;
+    }).join('');
+  }
+
   function mount(host, def) {
     const steps = def.steps;
     host.classList.add('walk');
     if (def.stacked) host.classList.add('stacked');
+    if (def.code) host.classList.add('has-code');
+    const stage = `<div class="walk-stage"><svg viewBox="0 0 ${def.w} ${def.h}" role="img"></svg></div><div class="walk-side"></div>`;
+    const words = '<div class="walk-text" aria-live="polite"><h5></h5><div class="b"></div></div>';
     host.tabIndex = 0;
     host.setAttribute('role', 'group');
     host.setAttribute('aria-label', def.title + ' walkthrough. Use the left and right arrow keys to step.');
     host.innerHTML = `
       <div class="walk-head"><h4></h4><span class="count"></span></div>
       <div class="walk-body">
-        <div><div class="walk-stage"><svg viewBox="0 0 ${def.w} ${def.h}" role="img"></svg></div><div class="walk-side"></div></div>
-        <div class="walk-text" aria-live="polite"><h5></h5><div class="b"></div></div>
+        ${def.code ? `<div class="walk-code"><pre>${codeLines(def)}</pre>${def.keyLine ? '<p class="key-note"><b>★</b> the line to watch</p>' : ''}</div><div>${stage}${words}</div>` : `<div>${stage}</div>${words}`}
       </div>
       <div class="walk-controls">
         <button type="button" data-a="prev">← Back</button>
@@ -212,6 +229,7 @@
     const prev = host.querySelector('[data-a=prev]');
     const next = host.querySelector('[data-a=next]');
     const play = host.querySelector('[data-a=play]');
+    const lines = [...host.querySelectorAll('.walk-code .ln')];
     let i = 0, timer = null;
 
     function show(k) {
@@ -221,6 +239,7 @@
       const extra = def.render({ S, draw, svg }, s.state, i);
       S.end();
       side.innerHTML = extra || '';
+      lines.forEach((l) => l.classList.toggle('on', +l.dataset.n === s.line));
       count.textContent = `Step ${i + 1} of ${steps.length}`;
       h5.textContent = s.title;
       body.innerHTML = s.body;
@@ -384,7 +403,11 @@
     return player(host, { ...def, frames: def.steps.map((s) => s.state), ms, hold: ms * 2.5, render: (c, st, k) => def.render(c, st, k) }, { cls: 'cover-reel' });
   }
 
+  // Recordings of real Python runs, written by tools/trace.py.
+  const traces = {};
+
   window.Walk = {
+    trace(name, data) { if (data) traces[name] = data; return traces[name]; },
     define(name, fn) { defs[name] = fn; },
     has(name) { return name in defs; },
     build(name, host) {

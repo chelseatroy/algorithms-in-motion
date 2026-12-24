@@ -46,55 +46,54 @@ print(f"20,000 random lists: {wrong} wrong answers")
 billion = range(1_000_000_000)          # 0, 1, 2, ... without storing them all
 print(f"Finding the last of a billion numbers: {java_search(billion, 999_999_999)[1]} looks")</textarea>
 </div>
-<p>Not one wrong answer, and 30 looks to search a billion numbers. So what did the proof, the tests and nine years of use all miss?</p>
+<p>Not one wrong answer, and 30 looks to search a billion numbers. So what did the proof, the tests, and nine years of use all miss?</p>
 <p class="source">Source: Joshua Bloch, “<a href="https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/">Extra, Extra – Read All About It: Nearly All Binary Searches and Mergesorts Are Broken</a>,” Google Research blog, 2 June 2006, for the lecture, Bentley's proof and tests, the nine years and the Java code.</p>
 </div>
 
-<p>The tests could only report on the lists they tried. That was 20,000 lists here, none longer than 30 numbers, and there are always more lists than anyone can test. The same goes for speed: we ran one search on a billion numbers, but most people choose an algorithm before they know what lists it will get. So to find out what everyone missed, we need two tools that tell us about lists nobody has tried:</p>
+<p>Throughout this book, we'll practice asking questions like this one. In fact, if we do it right, we can hopefully manage to find our answers in a lot less time than nine years. The trick is to correctly derive information about the <i>general case</i>: things that will be true for this algorithm on <i>any</i> input. For binary search, that means things that will be true for any sorted list. Let's start with these two questions:</p>
 <ol class="lede-questions">
   <li><b>How can you be sure it works on a list nobody has tested?</b> That's what Bentley's proof was for. You'll see how a proof like that works, and then use the same idea to write a binary search of your own.</li>
   <li><b>How much work will it do on a list nobody has timed?</b> Answering that means counting the number of steps that the algorithm takes, and seeing how the count grows as the list does.</li>
 </ol>
-<p>Both tools take some things for granted, so we'll look at that too. Then we'll go back to Bloch's binary search and find the bug.</p>
+<p>Our answers will take some things for granted, so we'll look at that too. Then we'll go back to Bloch's binary search and find the bug.</p>
 
 <h2>Correctness: the loop invariant</h2>
-<p>Testing shows an algorithm works on the inputs you tried. To know it works on <i>every</i> input, you need a <b>proof</b>: an explanation, one step at a time, of why the answer has to come out right no matter what the input is. For an algorithm built around a loop, the usual proof is built on a <b>loop invariant</b>: a statement that is true every time the loop is about to start another pass.</p>
-<p>We'll start with insertion sort, because you can see its invariant on the screen. Binary search has one too, and you'll use it at the end of the chapter. Insertion sort goes through a list from left to right, and slides each number left until it's in order with the numbers before it. Its invariant is: <b>the numbers to the left of the current position are in sorted order.</b> Watch the blue region in the walkthrough. That region is the invariant.</p>
+<p>Testing shows an algorithm works on the inputs you tried. To know it works on <i>every</i> input, you need a <b>proof</b>: an explanation, one step at a time, of why the answer has to come out right no matter what the input is.</p>
+<p>For an algorithm built around a loop, the usual proof is built on a <b>loop invariant</b>: a statement that is true every time the loop is about to start another pass. We'll start with insertion sort, because you can see its invariant on the screen. Binary search has one too, and you'll use it at the end of the chapter. Insertion sort goes through a list from left to right, and slides each number left until it's in order with the numbers before it. Its invariant is: <b>the numbers to the left of the current position are in sorted order.</b> Watch the blue region in the walkthrough. That region is the invariant.</p>
 
 <div data-walk="insertion-sort"></div>
 
-<p>An invariant proof always has three parts. The walkthrough shows all three:</p>
+<p>Proofs that use a loop invariant belong to a broader family called <b>invariant proofs</b>. You'll be shocked to learn how these proofs work: they revolve around a thing remaining, invariably, true. We call the thing that remains true—you guessed it—the <b>invariant</b>. The invariant:</p>
 <ol>
-  <li><b>It starts true.</b> Before the first pass, the sorted part is one number, and one number is always in order.</li>
-  <li><b>Each pass keeps it true.</b> A pass slides the next number left past everything bigger than it, and stops after something no bigger. The sorted part grows by one and stays in order.</li>
-  <li><b>At the end, it gives the answer.</b> The loop stops when the sorted part is the whole array, so the whole array is sorted.</li>
+  <li><b>Starts true.</b> Before the first pass, the sorted part is one number, and one number is always in order.</li>
+  <li><b>Remains true for every pass.</b> A pass slides the next number left past everything bigger than it, and stops after something no bigger. The sorted part grows by one and stays in order.</li>
+  <li><b>Gives the answer at the end.</b> The loop stops when the sorted part is the whole array, so the whole array is sorted.</li>
 </ol>
-<div class="note"><p>This is induction in disguise. Part 1 is the base case, part 2 is the inductive step, and part 3 is the payoff that connects the invariant to what you actually wanted.</p></div>
+<div class="note"><p>This is <b>induction</b> in disguise. A proof by induction shows that something is true in every case, and it takes two steps. First, show it's true in the first case. Then show that whenever it's true in one case, it's also true in the next. So the first case makes the second one true, the second makes the third one true, and so on, as far as you like.</p>
+<p>Here, the cases are the passes of the loop. Part 1 is the first case (the <b>base case</b>), and part 2 gets you from each pass to the next (the <b>inductive step</b>). Part 3 is the payoff that connects the invariant to what you actually wanted. The next chapter, <a href="#recursion">Recursion and Induction</a>, teaches it properly.</p></div>
 
-<div class="py" data-title="Insertion sort that checks its own invariant">
+<p>Here's the same sort in Python, with a line that checks the invariant at the start of every pass. Step through it, and watch what's true each time it reaches the starred line:</p>
+
+<div data-walk="code-insertion-sort"></div>
+<details class="run-it"><summary>Run it, or change it, yourself</summary>
+<p>Try breaking it: change <code>a[i] &gt; key</code> to <code>a[i] &lt; key</code> and run it. The <code>assert</code> stops the program at the start of the first pass where the invariant isn't true.</p>
+<div class="py" data-title="Insertion sort that checks its own invariant" data-trace="insertion-sort" data-call="insertion_sort([7, 3, 9, 1])">
 <textarea class="src">def insertion_sort(a):
     a = list(a)
-    comparisons = 0
     for j in range(1, len(a)):
-        # The invariant: the first j items are in sorted order.
-        assert all(a[k] <= a[k + 1] for k in range(j - 1)), "invariant broken!"
+        # Invariant: the first j items are in order.
+        assert a[:j] == sorted(a[:j]), "invariant broken!"
         key = a[j]
         i = j - 1
-        while i >= 0:
-            comparisons += 1
-            if a[i] <= key:
-                break
-            a[i + 1] = a[i]          # shift the bigger item right
+        while i >= 0 and a[i] &gt; key:
+            a[i + 1] = a[i]
             i -= 1
         a[i + 1] = key
-    return a, comparisons
+    return a
 
-import random
-n = 8
-print("already sorted:", insertion_sort(range(n))[1], "comparisons")
-print("random order:  ", insertion_sort(random.sample(range(n), n))[1], "comparisons")
-print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</textarea>
+print(insertion_sort([7, 3, 9, 1]))</textarea>
 </div>
+</details>
 
 <h2>Speed: count the steps, not the seconds</h2>
 <p>At the start of the chapter, we measured binary search in looks: 30 of them to search a billion numbers. We could have timed it in seconds instead. But timing a program with a stopwatch doesn't measure only the algorithm. The time also depends on how fast your laptop is, which version of Python you run, and what else the computer was doing at the time. To compare the algorithms themselves, we count the basic steps they take (comparisons, here) as a function of the input size \(n\).</p>
@@ -107,6 +106,30 @@ print("reversed:      ", insertion_sort(range(n, 0, -1))[1], "comparisons")</tex
   <p>So on \(n\) numbers, insertion sort's <b>best case</b> takes \(n - 1\) comparisons (7, for 8 sorted numbers) and its <b>worst case</b> takes \((n \div 2) \times (n - 1)\) (28, for 8 reversed numbers: the 4 rows of 7 above). Neither count is exactly \(n\) or \(n^2\). What we care about is how they grow. Double the input to 16 numbers, and the best case roughly doubles, to 15, while the worst case roughly quadruples, to \(8 \times 15 = 120\). That's what we mean by saying the best case <b>grows like \(n\)</b> and the worst case <b>grows like \(n^2\)</b>: they have the same shape as \(n\) and \(n^2\), once you ignore the <span style="white-space:nowrap">"\(- 1\)"</span> and the halving. The Big-O section below makes "grows like" exact. When people quote one running time without saying which, they almost always mean the worst case, because it's a promise: the algorithm will never be slower than that.</p></div>
 </div>
 
+<p>Here's insertion sort counting its own comparisons, on 8 numbers in three different orders:</p>
+<div class="py" data-title="Insertion sort, counting comparisons">
+<textarea class="src">import random
+
+def insertion_sort_counted(a):
+    a = list(a)
+    comparisons = 0
+    for j in range(1, len(a)):
+        key = a[j]
+        i = j - 1
+        while i >= 0:
+            comparisons += 1
+            if a[i] <= key:
+                break
+            a[i + 1] = a[i]          # shift the bigger item right
+            i -= 1
+        a[i + 1] = key
+    return a, comparisons
+
+n = 8
+print("already sorted:", insertion_sort_counted(range(n))[1], "comparisons")
+print("random order:  ", insertion_sort_counted(random.sample(range(n), n))[1], "comparisons")
+print("reversed:      ", insertion_sort_counted(range(n, 0, -1))[1], "comparisons")</textarea>
+</div>
 
 <h2>Big-O: "eventually, up to a constant"</h2>
 <p>Exact step counts like \(3n^2 + 20n\) are fussy, and the fussy parts don't matter much. The \(20n\) is swamped by \(3n^2\) once \(n\) is big, and the 3 depends on what you decided to count as a step. Big-O keeps just the part that matters: the <b>shape</b> of the growth.</p>

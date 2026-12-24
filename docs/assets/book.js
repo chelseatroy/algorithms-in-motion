@@ -18,7 +18,7 @@
   const CHAPTERS = [
     { slug: 'history', part: -1, front: true, title: 'A Tree-Ring History', blurb: 'The stories behind the book’s algorithms, placed in time: who needed each answer, and which ideas unlocked which.', walks: [] },
 
-    { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort', 'fig-reasoning'],
+    { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort', 'trace-insertion-sort', 'code-insertion-sort', 'fig-reasoning'],
       plan: ['Insertion sort, traced with its loop invariant', 'Big-O, Ω and Θ as "eventually, up to a constant"', 'Watching n log n, n² and 2ⁿ race'] },
     { slug: 'recursion', part: 0, title: 'Recursion and Induction', blurb: 'Functions that call themselves, and the proof that works the same way.', walks: ['fig-recursion'] },
     { slug: 'costs', part: 0, title: 'What Basic Operations Cost', blurb: 'Lists, linked lists, stacks and queues, and the loops hiding inside one line of Python.', walks: ['fig-costs'] },
@@ -450,6 +450,8 @@
         src.addEventListener('scroll', sync);
         const fit = () => { src.style.height = 'auto'; src.style.height = Math.min(src.scrollHeight + 4, 640) + 'px'; paint(); };
         fit();
+        // A cell inside a closed <details> has no height to measure until it opens.
+        cell.closest('details')?.addEventListener('toggle', fit);
         src.spellcheck = false;
         src.addEventListener('input', fit);
         src.addEventListener('keydown', (e) => {

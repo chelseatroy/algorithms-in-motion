@@ -9,6 +9,7 @@ page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 for (const c of chapters) {
   await page.goto((process.env.BASE || 'http://localhost:8765/') + '#' + c, { waitUntil: 'networkidle' });
   await page.waitForSelector('.py .run');
+  await page.$$eval('details', (ds) => ds.forEach((d) => { d.open = true; }));
   const cells = await page.$$('.py');
   for (let k = 0; k < cells.length; k++) {
     const cell = cells[k];
