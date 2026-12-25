@@ -384,3 +384,20 @@ i.adv { font-style: normal; font-family: var(--sans, system-ui, sans-serif); fon
 .volume.front { margin-top: 28px; }
 .part-page > p, .part-page > .chapters { max-width: 760px; }
 .part-page .embed { margin: 20px 0 28px; }
+
+/* Contents and review status */
+.table-scroll { overflow-x: auto; margin: 24px 0 40px; }
+.status-table { border-collapse: collapse; width: 100%; font-size: 16px; }
+.status-table th, .status-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.status-table thead th { font-size: 13px; color: var(--muted); }
+.status-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.status-table .n { font: 500 13px var(--mono); color: var(--cobalt); width: 34px; }
+.status-table .part th { padding-top: 26px; font-family: var(--display); font-size: 18px; }
+.status-table .part a { color: var(--ink); text-decoration: none; }
+.status-table .who { display: block; font-size: 13px; color: var(--muted); }
+.status-table .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 9px; white-space: nowrap; }
+.status-table .pill.ready { color: var(--good); border-color: currentColor; }
+.status-table .btn { display: block; margin-top: 6px; white-space: nowrap; font-size: 13px; min-height: 32px; padding: 3px 10px; }
+.status-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; max-width: 880px; margin: 0 0 20px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--zone2); font-size: 15px; }
+.status-bar.draft { background: var(--key); border-color: var(--key-edge); }
+.planned-box .small { font-size: 14px; color: var(--muted); }

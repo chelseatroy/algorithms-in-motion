@@ -16,6 +16,7 @@
   ];
   // part: index into PARTS. adv: from the advanced course, so a reader of the first course can skip it.
   const CHAPTERS = [
+    { slug: 'contents', part: -1, front: true, title: 'Contents and Review Status', blurb: 'Every chapter, whether it’s ready for review, and how many people have reviewed it.', walks: [] },
     { slug: 'history', part: -1, front: true, title: 'A Tree-Ring History', blurb: 'The stories behind the book’s algorithms, placed in time: who needed each answer, and which ideas unlocked which.', walks: [] },
 
     { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort', 'trace-insertion-sort', 'code-insertion-sort', 'fig-reasoning'],
@@ -61,7 +62,7 @@
     { slug: 'streaming', part: 6, adv: true, title: 'Online and Streaming Algorithms', blurb: 'Counting, heavy hitters and sketches with tiny memory; potential functions.', stories: ['1970s: Robert Morris counts typo’s trigrams in one byte each at Bell Labs (company)'], walks: ['fig-streaming'] },
     { slug: 'geometry', part: 6, adv: true, title: 'Computational Geometry', blurb: 'Convex hulls, sweep lines, Voronoi diagrams and Delaunay triangulations.', stories: ['1854: John Snow’s equal-distance line around the Broad Street pump (people)'], walks: ['fig-geometry'] },
   ];
-  let READY = new Set(['history', 'reasoning', 'which-inputs', 'recursion', 'costs', 'math', 'stable-matching', 'divide-and-conquer', 'fft', 'sorting', 'greedy', 'advanced-dp', 'search-trees', 'advanced-data-structures', 'np-completeness', 'approximation', 'number-theory', 'streaming', 'geometry', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
+  let READY = new Set(['contents', 'history', 'reasoning', 'which-inputs', 'recursion', 'costs', 'math', 'stable-matching', 'divide-and-conquer', 'fft', 'sorting', 'greedy', 'advanced-dp', 'search-trees', 'advanced-data-structures', 'np-completeness', 'approximation', 'number-theory', 'streaming', 'geometry', 'randomized', 'hashing', 'heaps', 'union-find', 'graph-search', 'mst', 'network-flow', 'dynamic-programming', 'shortest-paths', 'linear-programming', 'advanced-lp', 'reductions', 'strings']);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {
@@ -91,6 +92,105 @@
     } catch (e) { /* leave TeX visible */ }
   }
 
+  // ------------------------------------------------------------ review status
+  // Each chapter is a draft until Chelsea releases it. The review tool (github.com/chelseatroy/page-review) keeps
+  // the statuses and review counts, and knows who's signed in. This only hides drafts on the site: the files are
+  // still in the public repo. On localhost every chapter opens, so the tools/ checks work; ?gate=1 turns the lock on.
+  const REVIEW = 'https://page-review.chelseatroy.workers.dev';
+  const SITE = 'chelseatroy/algorithms-in-motion';
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !new URLSearchParams(location.search).has('gate');
+  let status = null; // { chapters: { slug: { status, reviewers, accuracy, pedagogy, who } }, me, failed }
+
+  async function reviewApi(path, body) {
+    const token = store.get('page-review-token');
+    const r = await fetch(REVIEW + path, {
+      method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(6000), body: body && JSON.stringify(body),
+      headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    });
+    const data = await r.json();
+    if (!r.ok || !data.ok) throw new Error(data.error || 'Something went wrong.');
+    return data;
+  }
+  async function loadStatus() {
+    if (LOCAL) { status = { chapters: {}, me: null, failed: true }; return; }
+    try {
+      const { chapters, me } = await reviewApi('/api/book?site=' + encodeURIComponent(SITE));
+      status = { chapters, me };
+      const released = Object.keys(chapters).filter((k) => chapters[k].status === 'review');
+      store.set('aim-released', JSON.stringify(released));
+    } catch (e) {
+      // The review tool is down: go by what was released the last time this browser asked.
+      let released = [];
+      try { released = JSON.parse(store.get('aim-released')) || []; } catch (e2) { /* nothing saved */ }
+      status = { chapters: Object.fromEntries(released.map((k) => [k, { status: 'review' }])), me: null, failed: true };
+    }
+  }
+  const owner = () => !!(status && status.me && status.me.owner);
+  const released = (slug) => !!(status && status.chapters[slug] && status.chapters[slug].status === 'review');
+  const canRead = (c) => c.front || LOCAL || released(c.slug) || owner();
+  const pill = (c) => c.front ? '' : !READY.has(c.slug) ? '<span class="pill">Planned</span>'
+    : released(c.slug) ? '<span class="pill ready">Ready for review</span>' : '<span class="pill">Draft</span>';
+  const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  const signInUrl = () => REVIEW + '/auth/login?return=' + encodeURIComponent(location.href);
+  const releaseButton = (slug) => `<button type="button" class="btn release${released(slug) ? '' : ' primary'}" data-slug="${slug}" data-to="${released(slug) ? 'draft' : 'review'}">${released(slug) ? 'Back to draft' : 'Release for review'}</button>`;
+
+  // The bar above a chapter. It sits outside the article, so saved comments still find their places.
+  function statusBar(c) {
+    if (LOCAL || c.front) return '';
+    if (!released(c.slug)) return `<div class="status-bar draft"><span><b>Draft.</b> Only you can see this chapter.</span>${releaseButton(c.slug)}</div>`;
+    return owner() ? `<div class="status-bar"><span><b>Ready for review.</b> ${plural(status.chapters[c.slug].reviewers, 'reviewer')} so far.</span>${releaseButton(c.slug)}</div>` : '';
+  }
+
+  function draftPage(c) {
+    const why = status.failed
+      ? `<h3>We couldn’t check whether this chapter is ready</h3><p>The server that keeps track isn’t answering. Check your connection, or try again in a minute.</p><p><button type="button" class="btn primary retry">Try again</button></p>`
+      : `<h3>This chapter is a draft</h3><p>It isn’t ready for review yet. The <a href="#contents">contents page</a> shows which chapters are.</p>` +
+        (status.me ? '' : `<p class="small">Are you the author? <a href="${esc(signInUrl())}">Sign in with GitHub</a></p>`);
+    return `<div class="page"><p class="eyebrow">${eyebrow(c)}</p><h1>${esc(c.title)}</h1><p class="lede">${esc(c.blurb)}</p><div class="planned-box">${why}</div></div>`;
+  }
+
+  function contentsPage() {
+    const all = CHAPTERS.filter((c) => !c.front), out = all.filter((c) => released(c.slug)).length;
+    const row = (c) => {
+      const s = status.chapters[c.slug] || {}, on = released(c.slug);
+      const count = (k) => `<td class="num">${on && s[k] !== undefined ? s[k] : '–'}</td>`;
+      const who = (s.who || []).map((w) => `@${esc(w.login)} (${[w.accuracy && 'accuracy', w.pedagogy && 'pedagogy'].filter(Boolean).join(', ')})`).join(' · ');
+      return `<tr><td class="n">${NUM[c.slug]}</td><td>${canRead(c) ? `<a href="#${c.slug}">${esc(c.title)}</a>` : esc(c.title)}${c.adv ? ' <i class="adv">Advanced</i>' : ''}` +
+        `${who ? `<span class="who">${who}</span>` : ''}</td><td>${pill(c)}${owner() && READY.has(c.slug) ? releaseButton(c.slug) : ''}</td>${count('reviewers')}${count('accuracy')}${count('pedagogy')}</tr>`;
+    };
+    return `<div class="page wide status-page"><p class="eyebrow">Front matter</p><h1>Contents and Review Status</h1>
+      <p class="lede">${LOCAL ? 'Statuses load on the live site. On this computer, every chapter is open.' : `${out} of ${all.length} chapters ${out === 1 ? 'is' : 'are'} ready for review. The rest are drafts, and will open here as they’re finished.`}</p>
+      ${status.failed && !LOCAL ? '<p class="note">The server that keeps the review counts isn’t answering, so this page may be out of date.</p>' : ''}
+      <p><b>To review a chapter:</b> open one that’s ready and click <b>✎ Review this page</b> in the corner. Comment on as much as you like. When you’ve finished, say whether you were reviewing for <b>accuracy</b> (is it correct?), <b>pedagogy</b> (does it teach well?) or both, and click <b>I’ve reviewed this chapter</b>. Someone who reviews for both counts once as a reviewer, and once in each column.</p>
+      <div class="table-scroll"><table class="status-table">
+        <thead><tr><th colspan="2">Chapter</th><th>Status</th><th class="num">Reviewers</th><th class="num">Accuracy</th><th class="num">Pedagogy</th></tr></thead>
+        ${PARTS.map((p, k) => `<tbody><tr class="part"><th colspan="6"><a href="#part-${k + 1}">Part ${k + 1}: ${esc(p.name)}</a></th></tr>${CHAPTERS.filter((c) => c.part === k).map(row).join('')}</tbody>`).join('')}
+      </table></div></div>`;
+  }
+
+  // Release and Back to draft, wherever they appear.
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('.btn.release, .btn.retry');
+    if (!b) return;
+    b.disabled = true;
+    if (b.matches('.retry')) { status = null; return route(true); }
+    try {
+      await reviewApi('/api/book/status', { site: SITE, page: b.dataset.slug, status: b.dataset.to });
+      await loadStatus();
+      route(true);
+    } catch (err) {
+      b.disabled = false;
+      alert('That didn’t save: ' + err.message);
+    }
+  });
+  // Someone signed in or out, or finished a review.
+  window.addEventListener('page-review:change', async () => {
+    const before = owner();
+    await loadStatus();
+    const slug = location.hash.slice(1), c = CHAPTERS.find((x) => x.slug === slug);
+    if (before !== owner() || slug === 'contents' || (c && !canRead(c))) route(true);
+  });
+
   // ------------------------------------------------------------ contents rail
 
   function renderToc(current) {
@@ -101,7 +201,7 @@
     for (const [k, p] of PARTS.entries()) {
       html += `<h3><a class="part-link" href="#part-${k + 1}" ${current === 'part-' + (k + 1) ? 'aria-current="page"' : ''}>Part ${k + 1}<b>${esc(p.name)}</b></a></h3><ol>`;
       for (const c of CHAPTERS.filter((c) => c.part === k)) {
-        html += `<li class="${READY.has(c.slug) ? '' : 'planned'}"><a href="#${c.slug}" ${c.slug === current ? 'aria-current="page"' : ''}>` +
+        html += `<li class="${READY.has(c.slug) && (LOCAL || released(c.slug)) ? '' : 'planned'}"><a href="#${c.slug}" ${c.slug === current ? 'aria-current="page"' : ''}>` +
           `<span class="n">${NUM[c.slug]}</span><span class="t">${esc(c.title)}${c.adv ? ' <i class="adv">Advanced</i>' : ''}</span></a></li>`;
       }
       html += '</ol>';
@@ -115,7 +215,7 @@
     const part = (p, k) => `<section class="volume"><h2><a href="#part-${k + 1}">${esc(p.name)}</a></h2><p class="meta">Part ${k + 1} · ${esc(p.blurb)}</p><ul class="chapters">` +
       CHAPTERS.filter((c) => c.part === k).map((c) => `<li><a href="#${c.slug}"><span class="n">${NUM[c.slug]}</span>` +
         `<span><span class="t">${esc(c.title)}${c.adv ? ' <i class="adv">Advanced</i>' : ''}</span><span class="b">${esc(c.blurb)}</span></span>` +
-        `<span class="pill ${READY.has(c.slug) ? 'ready' : ''}">${READY.has(c.slug) ? 'Ready' : 'Planned'}</span></a></li>`).join('') +
+        `${pill(c)}</a></li>`).join('') +
       '</ul></section>';
     return `<div class="page wide">
       <div class="cover">
@@ -138,7 +238,7 @@
       </div>
       <p class="adv-note">Chapters marked <i class="adv">Advanced</i> go beyond a first course in algorithms.</p>
       <section class="volume front"><h2>Front matter</h2><ul class="chapters">${CHAPTERS.filter((c) => c.front).map((c) =>
-        `<li><a href="#${c.slug}"><span class="n"></span><span><span class="t">${esc(c.title)}</span><span class="b">${esc(c.blurb)}</span></span><span class="pill ready">Ready</span></a></li>`).join('')}</ul></section>
+        `<li><a href="#${c.slug}"><span class="n"></span><span><span class="t">${esc(c.title)}</span><span class="b">${esc(c.blurb)}</span></span></a></li>`).join('')}</ul></section>
       <div class="volumes">${PARTS.map(part).join('')}</div>
     </div>`;
   }
@@ -160,7 +260,7 @@
       ${history}
       <ul class="chapters">${chapters.map((c) => `<li><a href="#${c.slug}"><span class="n">${NUM[c.slug]}</span>` +
         `<span><span class="t">${esc(c.title)}${c.adv ? ' <i class="adv">Advanced</i>' : ''}</span><span class="b">${esc(c.blurb)}</span></span>` +
-        `<span class="pill ${READY.has(c.slug) ? 'ready' : ''}">${READY.has(c.slug) ? 'Ready' : 'Planned'}</span></a></li>`).join('')}</ul></div>`;
+        `${pill(c)}</a></li>`).join('')}</ul></div>`;
   }
 
   function plannedPage(c) {
@@ -203,8 +303,11 @@
   }
 
   let routeToken = 0;
-  async function route() {
+  async function route(stay) {
     const token = ++routeToken;
+    const top = () => { if (stay !== true) window.scrollTo(0, 0); }; // stay: the same page again, redrawn in place
+    if (!status) await loadStatus();
+    if (token !== routeToken) return;
     let slug = decodeURIComponent(location.hash.slice(1));
     if (MOVED[slug]) { slug = MOVED[slug]; history.replaceState(null, '', '#' + slug); }
     const main = document.getElementById('main');
@@ -220,7 +323,7 @@
       main.innerHTML = partPage(k) + pager(slug);
       document.title = `${PARTS[k].name} · Algorithms in Motion`;
       enhance(main, slug);
-      window.scrollTo(0, 0);
+      top();
       return;
     }
     renderToc(c ? c.slug : null);
@@ -234,14 +337,25 @@
         if (window.__heroTimer) window.__heroTimer.stop();
         window.__heroTimer = Walk.loop(hero, Walk.def('dijkstra-hero'), 1300);
       }
-      window.scrollTo(0, 0);
+      top();
       return;
     }
     if (window.__heroTimer) { window.__heroTimer.stop(); window.__heroTimer = null; }
     document.title = `${c.title} · Algorithms in Motion`;
     if (!READY.has(c.slug)) {
       main.innerHTML = plannedPage(c) + pager(c.slug);
-      window.scrollTo(0, 0);
+      top();
+      return;
+    }
+    if (c.slug === 'contents') {
+      if (stay !== true) { await loadStatus(); if (token !== routeToken) return; renderToc(c.slug); }
+      main.innerHTML = contentsPage() + pager(c.slug);
+      top();
+      return;
+    }
+    if (!canRead(c)) {
+      main.innerHTML = draftPage(c) + pager(c.slug);
+      top();
       return;
     }
     main.innerHTML = '<p class="eyebrow">Loading the chapter…</p>';
@@ -255,9 +369,9 @@
       return;
     }
     if (token !== routeToken) return;
-    main.innerHTML = `<article class="page prose"><p class="eyebrow">${eyebrow(c)}</p>` +
+    main.innerHTML = statusBar(c) + `<article class="page prose"><p class="eyebrow">${eyebrow(c)}</p>` +
       html + '</article>' + pager(c.slug);
-    window.scrollTo(0, 0);
+    top();
     await Promise.all((c.walks || []).map((w) => loadScript(ROOT + 'walks/' + w + '.js')));
     if (token !== routeToken) return;
     enhance(main, c.slug);
