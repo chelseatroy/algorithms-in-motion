@@ -94,87 +94,80 @@
     },
   }));
 
-  // A race between growth rates at a billion steps per second. The ruler stays fixed while n grows, so every
-  // bar visibly grows; when a bar runs off the edge, a separate "zoom" step changes the ruler and every bar
-  // shrinks together. Once 2ⁿ is hopelessly far ahead it is set aside, and we zoom back in on the other three.
+  // Growth rates as things whose size you already know (Chelsea's idea: a bottle, a lava lamp, the Empire State
+  // Building). Bars can't show the real scale on a screen; familiar objects can. The heights are true to each other:
+  // the step's thickness is set so that n² at n = 10,000 is the Empire State Building's roof height, 381 m. Then n is
+  // 3.8 cm and n log₂ n is 51 cm. Everything else is computed from that.
   Walk.define('growth', () => {
-    const FS = [['n', (n) => n], ['n log₂ n', (n) => (n === 1 ? 0 : n * Math.log2(n))], ['n²', (n) => n * n], ['2ⁿ', (n) => 2 ** n]];
-    const X0 = 112, LEN = 380;
+    const N0 = 10000, STEP = 381 / (N0 * N0);          // meters per step
+    const FS = { n: (n) => n, nlogn: (n) => n * Math.log2(n), sq: (n) => n * n, exp: (n) => 2 ** n };
+    const NAMES = { n: 'n', nlogn: 'n log₂ n', sq: 'n²', exp: '2ⁿ' };
+    const COLS = [['n', 115], ['nlogn', 325], ['sq', 540]], BASE = 236;
+    const ink = 'stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round';
+    // Each drawing stands on y = 0, centered on x = 0.
+    const ART = {
+      n: `<path d="M-9,0 h18 q3,0 3,-3 v-19 q0,-6 -7,-9 v-6 h-10 v6 q-7,3 -7,9 v19 q0,3 3,3 z" style="fill:var(--step);${ink}"/>` +
+        `<rect x="-7" y="-44" width="14" height="8" rx="2" style="fill:var(--step-edge);${ink}"/>`,
+      nlogn: `<path d="M-13,-32 L-8,-100 H8 L13,-32 z" style="fill:var(--key);${ink}"/>` +
+        `<ellipse cx="1" cy="-46" rx="8" ry="7" style="fill:var(--key-edge)"/><circle cx="-2" cy="-66" r="5" style="fill:var(--key-edge)"/><ellipse cx="2" cy="-84" rx="3.5" ry="5" style="fill:var(--key-edge)"/>` +
+        `<path d="M-8,-100 L-5,-112 H5 L8,-100 z M-13,-32 H13 L6,-16 L14,0 H-14 L-6,-16 z" style="fill:var(--s-idle);${ink}"/>`,
+      sq: `<path d="M-22,0 V-28 H-17 V-122 H-12 V-140 H-7 V-152 H-3 V-164 H3 V-152 H7 V-140 H12 V-122 H17 V-28 H22 V0 z" style="fill:var(--s-done-fill);${ink}"/>` +
+        `<path d="M0,-164 V-184" style="${ink}"/>` +
+        `<path d="M-9,-34 V-116 M-3,-34 V-134 M3,-34 V-134 M9,-34 V-116 M-15,-8 H15 M-15,-16 H15" style="stroke:var(--s-done);stroke-width:1.5;fill:none"/>`,
+    };
+    const tall = (m) => (m >= 1e4 ? `${(Math.round(m / 1e4) * 10).toLocaleString()} km` : m >= 1000 ? `${(m / 1000).toFixed(1)} km`
+      : m >= 10 ? `${Math.round(m)} m` : m >= 1 ? `${m.toFixed(1)} m` : m >= 0.1 ? `${Math.round(m * 100)} cm` : `${(m * 100).toFixed(1)} cm`);
     const time = (ops) => {
-      const s = ops / 1e9;
-      const yr = s / 3.156e7;
-      if (yr > 1.4e10) return 'longer than the age of the universe';
-      if (yr >= 1) return `${yr >= 1e6 ? yr.toExponential(1).replace('e+', ' × 10^') : Math.round(yr).toLocaleString()} years`;
-      if (s >= 86400) return `${(s / 86400).toFixed(0)} days`;
-      if (s >= 3600) return `${(s / 3600).toFixed(1)} hours`;
-      if (s >= 60) return `${(s / 60).toFixed(1)} minutes`;
-      if (s >= 1) return `${s.toFixed(1)} seconds`;
-      if (s >= 1e-3) return `${(s * 1e3).toFixed(1)} ms`;
-      if (s >= 1e-6) return `${(s * 1e6).toFixed(1)} µs`;
-      return `${(s * 1e9).toFixed(0)} ns`;
+      const t = ops / 1e9;
+      return t >= 60 ? `${Math.round(t / 60)} minutes` : t >= 0.1 ? `${t.toFixed(1)} seconds` : `${+(t * 1e3).toPrecision(2)} ms`;
     };
-    const count = (x) => {
-      if (x < 1e6) return Math.round(x).toLocaleString();
-      for (const [v, w] of [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']]) if (x >= v) return `${(x / v).toFixed(1)} ${w}`;
-    };
-    // Each frame: the input size, the ruler's full width in steps, and whether 2ⁿ is still in the race.
-    const frames = [
-      { n: 1, max: 1200, title: 'n = 1',
-        say: 'With one item, every algorithm takes about one step. All four bars start at (almost) nothing.' },
-      { n: 10, max: 1200, title: 'n = 10',
-        say: 'Every bar grew. 2ⁿ is already 1,024 steps, ten times n². All four still finish in about a microsecond.' },
-      { n: 20, max: 1200, title: 'n = 20',
-        say: 'They all grew again, but 2ⁿ jumped to over a million steps and shot off the edge of the ruler.' },
-      { n: 20, max: 1.2e6, title: 'Zoom out 1,000×', zoom: true,
-        say: 'To fit 2ⁿ, zoom out 1,000 times. The other three bars didn\'t get smaller. They\'re just tiny next to 2ⁿ.' },
-      { n: 40, max: 1.2e6, title: 'n = 40',
-        say: 'Now 2ⁿ is about a trillion steps (18 minutes) and runs a million times past the edge. It will never fit again, so let\'s set it aside.' },
-      { n: 40, max: 2400, out: true, title: 'Zoom back in, without 2ⁿ', zoom: true,
-        say: 'Zoomed back in on the other three. Compare with n = 10: n² went from 100 steps to 1,600.' },
-      { n: 100, max: 2400, out: true, title: 'n = 100',
-        say: 'n² is now 10,000 steps and runs off the edge. n log₂ n is about 660.' },
-      { n: 100, max: 12000, out: true, title: 'Zoom out 5×', zoom: true,
-        say: 'Zoom out 5 times so n² fits.' },
-      { n: 1000, max: 12000, out: true, title: 'n = 1,000',
-        say: 'n² is a million steps, far off the edge. n log₂ n is about 10,000: big, but it still fits.' },
-      { n: 1000, max: 1.2e6, out: true, title: 'Zoom out 100×', zoom: true,
-        say: 'Zoom out 100 times to fit n², and n log₂ n becomes a sliver.' },
-      { n: 1e6, max: 1.2e6, out: true, title: 'n = 1,000,000',
-        say: 'A million items. n² is a trillion steps, about 17 minutes. n log₂ n is about 20 million steps, 20 ms.' },
-      { n: 1e6, max: 1.2e12, out: true, title: 'Zoom out 1,000,000×', zoom: true,
-        say: 'Zoom out until n² fits, and n log₂ n all but disappears: 20 ms against 17 minutes. That gap is why we care about the exponent.' },
+    const lightYears = (FS.exp(100) * STEP) / 9.461e15;
+    const steps = [
+      { n: N0, show: 1, title: 'n: a tiny bottle',
+        body: '<p>Start with 10,000 items, and stack up the steps as if each one had a tiny bit of thickness, always the same. An algorithm that takes n steps makes a stack as tall as a tiny bottle, the size of a perfume sample.</p>' },
+      { n: N0, show: 2, title: 'n log₂ n: a lava lamp',
+        body: '<p>Same 10,000 items, same thickness. An algorithm that takes n log₂ n steps makes a stack as tall as a lava lamp. It\'s bigger than the bottle, but both fit on your desk.</p>' },
+      { n: N0, show: 3, title: 'n²: the Empire State Building',
+        body: '<p>Still the same 10,000 items. An algorithm that takes n² steps makes a stack as tall as the Empire State Building.</p>' },
+      { n: 2 * N0, show: 3, copies: [2, 2, 4], title: 'Double the input, to 20,000 items',
+        body: '<p>The bottle becomes two bottles. The lava lamp becomes two lava lamps, and a little more. The Empire State Building becomes <b>four</b> Empire State Buildings, one on top of another. (They\'re side by side here so they fit.)</p>' },
+      { n: 1e6, show: 3, times: true, title: 'A million items',
+        body: '<p>The input is 100 times bigger than the one we started with. That\'s 100 bottles, 150 lava lamps, and 10,000 Empire State Buildings. At a billion steps per second, n log₂ n is done in 20 ms, and n² takes 17 minutes.</p>' },
+      { n: 100, exp: true, title: '2ⁿ: nothing is tall enough',
+        body: `<p>Go back down to only 100 items. Now n² is just the tiny bottle. But 2ⁿ makes a stack about ${Math.round(lightYears / 1e8) * 100} million light-years tall. At a billion steps per second, it would take about 40 trillion years, thousands of times the age of the universe.</p>` },
     ];
     return {
-      title: 'How fast do they grow?', w: 660, h: 280, stacked: true, speed: 2600,
-      steps: frames.map((f) => ({ title: f.title, body: `<p>${f.say}</p>`, state: f })),
+      title: 'How fast do they grow?', w: 660, h: 312, stacked: true, speed: 4200,
+      steps: steps.map((f) => ({ title: f.title, body: f.body, state: f })),
       render({ S, draw }, f) {
-        const slow = 'transition: transform 1.1s cubic-bezier(.3,.7,.2,1), opacity .35s;';
-        FS.forEach(([name, fn], k) => {
-          const ops = fn(f.n), y = 26 + k * 48, gone = k === 3 && f.out;
-          const frac = Math.min(ops / f.max, 1), over = ops > f.max;
-          const amber = k === 3;
-          draw.text(S, `nm${k}`, 100, y + 20, name, { cls: 'v-title mono', anchor: 'end' });
-          S.put(`bar${k}`, 'rect', {
-            x: 0, y: 0, width: LEN, height: 28, rx: 4, class: amber ? 'v-fill-amber' : 'v-fill-blue', 'vector-effect': 'non-scaling-stroke',
-            style: `${slow}transform-origin: 0 0; transform: translate(${X0}px, ${y}px) scaleX(${Math.max(frac, 0.0001)});` +
-              `stroke:${amber ? 'var(--s-front)' : 'var(--s-done)'};stroke-width:1.5;opacity:${gone ? 0 : 1}`,
-          }, 'nodes');
-          const label = gone ? 'set aside: far off the chart' : `${count(ops)} steps · ${time(ops)}${over ? '  →' : ''}`;
-          const inside = !gone && X0 + frac * LEN + 8 > 450;
-          const lx = gone ? X0 : inside ? X0 + 10 : X0 + frac * LEN + 8;
-          S.put(`tm${k}`, 'text', { pos: [lx, y + 19], text: label, class: inside ? 'v-title' : 'v-cap', style: slow }, 'labels');
+        draw.text(S, 'n', 330, 20, `${f.n.toLocaleString()} items`, { cls: 'v-title', anchor: 'middle' });
+        S.put('floor', 'line', { x1: 20, y1: BASE, x2: 640, y2: BASE, style: 'stroke:var(--s-idle);stroke-width:1.5' }, 'bg');
+        const put = (key, art, x) => S.put(key, 'g', { pos: [x, BASE], html: ART[art] });
+        const words = (key, x, fn, a, b) => {
+          draw.text(S, `${key}:f`, x, BASE + 24, fn, { cls: 'v-title mono', anchor: 'middle' });
+          draw.text(S, `${key}:a`, x, BASE + 45, a, { cls: 'v-title', anchor: 'middle' });
+          draw.text(S, `${key}:b`, x, BASE + 65, b, { cls: 'v-cap', anchor: 'middle' });
+        };
+        if (f.exp) {
+          put('sq100', 'n', 190);
+          words('e1', 190, 'n²', `${tall(FS.sq(f.n) * STEP)} tall`, `${FS.sq(f.n).toLocaleString()} steps`);
+          S.put('up', 'path', { d: `M470,${BASE} V44 M456,62 L470,42 L484,62`, style: 'fill:none;stroke:var(--s-front);stroke-width:5;stroke-linecap:round;stroke-linejoin:round' });
+          draw.text(S, 'upt', 492, 140, 'and up, and up…', { cls: 'v-cap' });
+          words('e2', 470, '2ⁿ', `${Math.round(lightYears / 1e8) * 100} million light-years tall`, 'about 10³⁰ steps');
+          return '';
+        }
+        COLS.slice(0, f.show).forEach(([k, x], i) => {
+          const c = f.copies ? f.copies[i] : 1, gap = k === 'sq' ? 48 : k === 'nlogn' ? 40 : 34;
+          for (let j = 0; j < c; j++) put(`${k}${j}`, k, x + (j - (c - 1) / 2) * gap);
+          const ops = FS[k](f.n);
+          if (f.times) draw.text(S, `${k}:x`, x + (k === 'sq' ? 30 : 22), BASE - 14, `× ${Math.round(ops / FS[k](N0)).toLocaleString()}`, { cls: 'v-title' });
+          words(k, x, NAMES[k], `${tall(ops * STEP)} tall`, time(ops));
         });
-        // The ruler: its right end says how many steps the full width stands for.
-        const ry = 26 + 4 * 48 + 6;
-        S.put('ruler', 'line', { x1: X0, y1: ry, x2: X0 + LEN, y2: ry, style: 'stroke:var(--s-idle);stroke-width:1.5' }, 'bg');
-        S.put('r0', 'line', { x1: X0, y1: ry - 5, x2: X0, y2: ry + 5, style: 'stroke:var(--s-idle);stroke-width:1.5' }, 'bg');
-        S.put('r1', 'line', { x1: X0 + LEN, y1: ry - 5, x2: X0 + LEN, y2: ry + 5, style: 'stroke:var(--s-idle);stroke-width:1.5' }, 'bg');
-        draw.text(S, 'rl', X0, ry + 22, '0', { cls: 'v-cap', anchor: 'middle' });
-        draw.text(S, 'rr', X0 + LEN, ry + 22, `full width = ${count(f.max)} steps`, { cls: f.zoom ? 'v-title' : 'v-cap', anchor: 'end' });
         return '';
       },
     };
   });
+
   // Reversed input 8, 7, …, 1, sorted one comparison at a time. Each comparison drops a square into
   // the staircase below, so the staircase is literally a record of the sort. Then the rows pair up the
   // way Chelsea counts a chipper (7, 6 + 1, 5 + 2, 4 + 3) into 4 full rows of 7.

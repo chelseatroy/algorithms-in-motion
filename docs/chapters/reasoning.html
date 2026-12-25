@@ -50,16 +50,16 @@ print(f"Finding the last of a billion numbers: {java_search(billion, 999_999_999
 <p class="source">Source: Joshua Bloch, “<a href="https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/">Extra, Extra – Read All About It: Nearly All Binary Searches and Mergesorts Are Broken</a>,” Google Research blog, 2 June 2006, for the lecture, Bentley's proof and tests, the nine years and the Java code.</p>
 </div>
 
-<p>Throughout this book, we'll practice asking questions like this one. In fact, if we do it right, we can hopefully manage to find our answers in a lot less time than nine years. The trick is to correctly derive information about the <i>general case</i>: things that will be true for this algorithm on <i>any</i> input. For binary search, that means things that will be true for any sorted list. Let's start with these two questions:</p>
+<p>Throughout this book, we'll practice asking questions like this one. In fact, if we do it right, we can hopefully find our answers in a lot less time than nine years. The trick is to correctly derive information about the <i>general case</i>: things that will be true for this algorithm on <i>any</i> input. For binary search, that means things that will be true for any sorted list. Let's start with these two questions:</p>
 <ol class="lede-questions">
   <li><b>How can you be sure it works on a list nobody has tested?</b> That's what Bentley's proof was for. You'll see how a proof like that works, and then use the same idea to write a binary search of your own.</li>
-  <li><b>How much work will it do on a list nobody has timed?</b> Answering that means counting the number of steps that the algorithm takes, and seeing how the count grows as the list does.</li>
+  <li><b>How much work will it do on a list nobody has timed?</b> Answering that means counting the number of steps that the algorithm takes and seeing how the count grows as the list does.</li>
 </ol>
 <p>Our answers will take some things for granted, so we'll look at that too. Then we'll go back to Bloch's binary search and find the bug.</p>
 
 <h2>Correctness: the loop invariant</h2>
-<p>Testing shows an algorithm works on the inputs you tried. To know it works on <i>every</i> input, you need a <b>proof</b>: an explanation, one step at a time, of why the answer has to come out right no matter what the input is.</p>
-<p>For an algorithm built around a loop, the usual proof is built on a <b>loop invariant</b>: a statement that is true every time the loop is about to start another pass. We'll start with insertion sort, because you can see its invariant on the screen. Binary search has one too, and you'll use it at the end of the chapter. Insertion sort goes through a list from left to right, and slides each number left until it's in order with the numbers before it. Its invariant is: <b>the numbers to the left of the current position are in sorted order.</b> Watch the blue region in the walkthrough. That region is the invariant.</p>
+<p>Testing shows that an algorithm works on the inputs you tried. To know it works on <i>every</i> input, you need a <b>proof</b>: an explanation, one step at a time, of why the answer has to come out right no matter what the input is.</p>
+<p>For an algorithm built around a loop, the usual proof is built on a <b>loop invariant</b>: a statement that is true every time the loop is about to start another pass. We'll start with insertion sort because you can see its invariant on the screen. Binary search has one too, and you'll use it at the end of the chapter. Insertion sort goes through a list from left to right, and slides each number left until it's in order with the numbers before it. Its invariant is: <b>the numbers to the left of the current position are in sorted order.</b> Watch the blue region in the walkthrough. That region is the invariant.</p>
 
 <div data-walk="insertion-sort"></div>
 
@@ -153,7 +153,7 @@ print("reversed:      ", insertion_sort_counted(range(n, 0, -1))[1], "comparison
 
 <p>Two relatives complete the set:</p>
 <ul>
-  <li><b>Big-Ω</b> ("at least"): past some starting size, \(f\) never falls <i>below</i> \(g\) times some multiplier. Insertion sort's worst case is \(\Omega(n^2)\): it never does fewer steps than some multiple of \(n^2\).</li>
+  <li><b>Big-Ω</b> ("at least"): past some starting size, \(f\) never falls <i>below</i> \(g\) times some multiplier. Insertion sort's worst case is \(\Omega(n^2)\). Here, "worst case" says which lists we're counting: the reversed ones. "At least" says how the count on <i>those</i> lists grows: from 2 numbers on, it never falls below \(n^2 \div 4\). For 8 reversed numbers, that's 28 comparisons against 16. Lists in a friendlier order can take far fewer, but they aren't the worst case.</li>
   <li><b>Big-Θ</b> ("exactly this shape"): both at once. \(f\) is trapped between two multiples of \(g\), one above and one below. Insertion sort's worst case is \(\Theta(n^2)\): it grows like \(n^2\), no faster and no slower.</li>
 </ul>
 <div class="note">
@@ -183,7 +183,7 @@ print("reversed:      ", insertion_sort_counted(range(n, 0, -1))[1], "comparison
 <p>In practice you get the Big-O of an exact count by keeping the fastest-growing term and dropping its multiplier: \(3n^2 + 20n + 7\) is \(\Theta(n^2)\), and \(5n\log n + 100n\) is \(\Theta(n \log n)\).</p>
 
 <h3>Why the shape matters more than the constant</h3>
-<p>A constant factor makes an algorithm a few times faster or slower. A different growth rate changes what's possible at all. Step through the race, assuming a computer that does a billion steps per second:</p>
+<p>A constant factor makes an algorithm a few times faster or slower. A different growth rate changes what's possible at all. Here's how big the difference gets, as things whose size you already know. The drawings aren't to scale, because they'd never fit on a screen, but the heights written under them are. The times assume a computer that does a billion steps per second:</p>
 
 <div data-walk="growth"></div>
 
