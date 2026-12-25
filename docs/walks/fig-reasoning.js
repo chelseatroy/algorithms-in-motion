@@ -2,7 +2,47 @@
 (function () {
   const D = () => Walk.draw;
 
-  // The opener: binary search throwing away half of what's left with every look. Same steps as the Java version.
+  // The opener: how Stack Overflow's trim looked for the spaces at the end of a line. It tries every starting
+  // position, and starts over from the next one whenever the spaces don't reach the end.
+  Walk.define('reel-trim', () => {
+    const A = [...'hi   you  '], SP = ' ';
+    const frames = [{ from: 0, to: 0, checked: 0, msg: 'Which spaces are at the end of this line?' }];
+    let checked = 0;
+    for (let s = 0; s < A.length; s++) {
+      if (A[s] !== SP) {
+        const from = s;
+        while (s + 1 < A.length && A[s + 1] !== SP) s++;
+        frames.push({ from, to: from, skip: s, checked, msg: `“${A.slice(from, s + 1).join('')}”: no spaces here. Move on.` });
+        continue;
+      }
+      let i = s;
+      while (i < A.length && A[i] === SP) {
+        checked++;
+        frames.push({ from: s, to: i, cur: i, checked, msg: i === s ? `Start from character ${s + 1}. It's a space.` : 'Another space. Keep going.' });
+        i++;
+      }
+      if (i === A.length) { frames.push({ from: s, to: i, found: true, checked, msg: 'That\'s the end of the line. Trim these.' }); break; }
+      frames.push({ from: s, to: i, cur: i, checked, msg: `“${A[i]}” isn't a space, so these aren't at the end. Give up.` });
+    }
+    const CW = 48, X0 = 10, Y = 62;
+    return {
+      reel: true, title: 'Looking for the spaces at the end of a line', w: 660, h: 160, maxw: 660, frames, ms: 1300, hold: 5000,
+      render({ S }, f) {
+        const d = D();
+        d.text(S, 'msg', X0, 30, f.msg, { cls: 'v-title' });
+        A.forEach((ch, i) => {
+          const cur = i === f.cur || (f.skip !== undefined && i >= f.from && i <= f.skip);
+          const cls = f.found && i >= f.from ? 'st-ans' : cur ? 'st-cur' : i >= f.from && i < f.to ? 'st-front' : '';
+          S.put(`c${i}`, 'g', { cls: `v-cell ${cls}`, pos: [X0 + CW * i, Y] }, 'nodes');
+          S.put(`c${i}:r`, 'rect', { parent: `c${i}`, width: CW - 4, height: CW - 4, rx: 5 });
+          S.put(`c${i}:t`, 'text', { parent: `c${i}`, x: (CW - 4) / 2, y: (CW - 4) / 2 + 5, 'text-anchor': 'middle', text: ch === SP ? '␣' : ch });
+        });
+        d.text(S, 'checked', X0, 140, `${f.checked} space${f.checked === 1 ? '' : 's'} checked`, { cls: 'v-cap' });
+      },
+    };
+  });
+
+  // Binary search throwing away half of what's left with every look.
   Walk.define('reel-halving', () => {
     const A = [2, 5, 8, 12, 17, 23, 29, 34, 41, 48, 55, 62, 71, 80, 86, 93], KEY = 71;
     const frames = [{ low: 0, high: A.length - 1, looks: 0, msg: `Is ${KEY} in this list? It could be anywhere.` }];

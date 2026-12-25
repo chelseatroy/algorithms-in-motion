@@ -9,56 +9,51 @@
   </ul>
 </div>
 <div class="opener">
-<p>In June 2006, Joshua Bloch, a software engineer at Google, published some bad news about a short piece of code. It was the binary search in Java's standard library, the part that finds an item in a sorted list, and Bloch had written it. It had been there for about nine years. Then it broke somebody's program.</p>
-<p>Bloch had been warned about binary search. As a new PhD student at Carnegie Mellon, Bloch sat in Jon Bentley's first algorithms lecture, where Bentley asked everyone to write one, then picked one and took it apart in front of the class. “Of course it was broken,” Bloch wrote, “as were most of our implementations.” Bentley's 1986 book <i>Programming Pearls</i> has a binary search that Bentley proved correct, and then tested. Twenty years later, it turned out to have the same bug as Bloch's.</p>
-<p>People keep writing binary searches because they're so fast. Look at the middle item. If it's too small, so is everything before it, and half the list is gone in one look. Then do the same to the half that's left:</p>
-<div data-walk="reel-halving" data-caption="Binary search for 71 in sixteen sorted numbers. Red is the item being looked at, amber is where 71 could still be, and faded items are ruled out. It takes 4 looks. Checking from the left would take 13."></div>
-<p>Here is Bloch's program, translated line by line into Python, and tested on 20,000 random lists:</p>
-<div class="py" data-title="Bloch's binary search, tested">
+<p>On July 20, 2016, Stack Overflow went down. Programmers go there to ask each other questions, so a lot of them noticed. Its engineers took 10 minutes to find the cause, 14 minutes to write a fix, and 10 more to get the fix onto their servers.</p>
+<p>The cause was one post. Somebody had shared some code, and one line of it was a comment, <code>-- play happy sound for player to enjoy</code>, with about 20,000 spaces in a row. “For us,” the engineers wrote, “the sound was not happy.”</p>
+<p>The post was on the list on the home page. Each time anyone opened that page, the site tidied up the text by trimming the spaces off the ends of each line. With this post on the list, that took so long that the home page stopped answering in time. The system that shares visitors out among Stack Overflow's servers uses the home page to check that each server is healthy. It decided that none of them were, and stopped sending them anyone. The whole site was gone.</p>
+<p>Here's how the trim found the spaces at the end of a line:</p>
+<div data-walk="reel-trim" data-caption="Trimming the end of a short line (␣ is a space). Red is the character being looked at, amber is the spaces found so far on this try, and green is the spaces at the end of the line."></div>
+<p>And here it is in Python, tested on 20,000 random lines against Python's own trim, <code>rstrip</code>:</p>
+<div class="py" data-title="The trim, tested">
 <textarea class="src">import random
 
-def java_search(a, key):
-    """Return (position of key in sorted list a, or -1; looks taken)."""
-    low, high = 0, len(a) - 1
-    looks = 0
-    while low &lt;= high:
-        mid = (low + high) // 2
-        looks += 1
-        if a[mid] &lt; key:
-            low = mid + 1
-        elif a[mid] &gt; key:
-            high = mid - 1
-        else:
-            return mid, looks
-    return -1, looks
+def slow_trim(line):
+    """Return (line without the spaces at its end, how many spaces it checked)."""
+    checked = 0
+    for start in range(len(line)):
+        i = start
+        while i &lt; len(line) and line[i] == " ":
+            checked += 1
+            i += 1
+        if i &gt; start and i == len(line):     # spaces all the way to the end
+            return line[:start], checked
+    return line, checked
 
-rnd = random.Random(2006)
-wrong = 0
+rnd = random.Random(2016)
+wrong = most = 0
 for trial in range(20_000):
-    a = sorted(rnd.sample(range(100), rnd.randint(0, 30)))
-    key = rnd.randrange(100)
-    found, _ = java_search(a, key)
-    right = a.index(key) if key in a else -1
-    wrong += found != right
-print(f"20,000 random lists: {wrong} wrong answers")
-
-billion = range(1_000_000_000)          # 0, 1, 2, ... without storing them all
-print(f"Finding the last of a billion numbers: {java_search(billion, 999_999_999)[1]} looks")</textarea>
+    line = "".join(rnd.choice("abc  ") for _ in range(rnd.randint(0, 40)))
+    trimmed, checked = slow_trim(line)
+    wrong += trimmed != line.rstrip(" ")
+    most = max(most, checked)
+print(f"20,000 random lines: {wrong} wrong answers")
+print(f"Most spaces checked for any one line: {most}")</textarea>
 </div>
-<p>Not one wrong answer, and 30 looks to search a billion numbers. So what did the proof, the tests, and nine years of use all miss?</p>
-<p class="source">Source: Joshua Bloch, “<a href="https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/">Extra, Extra – Read All About It: Nearly All Binary Searches and Mergesorts Are Broken</a>,” Google Research blog, 2 June 2006, for the lecture, Bentley's proof and tests, the nine years and the Java code.</p>
+<p>It's right every time, and it's quick. So how did one line of text take down Stack Overflow? And if you had 14 minutes to write a replacement, how would you know that yours was safe?</p>
+<p class="source">Source: Stack Exchange, “<a href="https://stackstatus.tumblr.com/post/147710624694/outage-postmortem-july-20-2016">Outage Postmortem - July 20, 2016</a>,” for the timings, the post and the cause. The real trim was a regular expression (a search pattern), <code>^[\s\u200c]+|[\s\u200c]+$</code>, which also trims the start of the line and other kinds of blank character. The Python here writes out the search that caused the trouble, for ordinary spaces only.</p>
 </div>
 
-<p>Throughout this book, we'll practice asking questions like this one. In fact, if we do it right, we can hopefully find our answers in a lot less time than nine years. The trick is to correctly derive information about the <i>general case</i>: things that will be true for this algorithm on <i>any</i> input. For binary search, that means things that will be true for any sorted list. Let's start with these two questions:</p>
+<p>Those 20,000 tests can't settle either question, because not one of them tried a line like that. To answer them, you have to work out what's true for <i>any</i> line, including the ones you'd never think of. That's what this chapter teaches, for any algorithm:</p>
 <ol class="lede-questions">
-  <li><b>How can you be sure it works on a list nobody has tested?</b> That's what Bentley's proof was for. You'll see how a proof like that works, and then use the same idea to write a binary search of your own.</li>
-  <li><b>How much work will it do on a list nobody has timed?</b> Answering that means counting the number of steps that the algorithm takes and seeing how the count grows as the list does.</li>
+  <li><b>How can you be sure it's right on an input nobody has tested?</b> You'll see how to prove it.</li>
+  <li><b>How much work will it do on an input nobody has timed?</b> You'll count the steps the algorithm takes, and see how the count grows as the input does.</li>
 </ol>
-<p>Then we'll go back to Bloch's binary search and find the bug.</p>
+<p>We'll practice both on a short sorting algorithm. Then we'll go back to Stack Overflow, find out what those 20,000 spaces did, and write a trim that can't do it.</p>
 
 <h2>Correctness: the loop invariant</h2>
 <p>Testing shows that an algorithm works on the inputs you tried. To know it works on <i>every</i> input, you need a <b>proof</b>: an explanation, one step at a time, of why the answer has to come out right no matter what the input is.</p>
-<p>For an algorithm built around a loop, the usual proof is built on a <b>loop invariant</b>: a statement that is true every time the loop is about to start another pass. We'll start with insertion sort because you can see its invariant on the screen. Binary search has one too, and you'll use it at the end of the chapter. Insertion sort goes through a list from left to right, and slides each number left until it's in order with the numbers before it. Its invariant is: <b>the numbers to the left of the current position are in sorted order.</b> Watch the blue region in the walkthrough. That region is the invariant.</p>
+<p>For an algorithm built around a loop, the usual proof is built on a <b>loop invariant</b>: a statement that is true every time the loop is about to start another pass. We'll start with insertion sort because you can see its invariant on the screen. The new trim will have one too, and you'll use it at the end of the chapter. Insertion sort goes through a list from left to right, and slides each number left until it's in order with the numbers before it. Its invariant is: <b>the numbers to the left of the current position are in sorted order.</b> Watch the blue region in the walkthrough. That region is the invariant.</p>
 
 <div data-walk="insertion-sort"></div>
 
@@ -95,7 +90,7 @@ print(insertion_sort([7, 3, 9, 1]))</textarea>
 </details>
 
 <h2>Speed: count the steps, not the seconds</h2>
-<p>At the start of the chapter, we measured binary search in looks: 30 of them to search a billion numbers. We could have timed it in seconds instead. But timing a program with a stopwatch doesn't measure only the algorithm. The time also depends on how fast your laptop is, which version of Python you run, and what else the computer was doing at the time. To compare the algorithms themselves, we count the basic steps they take (comparisons, here) as a function of the input size \(n\).</p>
+<p>At the start of the chapter, we measured the trim by how many spaces it checked. We could have timed it in seconds instead. But timing a program with a stopwatch doesn't measure only the algorithm. The time also depends on how fast your laptop is, which version of Python you run, and what else the computer was doing at the time. To compare the algorithms themselves, we count the basic steps they take (comparisons, here) as a function of the input size \(n\).</p>
 <p>The count usually depends on <i>which</i> input of size \(n\) you get. Insertion sort on already-sorted input makes one comparison for each number after the first, and never shifts anything. On reversed input, every new number has to travel all the way to the front.</p>
 
 <div class="predict" data-key="reversed-8">
@@ -209,8 +204,104 @@ print("reversed:      ", insertion_sort_counted(range(n, 0, -1))[1], "comparison
 
 <p>One caution before you use these. Every running time is about some particular inputs: insertion sort is \(\Theta(n)\) on a list that's already sorted, and \(\Theta(n^2)\) on a reversed one. The next chapter, <a href="#which-inputs">Which Inputs?</a>, is about how to tell which inputs a running time means, and whether yours are like them.</p>
 
-<h2>Your turn: binary search and its invariant</h2>
-<p>Binary search finds a target in a sorted list by repeatedly halving the range where it could be. The invariant to keep: <b>if the target is in the list at all, it is somewhere in <code>a[lo:hi]</code></b>. Each pass looks at the middle and throws away the half that can't contain it.</p>
+<h2>Back to Stack Overflow: what 20,000 spaces did</h2>
+<p>The trim tries each position in the line as a starting point. From there it steps right for as long as it sees spaces. If it gets to the end of the line, it has found the spaces to trim. If it runs into anything else, it gives up and tries again from the next position. In the post, the 20,000 spaces weren't at the end of the line. Something came after them.</p>
+
+<div class="predict" data-key="spaces-20000">
+  <p>A line has 20,000 spaces in a row, and then a letter. About how many spaces does the trim check before it's done?</p>
+  <div class="reveal"><p><b>About 200 million.</b> From the first space, it checks all 20,000, runs into the letter, and gives up. From the second space, it checks 19,999 and gives up again. Then 19,998, and so on down to 1.</p>
+  <p>That's the staircase from insertion sort, with rows of 1, 2, 3, … up to 20,000. Pair the shortest row with the longest, as before, and you get 10,000 rows of 20,001: <b>200,010,000</b> checks. For \(n\) spaces it's \((n \div 2) \times (n + 1)\), which is \(\Theta(n^2)\).</p></div>
+</div>
+
+<p>So the trim always gave the right answer. It was the growth that hurt. Ten spaces in a row take only 55 checks, so ordinary posts never showed the problem. This post had 2,000 times as many spaces, which took over 3 million times as many checks, and the site did them again every time someone opened the home page.</p>
+
+<h2>Your turn: a trim that's safe on every line</h2>
+<p>The engineers replaced the pattern with what they called “a substring function.” They didn't publish it, so let's write our own. The spaces we want are at the end of the line, so start there and step left. Keep a position, <code>end</code>, that marks where the trimmed line will stop. The invariant to keep: <b>everything from <code>end</code> onward is a space.</b></p>
+
+<div class="py exercise" data-title="Your turn: trim the end of a line">
+<textarea class="src">def trim_end(line):
+    """Return line without the spaces at its end. (No calling rstrip!)"""
+    end = len(line)             # invariant: line[end:] is nothing but spaces
+    # Your code here: move end to the left for as long as you can,
+    # keeping the invariant true.
+    return line[:end]
+
+print(repr(trim_end("hi   you  ")))</textarea>
+<pre class="tests">from booktest import expect, fail, WatchedStr
+def check(line, want, hint):
+    try:
+        got = trim_end(line)
+    except IndexError:
+        fail(f"trim_end({line!r}) looked for a character outside the line. What should your loop do once end reaches 0?")
+    expect(got, want, f"trim_end({line!r})", hint)
+check("hi   you  ", "hi   you", "Only the spaces at the end should go. The ones in the middle stay.")
+check("hi", "hi", "There are no spaces at the end, so nothing should change.")
+check("  hi", "  hi", "The spaces at the start should stay.")
+check("a ", "a", "There's one space at the end. Does your loop look at the last character?")
+check("", "", "An empty line has nothing to trim.")
+check("    ", "", "Every character is a space, so they should all go. Does your loop get all the way to the start of the line?")
+n = 400
+line = WatchedStr("a" + " " * n + "b")
+expect(trim_end(line), "a" + " " * n + "b", f"trim_end of a line with {n} spaces in the middle")
+if line.reads &gt; 5 * n:
+    fail(f"Your answers are right, but on a line of {n + 2} characters your code read {line.reads:,} of them, counting "
+         "repeats. Is it checking the same spaces again and again? Start at the end of the line and step left, and stop at "
+         "the first character that isn't a space.")
+print("All tests passed: your trim is right, and it doesn't go back over the same spaces.")</pre>
+<pre class="solution">
+def trim_end(line):
+    """Return line without the spaces at its end. (No calling rstrip!)"""
+    end = len(line)             # invariant: line[end:] is nothing but spaces
+    while end &gt; 0 and line[end - 1] == " ":
+        end -= 1                # one more space joins line[end:]
+    return line[:end]
+
+print(repr(trim_end("hi   you  ")))</pre>
+</div>
+
+<p>Now you can answer both questions about it, for every line there could ever be.</p>
+<p><b>Is it right?</b> Check the three parts of the invariant:</p>
+<ol>
+  <li><b>Starts true.</b> <code>end</code> starts at the end of the line, so there's nothing after it that could be anything but a space.</li>
+  <li><b>Remains true for every pass.</b> <code>end</code> moves left only past a character that is a space.</li>
+  <li><b>Gives the answer at the end.</b> The loop stops when the character before <code>end</code> isn't a space, or when there are no characters left. Everything from <code>end</code> onward is a space, so we remove nothing we should have kept. The character before it isn't one, so we leave no spaces behind.</li>
+</ol>
+<p><b>How much work does it do?</b> Each check either moves <code>end</code> one place left or stops the loop. So a line of \(n\) characters takes at most \(n\) checks, which is \(O(n)\). Here are the two trims on the kind of line that caused the outage:</p>
+
+<div class="py" data-title="Spaces in the middle of a line: both trims">
+<textarea class="src">def slow_checks(line):
+    checked = 0
+    for start in range(len(line)):
+        i = start
+        while i &lt; len(line) and line[i] == " ":
+            checked += 1
+            i += 1
+        if i &gt; start and i == len(line):
+            break
+    return checked
+
+def new_checks(line):
+    checked, end = 0, len(line)
+    while end &gt; 0:
+        checked += 1
+        if line[end - 1] != " ":
+            break
+        end -= 1
+    return checked
+
+for n in [10, 100, 1_000, 2_000]:
+    line = "a" + " " * n + "b"
+    print(f"{n:&gt;6,} spaces: old trim {slow_checks(line):&gt;9,} checks, new trim {new_checks(line)}")
+
+n = 20_000        # too slow to run here, so use the formula
+print(f"{n:&gt;6,} spaces: old trim {n * (n + 1) // 2:,} checks, new trim {new_checks('a' + ' ' * n + 'b')}")</textarea>
+</div>
+<p>The new trim looks at the last character, sees that it isn't a space, and stops. The line that took down Stack Overflow costs it <b>one</b> check. The worst line for the new trim is one that's all spaces, and for 20,000 of them, that's 20,000 checks instead of 200 million.</p>
+
+<h2>One more: binary search and its invariant</h2>
+<p>Here's a famous algorithm to try the same two questions on. Binary search finds a target in a sorted list. Look at the middle item. If it's too small, so is everything before it, and half the list is gone in one look. Then do the same to the half that's left:</p>
+<div data-walk="reel-halving" data-caption="Binary search for 71 in sixteen sorted numbers. Red is the item being looked at, amber is where 71 could still be, and faded items are ruled out. It takes 4 looks. Checking from the left would take 13."></div>
+<p>The invariant to keep: <b>if the target is in the list at all, it is somewhere in <code>a[lo:hi]</code></b>. Each pass looks at the middle and throws away the half that can't contain it.</p>
 
 <div class="py exercise" data-title="Your turn: binary search">
 <textarea class="src">def binary_search(a, target):
@@ -259,38 +350,4 @@ def binary_search(a, target):
 print(binary_search([2, 3, 5, 7, 11, 13, 17], 11))</pre>
 </div>
 
-<p>Each pass halves the range, so a list of a million items needs at most about 20 passes, because \(2^{20}\) is about a million. That's \(O(\log n)\) (<a href="#math">The Math You'll Need</a> has more on logarithms), the slow-growing friend that will show up in heaps, balanced trees and divide-and-conquer.</p>
-
-<h3>What the proof missed</h3>
-<p>Back to the binary search in Java's library. The bug is in the line that finds the middle: <code>int mid = (low + high) / 2;</code>. The halving is right, and the invariant holds. But a Java <code>int</code> can't hold a number bigger than \(2^{31} - 1\), which is 2,147,483,647. In a list of more than about a billion items, <code>low + high</code> can go past that. When it does, the sum wraps around to a negative number, and the program looks for an item at a negative position and crashes.</p>
-<p>Python's whole numbers get as big as they need to, so the version you just wrote is safe. This cell makes Python add the way Java does:</p>
-<div class="py" data-title="The same search, with Java's addition">
-<textarea class="src">def java_int(x):
-    """What a Java int holds after a calculation whose true answer is x."""
-    return (x + 2**31) % 2**32 - 2**31
-
-def search(a, key, middle):
-    low, high = 0, len(a) - 1
-    while low &lt;= high:
-        mid = middle(low, high)
-        if mid &lt; 0:
-            return f"crashed: low = {low:,}, high = {high:,}, mid = {mid:,}"
-        if a[mid] &lt; key:
-            low = mid + 1
-        elif a[mid] &gt; key:
-            high = mid - 1
-        else:
-            return f"found at {mid:,}"
-    return "not there"
-
-broken = lambda low, high: java_int(low + high) // 2
-fixed  = lambda low, high: java_int(low + java_int(high - low) // 2)
-
-for n in [1_000, 1_000_000_000, 1_200_000_000]:
-    a = range(n)                        # 0, 1, 2, ... without storing them all
-    print(f"{n:&gt;13,} items, looking for the last one")
-    print("   (low + high) / 2        ", search(a, n - 1, broken))
-    print("   low + (high - low) / 2  ", search(a, n - 1, fixed))</textarea>
-</div>
-<p>The fix finds the same middle without ever making a number bigger than <code>high</code>.</p>
-<p>So was the proof wrong? Its reasoning about the halving was fine. But it took for granted that when a program adds two whole numbers, it gets their sum. That assumption looked harmless in the 1980s, when a list of a billion items was, in Bloch's word, “inconceivable.” A proof covers every input, as long as what it assumes is true. Bloch's advice was to do both: “It is not sufficient merely to prove a program correct; you have to test it too.”</p>
+<p>Each pass halves the range, so a list of a million items needs at most about 20 passes, because \(2^{20}\) is about a million. A billion items need only about 30. That's \(O(\log n)\) (<a href="#math">The Math You'll Need</a> has more on logarithms), the slow-growing friend that will show up in heaps, balanced trees and divide-and-conquer.</p>

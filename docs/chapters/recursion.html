@@ -57,8 +57,18 @@ for n in range(1, 9):
 
 <div class="predict" data-key="no-base">
   <p>Delete the two lines of the base case, so that <code>total</code> is only <code>return nums[0] + total(nums[1:])</code>. What happens when you call <code>total([3, 1, 4])</code>?</p>
-  <div class="reveal"><p><b>An IndexError.</b> The calls go [3, 1, 4], then [1, 4], then [4], then []. The empty list has no first item, so <code>nums[0]</code> fails. If the function had no way to fail, it would go on calling itself until Python stopped it with a RecursionError. The base case is what stops a recursion.</p></div>
+  <div class="reveal"><p><b>An IndexError.</b> The calls go [3, 1, 4], then [1, 4], then [4], then []. The empty list has no first item, so <code>nums[0]</code> fails. Watch the starred line:</p>
+  <div data-walk="code-no-base"></div>
+  <p>If the function had no way to fail, it would go on calling itself until Python stopped it with a RecursionError. The base case is what stops a recursion.</p></div>
 </div>
+<details class="run-it"><summary>Run it, or change it, yourself</summary>
+<div class="py" data-title="total without its base case" data-trace="no-base" data-call="total([3, 1, 4])" data-frames="all">
+<textarea class="src">def total(nums):
+    return nums[0] + total(nums[1:])
+
+print(total([3, 1, 4]))</textarea>
+</div>
+</details>
 
 <h2>Three questions</h2>
 <p>Trying to follow every call in your head gets hard fast, and you don't need to. To write a recursive function, or to check one, answer three questions:</p>

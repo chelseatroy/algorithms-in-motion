@@ -6,6 +6,9 @@ This runs the cell, then the call, and writes docs/walks/trace-<name>.js. Each e
 function: its line number in the cell, and the local variables before and after it ran. The walkthrough
 (docs/walks/code-<name>.js) picks which events to show and says what each one means.
 
+Add data-frames="all" to follow every nested call of a recursive function. Events are then
+{kind: call | line | error, depth, line, vars}, and the run is allowed to end in an error.
+
     python3 tools/trace.py           rewrite every recording
     python3 tools/trace.py --check   fail if any recording no longer matches its cell
 """
@@ -62,13 +65,55 @@ def record(source, call):
             "events": events, "result": result[-1]}
 
 
+def record_all(source, call):
+    """Like record, but follows every call of the function, and errors as they pass up through the calls."""
+    name = ast.parse(call, mode="eval").body.func.id
+    fn = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == name)
+    src = "\n".join(source.split("\n")[fn.lineno - 1:fn.end_lineno])
+    ns = {"__name__": "cell"}
+    exec(compile("\n" * (fn.lineno - 1) + src, "<cell>", "exec"), ns)   # only the function: the cell's own call may fail
+    target, events, depth, result = ns[name].__code__, [], -1, None
+
+    def add(frame, kind, **more):
+        if len(events) >= LIMIT:
+            raise SystemExit(f"{call}: more than {LIMIT} steps; use a smaller input")
+        events.append({"kind": kind, "depth": depth, "line": frame.f_lineno,
+                       "vars": {k: plain(v) for k, v in frame.f_locals.items()}, **more})
+
+    def tracer(frame, kind, arg):
+        nonlocal depth
+        if frame.f_code is not target:
+            return None
+        if kind == "call":
+            depth += 1
+            add(frame, "call")
+        elif kind == "line":
+            add(frame, "line")
+        elif kind == "exception":
+            add(frame, "error", error=arg[0].__name__, message=str(arg[1]))
+        elif kind == "return":
+            depth -= 1
+        return tracer
+
+    code = compile(call, "<call>", "eval")
+    sys.settrace(tracer)
+    try:
+        result = plain(eval(code, ns))
+    except Exception:
+        pass                                    # recorded above, as "error" events
+    finally:
+        sys.settrace(None)
+    return {"call": call, "first": fn.lineno, "source": src, "events": events, "result": result}
+
+
 def main():
     check, stale, n = "--check" in sys.argv, [], 0
     for page in sorted((DOCS / "chapters").glob("*.html")):
         for attrs, body in CELL.findall(page.read_text()):
             get = lambda a: html.unescape(re.search(rf'\b{a}="([^"]*)"', attrs).group(1))
             name, n = get("data-trace"), n + 1
-            data = json.dumps(record(html.unescape(body).lstrip("\n"), get("data-call")), ensure_ascii=False)
+            how = record_all if 'data-frames="all"' in attrs else record
+            data = json.dumps(how(html.unescape(body).lstrip("\n"), get("data-call")), ensure_ascii=False)
             text = f"// Written by tools/trace.py from a cell in {page.name}. Don't edit: change the cell and run it again.\nWalk.trace('{name}', {data});\n"
             out = DOCS / "walks" / f"trace-{name}.js"
             if check:

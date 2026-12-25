@@ -21,7 +21,7 @@
     { slug: 'reasoning', part: 0, title: 'Reasoning About Algorithms', blurb: 'Loop invariants, proofs of correctness, and asymptotic growth.', walks: ['insertion-sort', 'trace-insertion-sort', 'code-insertion-sort', 'fig-reasoning'],
       plan: ['Insertion sort, traced with its loop invariant', 'Big-O, Ω and Θ as "eventually, up to a constant"', 'Watching n log n, n² and 2ⁿ race'] },
     { slug: 'which-inputs', part: 0, title: 'Which Inputs?', blurb: 'Best, worst and average cases, what each one assumes, and why pip can solve a problem nobody can solve fast.', walks: ['fig-which-inputs'] },
-    { slug: 'recursion', part: 0, title: 'Recursion and Induction', blurb: 'Functions that call themselves, and the proof that works the same way.', walks: ['fig-recursion'] },
+    { slug: 'recursion', part: 0, title: 'Recursion and Induction', blurb: 'Functions that call themselves, and the proof that works the same way.', walks: ['fig-recursion', 'trace-no-base', 'code-no-base'] },
     { slug: 'costs', part: 0, title: 'What Basic Operations Cost', blurb: 'Lists, linked lists, stacks and queues, and the loops hiding inside one line of Python.', walks: ['fig-costs'] },
     { slug: 'math', part: 0, title: 'The Math You’ll Need', blurb: 'Counting, logarithms, sums and averages over random choices.', walks: ['fig-math'] },
 
